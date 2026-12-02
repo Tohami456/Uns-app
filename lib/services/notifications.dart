@@ -1,0 +1,127 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../services/times.dart';
+import '../state/app_state.dart';
+
+/// تنبيهات الأوراد المحلية: تُجدول للأيام القادمة عند فتح التطبيق وعند تغيير الإعدادات.
+class Notifications {
+  Notifications._();
+  static final instance = Notifications._();
+
+  final _plugin = FlutterLocalNotificationsPlugin();
+  bool _ready = false;
+
+  /// عدد الأيام التي تُجدول مسبقًا (iOS يسمح بـ 64 تنبيهًا معلّقًا).
+  static const days = 6;
+
+  void Function(String slot)? onOpenSlot;
+
+  Future<void> init() async {
+    if (kIsWeb || _ready) return;
+    tzdata.initializeTimeZones();
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(info.identifier));
+    } catch (_) {}
+    const settings = InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+    );
+    await _plugin.initialize(
+      settings: settings,
+      onDidReceiveNotificationResponse: (r) {
+        final p = r.payload;
+        if (p != null) onOpenSlot?.call(p);
+      },
+    );
+    _ready = true;
+  }
+
+  Future<bool> requestPermission() async {
+    if (kIsWeb) return false;
+    await init();
+    final a = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (a != null) {
+      final ok = await a.requestNotificationsPermission() ?? false;
+      await a.requestExactAlarmsPermission();
+      return ok;
+    }
+    final i = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (i != null) {
+      return await i.requestPermissions(
+            alert: true,
+            sound: true,
+            badge: false,
+          ) ??
+          false;
+    }
+    return false;
+  }
+
+  static const _details = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'awrad',
+      'تذكير الأوراد',
+      channelDescription: 'تنبيه عند موعد كل ورد أو قبله',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  Future<void> reschedule(AppState app) async {
+    if (kIsWeb) return;
+    await init();
+    await _plugin.cancelAll();
+    final now = DateTime.now();
+    var id = 1;
+    for (var d = 0; d < days; d++) {
+      final day = dateOnly(now).add(Duration(days: d));
+      final st = app.times.forDay(day).slots;
+      for (final slot in slotOrder) {
+        final r = app.prefs.reminders[slot];
+        if (r == null || !r.on) continue;
+        final at = st[slot]!.subtract(Duration(minutes: r.before));
+        if (!at.isAfter(now)) continue;
+        final name = app.book.slotName(slot);
+        await _plugin.zonedSchedule(
+          id: id++,
+          scheduledDate: tz.TZDateTime.from(at, tz.local),
+          notificationDetails: _details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          title: r.before > 0
+              ? 'بعد ${r.before} دقيقة: وِرد $name'
+              : 'حان وِرد $name',
+          body: slotHint[slot] ?? '',
+          payload: slot,
+        );
+      }
+    }
+  }
+
+  Future<void> test(AppState app, String slot) async {
+    if (kIsWeb) return;
+    await init();
+    await _plugin.show(
+      id: 999,
+      title: 'حان وِرد ${app.book.slotName(slot)}',
+      body: slotHint[slot] ?? '',
+      notificationDetails: _details,
+      payload: slot,
+    );
+  }
+}

@@ -1,0 +1,261 @@
+import 'package:adhan/adhan.dart';
+import 'package:hijri/hijri_calendar.dart';
+
+import '../state/prefs.dart';
+
+class City {
+  final String id;
+  final String name;
+  final double lat;
+  final double lng;
+  const City(this.id, this.name, this.lat, this.lng);
+}
+
+const cities = <City>[
+  City('khartoum', 'الخرطوم', 15.5007, 32.5599),
+  City('omdurman', 'أم درمان', 15.6445, 32.4777),
+  City('wadmadani', 'ود مدني', 14.4012, 33.5199),
+  City('portsudan', 'بورتسودان', 19.6158, 37.2164),
+  City('atbara', 'عطبرة', 17.7022, 33.9864),
+  City('kassala', 'كسلا', 15.4510, 36.4000),
+  City('elobeid', 'الأبيض', 13.1833, 30.2167),
+  City('cairo', 'القاهرة', 30.0444, 31.2357),
+  City('makkah', 'مكة المكرمة', 21.4225, 39.8262),
+  City('madinah', 'المدينة المنورة', 24.4672, 39.6111),
+  City('riyadh', 'الرياض', 24.7136, 46.6753),
+  City('dubai', 'دبي', 25.2048, 55.2708),
+  City('doha', 'الدوحة', 25.2854, 51.5310),
+  City('london', 'لندن', 51.5074, -0.1278),
+];
+
+const methods = <String, String>{
+  'egyptian': 'الهيئة المصرية العامة للمساحة',
+  'mwl': 'رابطة العالم الإسلامي',
+  'umm_al_qura': 'أم القرى',
+  'karachi': 'جامعة العلوم الإسلامية بكراتشي',
+  'isna': 'أمريكا الشمالية ISNA',
+  'dubai': 'دبي',
+};
+
+CalculationParameters _params(Prefs p) {
+  final m = switch (p.method) {
+    'mwl' => CalculationMethod.muslim_world_league,
+    'umm_al_qura' => CalculationMethod.umm_al_qura,
+    'karachi' => CalculationMethod.karachi,
+    'isna' => CalculationMethod.north_america,
+    'dubai' => CalculationMethod.dubai,
+    _ => CalculationMethod.egyptian,
+  };
+  final params = m.getParameters();
+  params.madhab = p.hanafiAsr ? Madhab.hanafi : Madhab.shafi;
+  return params;
+}
+
+const prayerKeys = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const prayerNames = {
+  'fajr': 'الفجر',
+  'sunrise': 'الشروق',
+  'dhuhr': 'الظهر',
+  'asr': 'العصر',
+  'maghrib': 'المغرب',
+  'isha': 'العشاء',
+};
+
+/// ترتيب الأوراد في اليوم.
+const slotOrder = [
+  'sahar',
+  'qabl_subh',
+  'subh',
+  'ishraq',
+  'duha',
+  'dhuhr',
+  'asr',
+  'ghurub',
+  'maghrib',
+  'isha',
+];
+
+const slotHint = {
+  'sahar': 'الثلث الأخير من الليل',
+  'qabl_subh': 'بين سنة الصبح وفرضه',
+  'subh': 'بعد صلاة الصبح',
+  'ishraq': 'بعد الشروق',
+  'duha': 'وقت الضحى',
+  'dhuhr': 'بعد صلاة الظهر',
+  'asr': 'بعد صلاة العصر',
+  'ghurub': 'قبيل المغرب',
+  'maghrib': 'بعد صلاة المغرب',
+  'isha': 'بعد صلاة العشاء',
+};
+
+class DayTimes {
+  final Map<String, DateTime> prayers;
+  final Map<String, DateTime> slots;
+  const DayTimes(this.prayers, this.slots);
+}
+
+DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+class TimesService {
+  final Prefs prefs;
+  TimesService(this.prefs);
+
+  Coordinates get _coords => Coordinates(prefs.lat, prefs.lng);
+
+  Map<String, DateTime> prayersFor(DateTime day) {
+    final pt = PrayerTimes(
+      _coords,
+      DateComponents(day.year, day.month, day.day),
+      _params(prefs),
+    );
+    return {
+      'fajr': pt.fajr,
+      'sunrise': pt.sunrise,
+      'dhuhr': pt.dhuhr,
+      'asr': pt.asr,
+      'maghrib': pt.maghrib,
+      'isha': pt.isha,
+    };
+  }
+
+  /// مواعيد الأوراد العشرة. كل الفروق تُضبط من الإعدادات لأنها لم تُعتمد بعد.
+  DayTimes forDay(DateTime day) {
+    final d = dateOnly(day);
+    final t = prayersFor(d);
+    final y = prayersFor(d.subtract(const Duration(days: 1)));
+    final o = prefs.offsets;
+    Duration m(int x) => Duration(minutes: x);
+
+    final DateTime sahar;
+    if (prefs.saharMode == 'before_fajr') {
+      sahar = t['fajr']!.subtract(m(o['sahar_before_fajr']!));
+    } else {
+      final night = t['fajr']!.difference(y['maghrib']!);
+      sahar = y['maghrib']!.add(night * 2 ~/ 3);
+    }
+    return DayTimes(t, {
+      'sahar': sahar,
+      'qabl_subh': t['fajr']!.add(m(o['qabl_subh']!)),
+      'subh': t['fajr']!.add(m(o['subh']!)),
+      'ishraq': t['sunrise']!.add(m(o['ishraq']!)),
+      'duha': t['sunrise']!.add(m(o['duha']!)),
+      'dhuhr': t['dhuhr']!.add(m(o['after_prayer']!)),
+      'asr': t['asr']!.add(m(o['after_prayer']!)),
+      'ghurub': t['maghrib']!.subtract(m(o['ghurub']!)),
+      'maghrib': t['maghrib']!.add(m(o['after_prayer']!)),
+      'isha': t['isha']!.add(m(o['after_prayer']!)),
+    });
+  }
+
+  String currentSlot(DateTime now) {
+    final st = forDay(now).slots;
+    String? cur;
+    for (final k in slotOrder) {
+      if (!st[k]!.isAfter(now)) cur = k;
+    }
+    return cur ?? 'isha';
+  }
+
+  ({String key, DateTime time})? nextPrayer(DateTime now) {
+    for (final off in [0, 1]) {
+      final t = prayersFor(dateOnly(now).add(Duration(days: off)));
+      for (final k in prayerKeys) {
+        if (t[k]!.isAfter(now)) return (key: k, time: t[k]!);
+      }
+    }
+    return null;
+  }
+
+  ({String slot, DateTime time}) nextSlot(DateTime now) {
+    for (final off in [0, 1]) {
+      final st = forDay(dateOnly(now).add(Duration(days: off))).slots;
+      for (final k in slotOrder) {
+        if (st[k]!.isAfter(now)) return (slot: k, time: st[k]!);
+      }
+    }
+    return (slot: 'sahar', time: now);
+  }
+
+  double qibla() => Qibla(_coords).direction;
+}
+
+// ---------------- التقويم الهجري ----------------
+
+const hijriMonths = [
+  'مُحَرَّم',
+  'صَفَر',
+  'رَبِيع الأوّل',
+  'رَبِيع الآخِر',
+  'جُمادى الأولى',
+  'جُمادى الآخِرة',
+  'رَجَب',
+  'شَعْبان',
+  'رَمَضان',
+  'شَوّال',
+  'ذو القَعْدة',
+  'ذو الحِجّة',
+];
+const gregMonths = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+const weekdays = [
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+  'الأحد',
+];
+
+class HDate {
+  final int d, m, y;
+  const HDate(this.d, this.m, this.y);
+  String get monthName => hijriMonths[m - 1];
+}
+
+HDate hijriOf(DateTime day, int adjust) {
+  final h = HijriCalendar.fromDate(dateOnly(day).add(Duration(days: adjust)));
+  return HDate(h.hDay, h.hMonth, h.hYear);
+}
+
+class Occasion {
+  final int m, d;
+  final String name;
+  const Occasion(this.m, this.d, this.name);
+}
+
+const occasions = [
+  Occasion(1, 1, 'رأس السنة الهجرية'),
+  Occasion(1, 10, 'يوم عاشوراء'),
+  Occasion(3, 12, 'المولد النبوي الشريف'),
+  Occasion(7, 27, 'ذكرى الإسراء والمعراج'),
+  Occasion(8, 15, 'ليلة النصف من شعبان'),
+  Occasion(9, 1, 'غرة رمضان المبارك'),
+  Occasion(9, 17, 'ذكرى غزوة بدر'),
+  Occasion(9, 27, 'ليلة السابع والعشرين (تُلتمس ليلة القدر)'),
+  Occasion(10, 1, 'عيد الفطر'),
+  Occasion(12, 1, 'العشر الأوائل من ذي الحجة'),
+  Occasion(12, 9, 'يوم عرفة'),
+  Occasion(12, 10, 'عيد الأضحى'),
+];
+
+List<String> occasionsOf(HDate h) {
+  final r = [
+    for (final o in occasions)
+      if (o.m == h.m && o.d == h.d) o.name,
+  ];
+  if (h.d >= 13 && h.d <= 15) r.add('من الأيام البيض');
+  return r;
+}

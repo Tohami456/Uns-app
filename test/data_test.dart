@@ -1,0 +1,85 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:uns/data/models.dart';
+import 'package:uns/screens/diwan.dart';
+import 'package:uns/services/times.dart';
+import 'package:uns/state/prefs.dart';
+
+void main() {
+  final book = AwradBook.fromJson(
+    jsonDecode(File('assets/data/awrad.min.json').readAsStringSync())
+        as Map<String, dynamic>,
+  );
+
+  test('awrad loads with all sections and slots', () {
+    expect(book.sections.length, 34);
+    expect(book.slots.length, 10);
+    for (final s in slotOrder) {
+      expect(book.bySlot(s), isNotEmpty, reason: s);
+    }
+  });
+
+  test('repeat spans are inside their text', () {
+    var n = 0;
+    for (final s in book.sections) {
+      for (final it in s.items) {
+        for (final p in it.parts) {
+          if (p.repeatSpan != null) {
+            n++;
+            expect(
+              p.repeatSpan![0] >= 0 && p.repeatSpan![1] <= p.text.length,
+              isTrue,
+            );
+          }
+        }
+      }
+    }
+    expect(n, 30);
+  });
+
+  test('slot times are ordered for Khartoum', () {
+    final t = TimesService(Prefs()).forDay(DateTime(2026, 12, 2));
+    var prev = t.slots['sahar']!;
+    for (final k in slotOrder.skip(1)) {
+      expect(t.slots[k]!.isAfter(prev), isTrue, reason: k);
+      prev = t.slots[k]!;
+    }
+  });
+
+  test('offsets are configurable', () {
+    final p = Prefs();
+    final a = TimesService(p).forDay(DateTime(2026, 12, 2)).slots['ghurub']!;
+    p.offsets['ghurub'] = 45;
+    final b = TimesService(p).forDay(DateTime(2026, 12, 2)).slots['ghurub']!;
+    expect(a.difference(b).inMinutes, 15);
+  });
+
+  test('hijri date', () {
+    final h = hijriOf(DateTime(2026, 12, 2), 0);
+    expect(h.y, 1448);
+  });
+
+  test('diwan normalization', () {
+    expect(normalizeAr('إِلَى الذَّاتِ سِيرِى'), 'الي الذات سيري');
+  });
+
+  test('diwan json parses incl. strophic verses', () {
+    final j =
+        jsonDecode(File('assets/data/diwan.json').readAsStringSync()) as Map;
+    var strophic = 0;
+    for (final p in j['poems'] as List) {
+      for (final v in p['verses'] as List) {
+        final d = DVerse.fromJson(v as Map);
+        expect(
+          d.segs.join().trim(),
+          isNotEmpty,
+          reason: '${p['id']} ${v['n']}',
+        );
+        if (d.strophic) strophic++;
+      }
+    }
+    expect(strophic, greaterThan(0));
+  });
+}

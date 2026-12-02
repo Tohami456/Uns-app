@@ -1,0 +1,200 @@
+// نموذج بيانات الأوراد كما في assets/data/awrad.min.json
+//
+// أنواع البنود: s عنوان فرعي، x نص، i توجيه، p منظومة.
+// أجزاء النص: k = r (يُتلى) أو n (ملاحظة)، x النص، c العدد، raw صيغة العدد في الكتاب،
+// q = 1 إذا كان قرآنًا، rs = [بداية، نهاية] الجزء الذي يُكرَّر وحده من النص.
+
+class WirdPart {
+  final bool isNote;
+  final String text;
+  final int count;
+  final String? raw;
+  final bool quran;
+  final List<int>? repeatSpan;
+
+  const WirdPart({
+    required this.isNote,
+    required this.text,
+    this.count = 0,
+    this.raw,
+    this.quran = false,
+    this.repeatSpan,
+  });
+
+  bool get counted => count > 1;
+
+  factory WirdPart.fromJson(Map<String, dynamic> j) => WirdPart(
+    isNote: j['k'] == 'n',
+    text: j['x'] as String? ?? '',
+    count: (j['c'] as num?)?.toInt() ?? 0,
+    raw: j['raw'] as String?,
+    quran: j['q'] == 1,
+    repeatSpan: (j['rs'] as List?)?.map((e) => (e as num).toInt()).toList(),
+  );
+}
+
+class Verse {
+  final List<String> halves;
+  final int count;
+  const Verse(this.halves, this.count);
+  bool get counted => count > 1;
+}
+
+enum ItemType { subheading, text, instruction, poem }
+
+class WirdItem {
+  final ItemType type;
+  final String? heading;
+  final List<WirdPart> parts;
+  final List<Verse> verses;
+
+  const WirdItem({
+    required this.type,
+    this.heading,
+    this.parts = const [],
+    this.verses = const [],
+  });
+
+  factory WirdItem.fromJson(Map<String, dynamic> j) {
+    final t = j['t'];
+    switch (t) {
+      case 's':
+        return WirdItem(type: ItemType.subheading, heading: j['x'] as String?);
+      case 'p':
+        return WirdItem(
+          type: ItemType.poem,
+          verses: [
+            for (final v in (j['v'] as List))
+              Verse(
+                List<String>.from((v as Map)['h'] as List),
+                (v['c'] as num?)?.toInt() ?? 0,
+              ),
+          ],
+        );
+      default:
+        return WirdItem(
+          type: t == 'i' ? ItemType.instruction : ItemType.text,
+          parts: [
+            for (final p in (j['p'] as List? ?? []))
+              WirdPart.fromJson(Map<String, dynamic>.from(p as Map)),
+          ],
+        );
+    }
+  }
+
+  /// النص المقروء صوتيًا.
+  String get speakText {
+    if (type == ItemType.poem) {
+      return verses.map((v) => v.halves.join('، ')).join('. ');
+    }
+    return parts.where((p) => !p.isNote).map((p) => p.text).join(' ');
+  }
+}
+
+/// مفتاح عدّاد: للنص "بند.جزء" وللمنظومة "بندvبيت" (مطابق للنموذج الأولي).
+class Counter {
+  final String key;
+  final int target;
+  const Counter(this.key, this.target);
+}
+
+class Section {
+  final int index;
+  final String id;
+  final String title;
+  final String kind;
+  final String? slot;
+  final String? author;
+  final List<WirdItem> items;
+  late final List<Counter> counters = _counters();
+
+  Section({
+    required this.index,
+    required this.id,
+    required this.title,
+    required this.kind,
+    required this.slot,
+    required this.author,
+    required this.items,
+  });
+
+  List<Counter> _counters() {
+    final out = <Counter>[];
+    for (var ii = 0; ii < items.length; ii++) {
+      final it = items[ii];
+      for (var pi = 0; pi < it.parts.length; pi++) {
+        if (it.parts[pi].counted) {
+          out.add(Counter('$ii.$pi', it.parts[pi].count));
+        }
+      }
+      for (var vi = 0; vi < it.verses.length; vi++) {
+        if (it.verses[vi].counted) {
+          out.add(Counter('${ii}v$vi', it.verses[vi].count));
+        }
+      }
+    }
+    return out;
+  }
+
+  factory Section.fromJson(int index, Map<String, dynamic> j) => Section(
+    index: index,
+    id: j['id'] as String,
+    title: j['title'] as String,
+    kind: j['kind'] as String? ?? '',
+    slot: j['slot'] as String?,
+    author: j['author'] as String?,
+    items: [
+      for (final it in (j['items'] as List))
+        WirdItem.fromJson(Map<String, dynamic>.from(it as Map)),
+    ],
+  );
+}
+
+class SlotInfo {
+  final String id;
+  final String name;
+  const SlotInfo(this.id, this.name);
+}
+
+class AwradBook {
+  final String title;
+  final String tariqa;
+  final String editor;
+  final String waqf;
+  final List<SlotInfo> slots;
+  final List<Section> sections;
+
+  AwradBook({
+    required this.title,
+    required this.tariqa,
+    required this.editor,
+    required this.waqf,
+    required this.slots,
+    required this.sections,
+  });
+
+  List<Section> bySlot(String slot) =>
+      sections.where((s) => s.slot == slot).toList();
+
+  String slotName(String id) =>
+      slots.firstWhere((s) => s.id == id, orElse: () => SlotInfo(id, id)).name;
+
+  factory AwradBook.fromJson(Map<String, dynamic> j) {
+    final b = Map<String, dynamic>.from(j['book'] as Map);
+    final secs = j['sections'] as List;
+    return AwradBook(
+      title: b['title'] as String? ?? '',
+      tariqa: b['tariqa'] as String? ?? '',
+      editor: b['editor'] as String? ?? '',
+      waqf: b['waqf'] as String? ?? '',
+      slots: [
+        for (final s in (j['slots'] as List))
+          SlotInfo((s as Map)['id'] as String, s['name'] as String),
+      ],
+      sections: [
+        for (var i = 0; i < secs.length; i++)
+          Section.fromJson(i, Map<String, dynamic>.from(secs[i] as Map)),
+      ],
+    );
+  }
+}
