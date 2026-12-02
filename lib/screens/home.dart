@@ -82,14 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Row(
                           children: [
-                            Text(
-                              'أُنْس',
-                              style: TextStyle(
-                                fontFamily: fDisplay,
-                                fontSize: 34,
-                                color: c.greenInk,
-                              ),
-                            ),
+                            const AppName(size: 34),
                             const Spacer(),
                             Icon(Icons.place_outlined, size: 16, color: c.gold),
                             const SizedBox(width: 4),

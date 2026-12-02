@@ -82,4 +82,11 @@ void main() {
     }
     expect(strophic, greaterThan(0));
   });
+
+  test('sheikh names are written in full with their title', () {
+    expect(fullName('أحمد الدردير'), 'الشيخ أحمد الدردير');
+    expect(fullName('قريب الله'), 'الشيخ قريب الله');
+    expect(fullName('الشيخ أحمد الطيب'), 'الشيخ أحمد الطيب بن البشير');
+    expect(fullName('الإمام النووي'), 'الإمام النووي');
+  });
 }

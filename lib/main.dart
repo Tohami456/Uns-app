@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/awrad.dart';
 import 'screens/calendar.dart';
+import 'screens/diwan.dart';
 import 'screens/home.dart';
 import 'screens/more.dart';
 import 'screens/reader.dart';
@@ -73,13 +74,20 @@ class Splash extends StatelessWidget {
             ),
           ),
           Center(
-            child: Text(
-              'أُنْس',
-              style: TextStyle(
-                fontFamily: fDisplay,
-                fontSize: 64,
-                color: c.greenInk,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(40),
+                  child: Image.asset(
+                    'assets/images/icon.png',
+                    width: 168,
+                    height: 168,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const AppName(size: 72),
+              ],
             ),
           ),
         ],
@@ -105,6 +113,7 @@ class _ShellState extends State<Shell> {
     final pages = [
       HomeScreen(onTab: setTab),
       const AwradScreen(),
+      const DiwansScreen(),
       const TimesScreen(),
       const CalendarScreen(),
       const MoreScreen(),
@@ -125,6 +134,11 @@ class _ShellState extends State<Shell> {
             icon: Icon(Icons.menu_book_outlined),
             selectedIcon: Icon(Icons.menu_book),
             label: 'الأوراد',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.auto_stories_outlined),
+            selectedIcon: Icon(Icons.auto_stories),
+            label: 'الدواوين',
           ),
           NavigationDestination(
             icon: Icon(Icons.schedule_outlined),

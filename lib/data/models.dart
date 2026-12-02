@@ -4,6 +4,24 @@
 // أجزاء النص: k = r (يُتلى) أو n (ملاحظة)، x النص، c العدد، raw صيغة العدد في الكتاب،
 // q = 1 إذا كان قرآنًا، rs = [بداية، نهاية] الجزء الذي يُكرَّر وحده من النص.
 
+/// اسم الشيخ كاملًا مع لقبه، مثل «الشيخ أحمد الدردير» لا «أحمد الدردير».
+const _fullNames = {
+  'الشيخ أحمد الطيب': 'الشيخ أحمد الطيب بن البشير',
+  'الأستاذ عبد المحمود': 'الأستاذ الشيخ عبد المحمود',
+  'أبو البركات أحمد الدردير': 'الشيخ أبو البركات أحمد الدردير',
+};
+const _titles = ['الشيخ', 'الإمام', 'الأستاذ', 'السيد', 'سيدي'];
+
+String? fullName(String? n) {
+  if (n == null) return null;
+  final t = n.trim();
+  if (t.isEmpty) return t;
+  final mapped = _fullNames[t];
+  if (mapped != null) return mapped;
+  if (_titles.any((x) => t.startsWith(x))) return t;
+  return 'الشيخ $t';
+}
+
 class WirdPart {
   final bool isNote;
   final String text;
@@ -142,7 +160,7 @@ class Section {
     title: j['title'] as String,
     kind: j['kind'] as String? ?? '',
     slot: j['slot'] as String?,
-    author: j['author'] as String?,
+    author: fullName(j['author'] as String?),
     items: [
       for (final it in (j['items'] as List))
         WirdItem.fromJson(Map<String, dynamic>.from(it as Map)),

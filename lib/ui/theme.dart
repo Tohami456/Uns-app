@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// ألوان أُنْس: أخضر عميق وذهبي على عاجي، ومقابلها الليلي.
+/// ألوان أُنْس: أخضر بدرجة العلم السعودي وذهبي على عاجي، ومقابلها الليلي.
 @immutable
 class UnsColors extends ThemeExtension<UnsColors> {
   final Color bg, surface, surface2, ink, muted, line;
@@ -35,12 +35,12 @@ class UnsColors extends ThemeExtension<UnsColors> {
     ink: Color(0xFF1B2A23),
     muted: Color(0xFF5F6B62),
     line: Color(0xFFD7D2BF),
-    green: Color(0xFF0E4A38),
+    green: Color(0xFF006C35),
     greenInk: Color(0xFFF4EFDD),
-    greenSoft: Color(0xFFDCE6DD),
+    greenSoft: Color(0xFFD5EADC),
     gold: Color(0xFF9C7630),
     goldSoft: Color(0xFFEFE4C8),
-    quran: Color(0xFF0D5A42),
+    quran: Color(0xFF006C35),
     rep: Color(0xFF7A3E12),
     repBg: Color(0xFFF3E7CF),
     done: Color(0xFF2F7A55),
@@ -54,9 +54,9 @@ class UnsColors extends ThemeExtension<UnsColors> {
     ink: Color(0xFFECE5CF),
     muted: Color(0xFF9AA79D),
     line: Color(0xFF25392F),
-    green: Color(0xFF0F3A2C),
+    green: Color(0xFF005A2C),
     greenInk: Color(0xFFEFE6C8),
-    greenSoft: Color(0xFF1C3A2E),
+    greenSoft: Color(0xFF14412A),
     gold: Color(0xFFD3AF64),
     goldSoft: Color(0xFF3A3220),
     quran: Color(0xFF7FC6A4),
@@ -354,6 +354,33 @@ class Ring extends StatelessWidget {
         ),
         child,
       ],
+    ),
+  );
+}
+
+/// اسم التطبيق «أُنْس» بالذهبي.
+/// لا يتوفر خط ثلث مجاني، فنستعمل أميري العريض (نسخ كلاسيكي) أقرب المتاح إليه.
+class AppName extends StatelessWidget {
+  final double size;
+  const AppName({super.key, this.size = 34});
+  @override
+  Widget build(BuildContext context) => ShaderMask(
+    blendMode: BlendMode.srcIn,
+    shaderCallback: (r) => const LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFFF6E27A), Color(0xFFD4AF37), Color(0xFFA67C1B)],
+    ).createShader(r),
+    child: Text(
+      'أُنْس',
+      style: TextStyle(
+        fontFamily: fText,
+        fontWeight: FontWeight.w700,
+        fontSize: size,
+        height: 1.6,
+        color: Colors.white,
+        shadows: const [Shadow(color: Color(0x55000000), blurRadius: 6)],
+      ),
     ),
   );
 }

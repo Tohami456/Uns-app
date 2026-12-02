@@ -68,6 +68,7 @@ flutter:
   assets:
     - assets/data/awrad.min.json
     - assets/data/diwan.json
+    - assets/images/icon.png
   fonts:
     - family: Amiri
       fonts:

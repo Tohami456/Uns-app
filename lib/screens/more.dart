@@ -7,7 +7,6 @@ import '../services/notifications.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
-import 'diwan.dart';
 
 void push(BuildContext context, Widget w) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
@@ -18,12 +17,6 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final items = <(IconData, String, String, Widget)>[
-      (
-        Icons.auto_stories_outlined,
-        'الديوان',
-        'رشفات المدام: بحث بالقصيدة أو البيت',
-        const DiwanScreen(),
-      ),
       (
         Icons.blur_circular,
         'السُّبحة',

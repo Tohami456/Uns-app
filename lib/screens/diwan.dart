@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../services/speech.dart';
+import '../data/models.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
 
@@ -98,7 +98,7 @@ class Diwan {
         Poem(
           id: p['id'] as String,
           number: (p['number'] as num?)?.toInt() ?? 0,
-          author: p['author'] as String? ?? '',
+          author: fullName(p['author'] as String?) ?? '',
           intro: p['intro'] as String? ?? '',
           letter: p['letter'] as String? ?? '',
           title: p['title'] as String? ?? '',
@@ -109,6 +109,84 @@ class Diwan {
         ),
     ];
     return _cache = Diwan(title, poems);
+  }
+}
+
+/// تبويب «الدواوين الشعرية»: قائمة الدواوين، وأولها رشفات المدام.
+class DiwansScreen extends StatelessWidget {
+  const DiwansScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        children: [
+          Text(
+            'الدواوين الشعرية',
+            style: TextStyle(fontFamily: fDisplay, fontSize: 30, color: c.ink),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const DiwanScreen())),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: c.green,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: c.gold, width: 2),
+                      ),
+                      child: Icon(Icons.auto_stories, color: c.gold),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'رشفات المدام',
+                            style: TextStyle(
+                              fontFamily: fText,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'للشيخ قريب الله',
+                            style: TextStyle(color: c.gold, fontSize: 14),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'قصائد مرتبة على حروف القافية، مع البحث بالقصيدة أو البيت',
+                            style: TextStyle(color: c.muted, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_left, color: c.muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'ستُضاف دواوين أخرى لاحقًا بإذن الله.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: c.muted, fontSize: 13),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -127,7 +205,7 @@ class _DiwanScreenState extends State<DiwanScreen> {
     final c = context.c;
     final app = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('الديوان'), backgroundColor: c.bg),
+      appBar: AppBar(title: const Text('رشفات المدام'), backgroundColor: c.bg),
       body: FutureBuilder<Diwan>(
         future: _f,
         builder: (context, snap) {
@@ -165,7 +243,7 @@ class _DiwanScreenState extends State<DiwanScreen> {
               ArchHeader(
                 over: 'ديوان',
                 title: d.title,
-                under: '${app.num(d.poems.length)} قصيدة',
+                under: 'للشيخ قريب الله · ${app.num(d.poems.length)} قصيدة',
               ),
               const SizedBox(height: 12),
               TextField(
@@ -289,84 +367,63 @@ class _PoemScreenState extends State<PoemScreen> {
   }
 
   @override
-  void dispose() {
-    Speech.instance.stop();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final c = context.c;
     final p = widget.poem;
     final fs = fontSteps[app.prefs.fontStep.clamp(0, 4)];
-    final whole = p.verses.map((v) => v.spoken).join('. ');
     return Scaffold(
       appBar: AppBar(
         title: Text('القصيدة ${app.num(p.number)}'),
         backgroundColor: c.bg,
       ),
-      body: ListenableBuilder(
-        listenable: Speech.instance,
-        builder: (context, _) => LayoutBuilder(
-          builder: (context, box) {
-            final wide = box.maxWidth > 620;
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ArchHeader(
-                    over: p.intro.trim().isEmpty ? null : p.intro,
-                    title: p.title,
-                    under:
-                        '${p.author}${p.page != null ? ' · ص ${app.num(p.page!)}' : ''}',
-                  ),
-                  const SizedBox(height: 10),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: _listen(
-                      context,
-                      '${p.id}/all',
-                      whole,
-                      label: 'استمع إلى القصيدة',
+      body: LayoutBuilder(
+        builder: (context, box) {
+          final wide = box.maxWidth > 620;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ArchHeader(
+                  over: p.intro.trim().isEmpty ? null : p.intro,
+                  title: p.title,
+                  under:
+                      '${p.author}${p.page != null ? ' · ص ${app.num(p.page!)}' : ''}',
+                ),
+                const SizedBox(height: 10),
+                for (final v in p.verses)
+                  Container(
+                    key: v.n == widget.focus ? _focusKey : null,
+                    margin: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
-                  ),
-                  for (final v in p.verses)
-                    Container(
-                      key: v.n == widget.focus ? _focusKey : null,
-                      margin: const EdgeInsets.only(top: 6),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: v.n == widget.focus ? c.repBg : c.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: c.line.withValues(alpha: .7)),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          _listen(context, '${p.id}/${v.n}', v.spoken),
-                          const SizedBox(width: 4),
-                          SizedBox(
-                            width: 26,
-                            child: Text(
-                              app.num(v.n),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: c.gold, fontSize: 12),
-                            ),
+                    decoration: BoxDecoration(
+                      color: v.n == widget.focus ? c.repBg : c.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: c.line.withValues(alpha: .7)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 26,
+                          child: Text(
+                            app.num(v.n),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: c.gold, fontSize: 12),
                           ),
-                          Expanded(child: _segs(v, wide, c, fs)),
-                        ],
-                      ),
+                        ),
+                        Expanded(child: _segs(v, wide, c, fs)),
+                      ],
                     ),
-                ],
-              ),
-            );
-          },
-        ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -410,40 +467,4 @@ class _PoemScreenState extends State<PoemScreen> {
     height: 1.9,
     color: c.ink,
   );
-
-  Widget _listen(
-    BuildContext context,
-    String id,
-    String text, {
-    String? label,
-  }) {
-    final c = context.c;
-    final on = Speech.instance.speaking == id;
-    final icon = Icon(
-      on ? Icons.stop_rounded : Icons.play_arrow_rounded,
-      size: 20,
-    );
-    final style = IconButton.styleFrom(
-      backgroundColor: on ? c.gold : c.goldSoft,
-      foregroundColor: on ? Colors.white : c.gold,
-    );
-    if (label != null) {
-      return TextButton.icon(
-        style: TextButton.styleFrom(
-          backgroundColor: on ? c.gold : c.goldSoft,
-          foregroundColor: on ? Colors.white : c.green,
-        ),
-        onPressed: () => Speech.instance.toggle(id, text),
-        icon: icon,
-        label: Text(on ? 'إيقاف' : label),
-      );
-    }
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      tooltip: on ? 'إيقاف' : 'استمع',
-      style: style,
-      icon: icon,
-      onPressed: () => Speech.instance.toggle(id, text),
-    );
-  }
 }
