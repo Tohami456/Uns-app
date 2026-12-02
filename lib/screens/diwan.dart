@@ -74,6 +74,10 @@ String normalizeAr(String s) {
       .trim();
 }
 
+/// عنوان القسم: "حرف الهمزة"، أما أقسام المنظومات فتُعرض باسمها.
+String letterTitle(String l) =>
+    l.startsWith('منظوم') || l.split(' ').length > 3 ? l : 'حرف $l';
+
 class Diwan {
   final String title;
   final List<Poem> poems;
@@ -184,7 +188,7 @@ class _DiwanScreenState extends State<DiwanScreen> {
                 for (final r in results) _tile(context, app, r.$1, r.$2),
               ] else
                 for (final e in byLetter.entries) ...[
-                  SecTitle('حرف ${e.key}'),
+                  SecTitle(letterTitle(e.key)),
                   for (final p in e.value) _tile(context, app, p, null),
                 ],
             ],
@@ -313,7 +317,7 @@ class _PoemScreenState extends State<PoemScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ArchHeader(
-                    over: p.intro,
+                    over: p.intro.trim().isEmpty ? null : p.intro,
                     title: p.title,
                     under:
                         '${p.author}${p.page != null ? ' · ص ${app.num(p.page!)}' : ''}',
