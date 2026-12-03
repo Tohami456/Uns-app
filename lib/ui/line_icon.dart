@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// أيقونات خطية خاصة بأُنْس، مرسومة على شبكة 24×24.
-/// يقبل المسار أوامر SVG: M L H V C A Z بصيغتيها المطلقة والنسبية.
+/// يقبل المسار أوامر SVG: M L H V C S A Z بصيغتيها المطلقة والنسبية.
 Path parseSvgPath(String d) {
   final tokens = RegExp(
     r'[a-zA-Z]|-?(?:\d+(?:\.\d*)?|\.\d+)',
@@ -10,13 +10,18 @@ Path parseSvgPath(String d) {
   var i = 0;
   var cmd = '';
   var cur = Offset.zero, start = Offset.zero;
+  // نقطة التحكم الثانية لآخر منحنى، ليعكسها الأمر S.
+  Offset? control;
   bool isCmd(String t) => RegExp(r'^[a-zA-Z]$').hasMatch(t);
   double n() => double.parse(tokens[i++]);
   while (i < tokens.length) {
     if (isCmd(tokens[i])) cmd = tokens[i++];
     final rel = cmd == cmd.toLowerCase();
     final base = rel ? cur : Offset.zero;
-    switch (cmd.toUpperCase()) {
+    final op = cmd.toUpperCase();
+    final previous = control;
+    if (op != 'C' && op != 'S') control = null;
+    switch (op) {
       case 'M':
         cur = base + Offset(n(), n());
         start = cur;
@@ -37,6 +42,13 @@ Path parseSvgPath(String d) {
         final a = base + Offset(n(), n());
         final b = base + Offset(n(), n());
         cur = base + Offset(n(), n());
+        control = b;
+        path.cubicTo(a.dx, a.dy, b.dx, b.dy, cur.dx, cur.dy);
+      case 'S':
+        final a = previous == null ? cur : cur * 2 - previous;
+        final b = base + Offset(n(), n());
+        cur = base + Offset(n(), n());
+        control = b;
         path.cubicTo(a.dx, a.dy, b.dx, b.dy, cur.dx, cur.dy);
       case 'A':
         final rx = n(), ry = n(), rot = n(), large = n(), sweep = n();
