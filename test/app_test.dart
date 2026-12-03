@@ -78,9 +78,17 @@ void main() {
       Ic.calendar, Ic.dua, Ic.bell,
     ];
     for (final d in icons) {
-      final b = parseSvgPath(d).getBounds();
-      expect(b.left >= -1 && b.top >= -1, isTrue, reason: '$d $b');
-      expect(b.right <= 25 && b.bottom <= 25, isTrue, reason: '$d $b');
+      // نفحص نقاط المنحنى نفسه؛ فحدود المسار تشمل نقاط التحكم.
+      for (final m in parseSvgPath(d).computeMetrics()) {
+        for (var i = 0; i <= 20; i++) {
+          final p = m.getTangentForOffset(m.length * i / 20)!.position;
+          expect(
+            p.dx >= 0 && p.dy >= 0 && p.dx <= 24 && p.dy <= 24,
+            isTrue,
+            reason: '$d $p',
+          );
+        }
+      }
     }
   });
 
