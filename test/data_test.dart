@@ -14,11 +14,20 @@ void main() {
   );
 
   test('awrad loads with all sections and slots', () {
-    expect(book.sections.length, 34);
+    expect(book.sections.length, 36);
     expect(book.slots.length, 10);
     for (final s in slotOrder) {
       expect(book.bySlot(s), isNotEmpty, reason: s);
     }
+  });
+
+  test('al-jaysh al-mansur and tahlil are complete', () {
+    final j = book.sections.firstWhere((s) => s.id == 'jaysh_mansur');
+    final verses = [for (final it in j.items) ...it.verses];
+    expect(verses.length, 164);
+    expect(verses.every((v) => v.halves.length == 2), isTrue);
+    expect(verses.last.halves.first, contains('والحمد'));
+    expect(book.bySlot('sahar').map((s) => s.id), contains('tahlil'));
   });
 
   test('repeat spans are inside their text', () {

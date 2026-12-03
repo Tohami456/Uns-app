@@ -111,7 +111,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final s = widget.section;
     final fs = fontSteps[app.prefs.fontStep.clamp(0, 4)];
     final pct = app.pct(s);
-    final done = s.slot != null && app.isDone(s);
+    // كل ورد يمكن إتمامه، ولو لم يرتبط بوقت من أوقات اليوم.
+    final isWird = s.kind == 'wird';
+    final done = isWird && app.isDone(s);
     final next = s.slot == null
         ? null
         : app.book.sections
@@ -141,7 +143,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               app.saved.contains(s.id) ? Icons.bookmark : Icons.bookmark_border,
             ),
           ),
-          if (s.slot != null)
+          if (isWird)
             Padding(
               padding: const EdgeInsets.only(left: 14),
               child: Center(
@@ -181,7 +183,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ArchHeader(
                         over: s.slot != null
                             ? 'وِرد ${app.book.slotName(s.slot!)} · ${slotHint[s.slot]}'
-                            : 'من الكتاب',
+                            : (isWird ? 'أذكار وتحصين' : 'من الكتاب'),
                         title: s.title,
                         under: s.author,
                       ),
@@ -211,7 +213,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       const SizedBox(height: 8),
                       for (var ii = 0; ii < s.items.length; ii++)
                         _item(context, app, s, ii, fs),
-                      if (s.slot != null) ...[
+                      if (isWird) ...[
                         const SizedBox(height: 22),
                         Center(
                           child: FilledButton.icon(

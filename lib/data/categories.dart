@@ -42,7 +42,7 @@ final wirdCategories = <WirdCategory>[
     WirdEntry('ورد السحر', ['wird_sahar'], Ic.sahar),
     WirdEntry('الميمية', ['mimiyya'], Ic.book),
     WirdEntry('المنبهجة', ['munbahija'], Ic.book),
-    WirdEntry('التهليل', [], Ic.moon),
+    WirdEntry('التهليل', ['tahlil'], Ic.moon),
   ]),
   const WirdCategory('أوراد الصباح', Ic.sunrise, 0xFFC26E00, [
     WirdEntry('ما قبل الصبح', ['awrad_qabl_subh'], Ic.sahar),
@@ -64,7 +64,7 @@ final wirdCategories = <WirdCategory>[
   const WirdCategory('أذكار وتحصين', Ic.shield, 0xFF00573A, [
     WirdEntry('المسبعات', ['musabbaat_khadriyya'], Ic.shield),
     WirdEntry('حزب الأمان', ['hizb_aman'], Ic.shield),
-    WirdEntry('الجيش المنصور', [], Ic.shield),
+    WirdEntry('الجيش المنصور', ['jaysh_mansur'], Ic.shield),
   ]),
 ];
 

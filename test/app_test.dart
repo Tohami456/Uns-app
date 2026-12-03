@@ -157,7 +157,8 @@ void main() {
     await settle(tester);
     await settle(tester);
     expect(find.text('الميمية'), findsOneWidget);
-    expect(find.text('نصه لم يُضف بعد'), findsOneWidget);
+    expect(find.text('التهليل'), findsOneWidget);
+    expect(find.text('نصه لم يُضف بعد'), findsNothing);
   });
 
   testWidgets('subha: one tap counts once, jard runs and stops at the goal', (

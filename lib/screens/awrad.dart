@@ -399,8 +399,8 @@ class SectionTile extends StatelessWidget {
     final app = AppScope.of(context);
     final c = context.c;
     final s = section;
-    final pct = s.slot == null ? null : app.pct(s);
-    final done = s.slot != null && app.isDone(s);
+    final pct = s.kind == 'wird' ? app.pct(s) : null;
+    final done = s.kind == 'wird' && app.isDone(s);
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),

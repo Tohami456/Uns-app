@@ -112,4 +112,37 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(scroll.offset, greaterThan(0));
   });
+
+  testWidgets('al-jaysh al-mansur fits a small phone and can be completed', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final app = AppState();
+    await tester.runAsync(app.init);
+    final sec = app.book.sections.firstWhere((s) => s.id == 'jaysh_mansur');
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: ReaderScreen(section: sec),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final done = find.text('أتممتُ هذا الورد');
+    await tester.ensureVisible(done);
+    await tester.pump();
+    await tester.tap(done);
+    await tester.pump();
+    expect(app.isDone(sec), isTrue);
+    await tester.pump(const Duration(seconds: 5));
+  });
 }
