@@ -123,11 +123,6 @@ class DiwansScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          Text(
-            'الدواوين الشعرية',
-            style: TextStyle(fontFamily: fDisplay, fontSize: 30, color: c.ink),
-          ),
-          const SizedBox(height: 12),
           Card(
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -155,8 +150,8 @@ class DiwansScreen extends StatelessWidget {
                           const Text(
                             'رشفات المدام',
                             style: TextStyle(
-                              fontFamily: fText,
-                              fontSize: 22,
+                              fontFamily: fDisplay,
+                              fontSize: 20,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -205,7 +200,7 @@ class _DiwanScreenState extends State<DiwanScreen> {
     final c = context.c;
     final app = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('رشفات المدام'), backgroundColor: c.bg),
+      appBar: AppBar(title: const Text('رشفات المدام')),
       body: FutureBuilder<Diwan>(
         future: _f,
         builder: (context, snap) {
@@ -284,7 +279,7 @@ class _DiwanScreenState extends State<DiwanScreen> {
         child: ListTile(
           leading: CircleAvatar(
             backgroundColor: c.goldSoft,
-            foregroundColor: c.green,
+            foregroundColor: c.greenText,
             child: Text(
               app.num(p.number),
               style: const TextStyle(fontSize: 13),
@@ -293,8 +288,8 @@ class _DiwanScreenState extends State<DiwanScreen> {
           title: Text(
             p.title,
             style: const TextStyle(
-              fontFamily: fText,
-              fontSize: 18,
+              fontFamily: fDisplay,
+              fontSize: 16,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -375,7 +370,6 @@ class _PoemScreenState extends State<PoemScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('القصيدة ${app.num(p.number)}'),
-        backgroundColor: c.bg,
       ),
       body: LayoutBuilder(
         builder: (context, box) {

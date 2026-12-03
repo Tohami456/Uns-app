@@ -1,0 +1,131 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// مادة من الدروس أو السماع.
+class MediaItem {
+  final String id, title, type, url;
+  final String speaker, series, topic, kind, playlist, date;
+  const MediaItem({
+    required this.id,
+    required this.title,
+    required this.type,
+    required this.url,
+    this.speaker = '',
+    this.series = '',
+    this.topic = '',
+    this.kind = '',
+    this.playlist = '',
+    this.date = '',
+  });
+
+  /// ملف صوتي يشغَّل داخل التطبيق؛ غيره يفتح خارجه.
+  bool get playable => type == 'audio';
+
+  static MediaItem? fromJson(Object? j) {
+    if (j is! Map) return null;
+    String f(String k) => j[k] is String ? (j[k] as String).trim() : '';
+    final url = f('url');
+    if (f('title').isEmpty || !url.startsWith('https://')) return null;
+    return MediaItem(
+      id: f('id').isEmpty ? url : f('id'),
+      title: f('title'),
+      type: f('type').isEmpty ? 'link' : f('type'),
+      url: url,
+      speaker: f('speaker').isEmpty ? f('performer') : f('speaker'),
+      series: f('series'),
+      topic: f('topic'),
+      kind: f('kind'),
+      playlist: f('playlist'),
+      date: f('date'),
+    );
+  }
+}
+
+class NewsItem {
+  final String id, title, body, category, date;
+  const NewsItem({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.category,
+    required this.date,
+  });
+
+  static NewsItem? fromJson(Object? j) {
+    if (j is! Map) return null;
+    String f(String k) => j[k] is String ? (j[k] as String).trim() : '';
+    if (f('title').isEmpty) return null;
+    return NewsItem(
+      id: f('id').isEmpty ? f('title') : f('id'),
+      title: f('title'),
+      body: f('body'),
+      category: f('category'),
+      date: f('date'),
+    );
+  }
+}
+
+class Content {
+  final List<MediaItem> lessons, sama;
+
+  /// الأحدث أولًا.
+  final List<NewsItem> news;
+  const Content({
+    this.lessons = const [],
+    this.sama = const [],
+    this.news = const [],
+  });
+
+  /// يرمي [FormatException] إن لم يكن النص ملف محتوى صالحًا.
+  factory Content.parse(String raw) {
+    final j = jsonDecode(raw);
+    if (j is! Map) throw const FormatException('content');
+    List<T> list<T>(String k, T? Function(Object?) f) => [
+      for (final x in (j[k] is List ? j[k] as List : const []))
+        if (f(x) case final T v) v,
+    ];
+    return Content(
+      lessons: list('lessons', MediaItem.fromJson),
+      sama: list('sama', MediaItem.fromJson),
+      news: list('news', NewsItem.fromJson)
+        ..sort((a, b) => b.date.compareTo(a.date)),
+    );
+  }
+}
+
+abstract final class ContentStore {
+  static const url =
+      'https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/content.json';
+
+  /// آخر نسخة محفوظة، وإلا المرفقة مع التطبيق.
+  static Future<Content> local(SharedPreferences sp) async {
+    try {
+      final cached = sp.getString('content');
+      if (cached != null) return Content.parse(cached);
+    } catch (_) {}
+    try {
+      return Content.parse(await rootBundle.loadString('content/content.json'));
+    } catch (_) {
+      return const Content();
+    }
+  }
+
+  static Future<Content?> remote(SharedPreferences sp) async {
+    try {
+      final r = await http
+          .get(Uri.parse(url))
+          .timeout(const Duration(seconds: 10));
+      if (r.statusCode != 200) return null;
+      final text = utf8.decode(r.bodyBytes);
+      final c = Content.parse(text);
+      await sp.setString('content', text);
+      return c;
+    } catch (_) {
+      return null;
+    }
+  }
+}

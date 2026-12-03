@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// ألوان أُنْس: أخضر بدرجة العلم السعودي وذهبي على عاجي، ومقابلها الليلي.
@@ -7,7 +8,16 @@ import 'package:material_ui/material_ui.dart';
 class UnsColors extends ThemeExtension<UnsColors> {
   final Color bg, surface, surface2, ink, muted, line;
   final Color green, greenInk, greenSoft, gold, goldSoft;
+
+  /// الأخضر الداكن لتدرج الرؤوس، وأخضر النص على الأسطح.
+  final Color greenDeep, greenText;
+
+  /// ذهبي ساطع للتعبئة، وذهبي فاتح للكتابة فوق الأخضر.
+  final Color accent, lite;
   final Color quran, rep, repBg, done, danger;
+
+  /// لون النص المتلوّ غير المكرر: أسود في النهاري.
+  final Color reading;
 
   const UnsColors({
     required this.bg,
@@ -21,30 +31,40 @@ class UnsColors extends ThemeExtension<UnsColors> {
     required this.greenSoft,
     required this.gold,
     required this.goldSoft,
+    required this.greenDeep,
+    required this.greenText,
+    required this.accent,
+    required this.lite,
     required this.quran,
     required this.rep,
     required this.repBg,
     required this.done,
     required this.danger,
+    required this.reading,
   });
 
   static const light = UnsColors(
-    bg: Color(0xFFEFEDE3),
-    surface: Color(0xFFFAF9F3),
-    surface2: Color(0xFFE6E3D5),
-    ink: Color(0xFF1B2A23),
-    muted: Color(0xFF5F6B62),
-    line: Color(0xFFD7D2BF),
-    green: Color(0xFF006C35),
-    greenInk: Color(0xFFF4EFDD),
-    greenSoft: Color(0xFFD5EADC),
-    gold: Color(0xFF9C7630),
-    goldSoft: Color(0xFFEFE4C8),
-    quran: Color(0xFF006C35),
-    rep: Color(0xFF7A3E12),
+    bg: Color(0xFFF4F7F4),
+    surface: Color(0xFFFFFFFF),
+    surface2: Color(0xFFE5EEE8),
+    ink: Color(0xFF14251D),
+    muted: Color(0xFF4F6158),
+    line: Color(0xFFE3EAE5),
+    green: Color(0xFF007A48),
+    greenInk: Color(0xFFFFFFFF),
+    greenSoft: Color(0xFFE5F2EB),
+    gold: Color(0xFF7A5200),
+    goldSoft: Color(0xFFFBF0D5),
+    greenDeep: Color(0xFF00573A),
+    greenText: Color(0xFF007A48),
+    accent: Color(0xFFE3B23C),
+    lite: Color(0xFFFFE08A),
+    quran: Color(0xFF007A48),
+    rep: Color(0xFF7A4320),
     repBg: Color(0xFFF3E7CF),
-    done: Color(0xFF2F7A55),
+    done: Color(0xFF007A48),
     danger: Color(0xFFA23B2E),
+    reading: Color(0xFF000000),
   );
 
   static const dark = UnsColors(
@@ -54,16 +74,21 @@ class UnsColors extends ThemeExtension<UnsColors> {
     ink: Color(0xFFECE5CF),
     muted: Color(0xFF9AA79D),
     line: Color(0xFF25392F),
-    green: Color(0xFF005A2C),
-    greenInk: Color(0xFFEFE6C8),
+    green: Color(0xFF00603C),
+    greenInk: Color(0xFFF3EEDD),
     greenSoft: Color(0xFF14412A),
     gold: Color(0xFFD3AF64),
     goldSoft: Color(0xFF3A3220),
+    greenDeep: Color(0xFF003D28),
+    greenText: Color(0xFF7FC6A4),
+    accent: Color(0xFFE3B23C),
+    lite: Color(0xFFFFE08A),
     quran: Color(0xFF7FC6A4),
     rep: Color(0xFFEFC77E),
     repBg: Color(0xFF2A2517),
     done: Color(0xFF6CC195),
     danger: Color(0xFFE08A7C),
+    reading: Color(0xFFECE5CF),
   );
 
   @override
@@ -79,8 +104,9 @@ extension UnsThemeX on BuildContext {
 
 const fText = 'Amiri';
 const fQuran = 'AmiriQuran';
-const fDisplay = 'ArefRuqaa';
-const fUi = 'Plex';
+/// خط النسخ للعناوين والواجهة.
+const fDisplay = 'Naskh';
+const fUi = 'Naskh';
 
 const fontSteps = [17.0, 19.0, 21.0, 24.0, 28.0];
 
@@ -89,8 +115,8 @@ ThemeData buildTheme(Brightness b) {
   final scheme = ColorScheme.fromSeed(
     seedColor: c.green,
     brightness: b,
-    primary: b == Brightness.dark ? c.gold : c.green,
-    secondary: c.gold,
+    primary: b == Brightness.dark ? c.accent : c.green,
+    secondary: c.accent,
     surface: c.surface,
   );
   return ThemeData(
@@ -99,10 +125,24 @@ ThemeData buildTheme(Brightness b) {
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,
     fontFamily: fUi,
+    fontFamilyFallback: const ['Plex'],
     extensions: [c],
+    appBarTheme: AppBarTheme(
+      backgroundColor: c.greenDeep,
+      foregroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+      titleTextStyle: const TextStyle(
+        fontFamily: fUi,
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
+    ),
     dividerColor: c.line,
     textTheme: Typography.material2021().black.apply(
       fontFamily: fUi,
+      fontFamilyFallback: const ['Plex'],
       bodyColor: c.ink,
       displayColor: c.ink,
     ),
@@ -115,26 +155,9 @@ ThemeData buildTheme(Brightness b) {
         side: BorderSide(color: c.line),
       ),
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.surface,
-      indicatorColor: c.goldSoft,
-      labelTextStyle: WidgetStatePropertyAll(
-        TextStyle(
-          fontFamily: fUi,
-          fontSize: 12,
-          color: c.ink,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      iconTheme: WidgetStateProperty.resolveWith(
-        (s) => IconThemeData(
-          color: s.contains(WidgetState.selected) ? c.green : c.muted,
-        ),
-      ),
-    ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.gold : null,
+        (s) => s.contains(WidgetState.selected) ? c.accent : null,
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? c.goldSoft : null,
@@ -253,7 +276,7 @@ class ArchHeader extends StatelessWidget {
           children: [
             Positioned.fill(
               child: CustomPaint(
-                painter: KhatamPainter(c.gold.withValues(alpha: .16)),
+                painter: KhatamPainter(c.lite.withValues(alpha: .14)),
               ),
             ),
             SizedBox(
@@ -264,7 +287,7 @@ class ArchHeader extends StatelessWidget {
                     Text(
                       over!,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: c.gold, fontSize: 13),
+                      style: TextStyle(color: c.lite, fontSize: 13),
                     ),
                   const SizedBox(height: 6),
                   Text(
@@ -309,12 +332,17 @@ class SecTitle extends StatelessWidget {
       children: [
         const StarMark(),
         const SizedBox(width: 8),
-        Text(
-          text,
-          style: const TextStyle(
-            fontFamily: fText,
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * .72,
+          ),
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontFamily: fDisplay,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -349,7 +377,7 @@ class Ring extends StatelessWidget {
             value: value.clamp(0, 1),
             strokeWidth: size * .1,
             backgroundColor: context.c.surface2,
-            color: color ?? context.c.gold,
+            color: color ?? context.c.accent,
           ),
         ),
         child,
@@ -384,3 +412,96 @@ class AppName extends StatelessWidget {
     ),
   );
 }
+
+/// الرأس الأخضر الموحّد: عنوان بخط النسخ، وشعار «أُنْس».
+class GreenHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  const GreenHeader({super.key, required this.title, this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    final back = Navigator.of(context).canPop();
+    return GreenPanel(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 16, 14),
+        child: Row(
+          children: [
+            if (back) ...[
+              const BackButton(color: Colors.white),
+              const SizedBox(width: 4),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: fDisplay,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      height: 1.6,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFFE4F3EB),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const WordLogo(height: 54),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// خلفية خضراء متدرجة بحافة سفلية مستديرة، تمتد تحت شريط الحالة.
+class GreenPanel extends StatelessWidget {
+  final Widget child;
+  const GreenPanel({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -.6),
+            radius: 1.2,
+            colors: [c.green, c.greenDeep],
+          ),
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        ),
+        child: SafeArea(bottom: false, child: child),
+      ),
+    );
+  }
+}
+
+class WordLogo extends StatelessWidget {
+  final double height;
+  const WordLogo({super.key, required this.height});
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/word.png',
+    height: height,
+    semanticLabel: 'أُنْس',
+  );
+}
+
+/// حبّة السبحة الخشبية.
+const beadGradient = RadialGradient(
+  center: Alignment(-.3, -.4),
+  colors: [Color(0xFFC98A52), Color(0xFF6B3716)],
+);

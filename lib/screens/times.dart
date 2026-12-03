@@ -47,10 +47,6 @@ class _TimesScreenState extends State<TimesScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
           Text(
-            'المواقيت',
-            style: TextStyle(fontFamily: fDisplay, fontSize: 30, color: c.ink),
-          ),
-          Text(
             '${app.prefs.placeName} · ${methods[app.prefs.method]}',
             style: TextStyle(color: c.muted, fontSize: 13),
           ),
@@ -81,8 +77,8 @@ class _TimesScreenState extends State<TimesScreen> {
                         Text(
                           prayerNames[k]!,
                           style: const TextStyle(
-                            fontFamily: fText,
-                            fontSize: 19,
+                            fontFamily: fDisplay,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -125,8 +121,8 @@ class _TimesScreenState extends State<TimesScreen> {
                               Text(
                                 app.book.slotName(k),
                                 style: const TextStyle(
-                                  fontFamily: fText,
-                                  fontSize: 17,
+                                  fontFamily: fDisplay,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

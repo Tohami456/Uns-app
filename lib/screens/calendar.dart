@@ -64,11 +64,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          Text(
-            'التقويم',
-            style: TextStyle(fontFamily: fDisplay, fontSize: 30, color: c.ink),
-          ),
-          const SizedBox(height: 10),
           Row(
             children: [
               IconButton(
@@ -81,8 +76,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     Text(
                       '${h0.monthName} ${app.num(h0.y)}هـ',
                       style: const TextStyle(
-                        fontFamily: fText,
-                        fontSize: 22,
+                        fontFamily: fDisplay,
+                        fontSize: 20,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -156,8 +151,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       Text(
                         '${weekdays[sel.weekday - 1]} ${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ',
                         style: const TextStyle(
-                          fontFamily: fText,
-                          fontSize: 18,
+                          fontFamily: fDisplay,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -195,8 +190,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     title: Text(
                       e.$2.join(' · '),
                       style: const TextStyle(
-                        fontFamily: fText,
-                        fontSize: 17,
+                        fontFamily: fDisplay,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

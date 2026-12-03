@@ -1,12 +1,16 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/notifications.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
+import '../ui/line_icon.dart';
 import '../ui/theme.dart';
+import 'awrad.dart';
+import 'calendar.dart';
+import 'media.dart';
+import 'times.dart';
 
 void push(BuildContext context, Widget w) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
@@ -15,239 +19,72 @@ class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    final items = <(IconData, String, String, Widget)>[
+    final items = <(String, String, String, Widget)>[
       (
-        Icons.blur_circular,
-        'السُّبحة',
-        'عدّاد حرّ للتسبيح مع هدف واهتزاز',
-        const SebhaScreen(),
+        Ic.compass,
+        'المواقيت والقبلة',
+        'مواقيت الصلاة والأوراد واتجاه القبلة',
+        const BarePage('المواقيت والقبلة', TimesScreen()),
       ),
       (
-        Icons.notifications_outlined,
+        Ic.calendar,
+        'التقويم',
+        'التاريخ الهجري والمناسبات',
+        const BarePage('التقويم', CalendarScreen()),
+      ),
+      (Ic.book, 'المكتبة', 'الدواوين ومتن الكتاب', const LibraryScreen()),
+      (Ic.mic, 'الدروس والمحاضرات', 'صوتي ومرئي وروابط', const LessonsScreen()),
+      (Ic.wave, 'السماع', 'إنشاد ومدائح', const SamaScreen()),
+      (Ic.news, 'أخبار المسيد', 'الشيخ والمريدون والطريقة', const NewsScreen()),
+      (
+        Ic.bell,
         'التنبيهات',
         'تنبيه لكل وِرد عند الموعد أو قبله',
         const RemindersScreen(),
       ),
       (
-        Icons.tune,
+        Ic.awrad,
         'الإعدادات',
         'المدينة والحساب والمظهر ومواعيد الأوراد',
         const SettingsScreen(),
       ),
-      (
-        Icons.headphones_outlined,
-        'القرآن والصوتيات',
-        'قريبًا: تلاوات وصوتيات إسلامية',
-        const SoonScreen(),
-      ),
-      (
-        Icons.info_outline,
-        'عن أُنْس',
-        'الكتاب والطريقة والوقف',
-        const AboutScreen(),
-      ),
+      (Ic.heart, 'عن أُنْس', 'الكتاب والطريقة والوقف', const AboutScreen()),
     ];
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    return Scaffold(
+      body: Column(
         children: [
-          Text(
-            'المزيد',
-            style: TextStyle(fontFamily: fDisplay, fontSize: 30, color: c.ink),
-          ),
-          const SizedBox(height: 10),
-          for (final it in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 4,
-                  ),
-                  leading: CircleAvatar(
-                    backgroundColor: c.goldSoft,
-                    foregroundColor: c.green,
-                    child: Icon(it.$1),
-                  ),
-                  title: Text(
-                    it.$2,
-                    style: const TextStyle(
-                      fontFamily: fText,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
+          const GreenHeader(title: 'المزيد'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                for (final it in items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: IconRow(
+                      icon: it.$1,
+                      title: it.$2,
+                      subtitle: it.$3,
+                      onTap: () => push(context, it.$4),
                     ),
                   ),
-                  subtitle: Text(
-                    it.$3,
-                    style: TextStyle(color: c.muted, fontSize: 12),
-                  ),
-                  trailing: Icon(Icons.chevron_left, color: c.muted),
-                  onTap: () => push(context, it.$4),
-                ),
-              ),
+              ],
             ),
+          ),
         ],
       ),
     );
   }
 }
 
-// ---------------- السبحة ----------------
-
-const sebhaPhrases = [
-  'سُبْحَانَ اللَّهِ',
-  'الْحَمْدُ لِلَّهِ',
-  'اللَّهُ أَكْبَرُ',
-  'لَا إِلَٰهَ إِلَّا اللَّهُ',
-  'أَسْتَغْفِرُ اللَّهَ',
-  'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ',
-];
-
-class SebhaScreen extends StatelessWidget {
-  const SebhaScreen({super.key});
+/// صفحة بشريط علوي لشاشة لا تحمل شريطها.
+class BarePage extends StatelessWidget {
+  final String title;
+  final Widget child;
+  const BarePage(this.title, this.child, {super.key});
   @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final c = context.c;
-    final s = app.sebha;
-    final p = s.target == 0 ? 0.0 : (s.count % s.target) / s.target;
-    final hit = s.target > 0 && s.count > 0 && s.count % s.target == 0;
-    return Scaffold(
-      appBar: AppBar(title: const Text('السُّبحة'), backgroundColor: c.bg),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              for (var i = 0; i < sebhaPhrases.length; i++)
-                ChoiceChip(
-                  label: Text(
-                    sebhaPhrases[i],
-                    style: const TextStyle(fontFamily: fText, fontSize: 15),
-                  ),
-                  selected: s.phrase == i,
-                  showCheckmark: false,
-                  selectedColor: c.goldSoft,
-                  onSelected: (_) {
-                    s.phrase = i;
-                    s.count = 0;
-                    app.saveSebha();
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Text(
-            sebhaPhrases[s.phrase],
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: fText,
-              fontSize: 30,
-              fontWeight: FontWeight.w700,
-              color: c.green,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Center(
-            child: GestureDetector(
-              onTap: () {
-                s.count++;
-                s.total++;
-                app.saveSebha();
-                if (app.prefs.vibrate) {
-                  (s.target > 0 && s.count % s.target == 0)
-                      ? HapticFeedback.heavyImpact()
-                      : HapticFeedback.selectionClick();
-                }
-              },
-              child: Ring(
-                value: hit ? 1 : p,
-                size: 250,
-                child: Container(
-                  width: 210,
-                  height: 210,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      center: const Alignment(-.3, -.4),
-                      colors: [
-                        Color.lerp(c.green, Colors.white, .25)!,
-                        c.green,
-                      ],
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        blurRadius: 30,
-                        offset: Offset(0, 14),
-                        color: Color(0x55000000),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    app.num(s.count),
-                    style: TextStyle(
-                      fontSize: 56,
-                      fontWeight: FontWeight.w600,
-                      color: c.greenInk,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('الهدف: '),
-              for (final t in [33, 100, 1000, 0])
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: ChoiceChip(
-                    label: Text(t == 0 ? 'مفتوح' : app.num(t)),
-                    selected: s.target == t,
-                    showCheckmark: false,
-                    selectedColor: c.goldSoft,
-                    onSelected: (_) {
-                      s.target = t;
-                      s.count = 0;
-                      app.saveSebha();
-                    },
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'المجموع: ${app.num(s.total)}',
-                style: TextStyle(color: c.muted),
-              ),
-              const SizedBox(width: 16),
-              TextButton.icon(
-                onPressed: () {
-                  s.count = 0;
-                  app.saveSebha();
-                },
-                icon: const Icon(Icons.replay),
-                label: const Text('تصفير'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Scaffold(appBar: AppBar(title: Text(title)), body: child);
 }
 
 // ---------------- التنبيهات ----------------
@@ -260,7 +97,7 @@ class RemindersScreen extends StatelessWidget {
     final c = context.c;
     final st = app.times.forDay(DateTime.now()).slots;
     return Scaffold(
-      appBar: AppBar(title: const Text('التنبيهات'), backgroundColor: c.bg),
+      appBar: AppBar(title: const Text('التنبيهات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -461,7 +298,7 @@ class SettingsScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات'), backgroundColor: c.bg),
+      appBar: AppBar(title: const Text('الإعدادات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -723,7 +560,7 @@ class AboutScreen extends StatelessWidget {
     final c = context.c;
     final b = app.book;
     return Scaffold(
-      appBar: AppBar(title: const Text('عن أُنْس'), backgroundColor: c.bg),
+      appBar: AppBar(title: const Text('عن أُنْس')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -744,35 +581,6 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class SoonScreen extends StatelessWidget {
-  const SoonScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('القرآن والصوتيات'),
-        backgroundColor: c.bg,
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            'قريبًا: تلاوات القرآن الكريم، وتسجيلات الأوراد والمدائح، والاستماع دون اتصال.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: fText,
-              fontSize: 20,
-              color: c.muted,
-              height: 1.8,
-            ),
-          ),
-        ),
       ),
     );
   }

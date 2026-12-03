@@ -27,7 +27,7 @@ class Prefs {
   Prefs({
     this.theme = 'auto',
     this.fontStep = 2,
-    this.arabicDigits = false,
+    this.arabicDigits = true,
     this.cityId = 'khartoum',
     this.lat = 15.5007,
     this.lng = 32.5599,
@@ -66,7 +66,10 @@ class Prefs {
     'isha': (on: true, before: 0),
   };
 
+  static const version = 2;
+
   Map<String, dynamic> toJson() => {
+    'v': version,
     'theme': theme,
     'fontStep': fontStep,
     'arabicDigits': arabicDigits,
@@ -98,7 +101,8 @@ class Prefs {
     return Prefs(
       theme: j['theme'] as String? ?? 'auto',
       fontStep: (j['fontStep'] as num?)?.toInt() ?? 2,
-      arabicDigits: j['arabicDigits'] == true,
+      // الإصدار ٢ جعل الأرقام العربية هي الأصل، فلا نعتدّ بالقيمة المحفوظة قبله.
+      arabicDigits: ((j['v'] as num?) ?? 1) < version || j['arabicDigits'] == true,
       cityId: j['cityId'] as String? ?? 'khartoum',
       lat: (j['lat'] as num?)?.toDouble() ?? 15.5007,
       lng: (j['lng'] as num?)?.toDouble() ?? 32.5599,

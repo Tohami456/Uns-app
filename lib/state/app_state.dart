@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/content.dart';
 import '../data/models.dart';
 import '../services/notifications.dart';
 import '../services/times.dart';
 import 'prefs.dart';
+import 'subha.dart';
 
 /// تقدّم ورد واحد في يوم واحد.
 class SecProgress {
@@ -25,32 +27,17 @@ class SecProgress {
   );
 }
 
-class Sebha {
-  int phrase;
-  int target;
-  int count;
-  int total;
-  Sebha({this.phrase = 0, this.target = 33, this.count = 0, this.total = 0});
-  Map<String, dynamic> toJson() => {
-    'phrase': phrase,
-    'target': target,
-    'count': count,
-    'total': total,
-  };
-  factory Sebha.fromJson(Map j) => Sebha(
-    phrase: (j['phrase'] as num?)?.toInt() ?? 0,
-    target: (j['target'] as num?)?.toInt() ?? 33,
-    count: (j['count'] as num?)?.toInt() ?? 0,
-    total: (j['total'] as num?)?.toInt() ?? 0,
-  );
-}
-
 class AppState extends ChangeNotifier {
   late SharedPreferences _sp;
   late AwradBook book;
   Prefs prefs = Prefs();
   late TimesService times;
-  Sebha sebha = Sebha();
+  SubhaState subha = SubhaState();
+  Content content = const Content();
+
+  /// آخر ورد فُتح، لزر «تابع من حيث توقفت».
+  String? lastRead;
+  Set<String> favorites = {}, saved = {}, mediaFavorites = {};
 
   /// day -> sectionId -> progress (يُحتفظ بآخر 14 يومًا)
   Map<String, Map<String, SecProgress>> _progress = {};
@@ -77,8 +64,15 @@ class AppState extends ChangeNotifier {
       _progress = {};
     }
     try {
-      sebha = Sebha.fromJson(jsonDecode(_sp.getString('sebha') ?? '{}') as Map);
+      subha = SubhaState.fromJson(
+        jsonDecode(_sp.getString('subha') ?? '{}') as Map,
+      );
     } catch (_) {}
+    lastRead = _sp.getString('lastRead');
+    favorites = {...?_sp.getStringList('favorites')};
+    saved = {...?_sp.getStringList('saved')};
+    mediaFavorites = {...?_sp.getStringList('mediaFavorites')};
+    content = await ContentStore.local(_sp);
     ready = true;
     notifyListeners();
     rescheduleReminders();
@@ -164,10 +158,16 @@ class AppState extends ChangeNotifier {
     return countersDone(s) >= s.counters.length;
   }
 
-  double pct(Section s) {
-    if (progressOf(s).done) return 1;
+  double pct(Section s) => pctOn(s, dayKey());
+
+  /// نسبة ورد في يوم بعينه، دون إنشاء سجل لذلك اليوم.
+  double pctOn(Section s, String day) {
+    final p = _progress[day]?[s.id];
+    if (p == null) return 0;
+    if (p.done) return 1;
     if (s.counters.isEmpty) return 0;
-    return countersDone(s) / s.counters.length;
+    final n = s.counters.where((c) => (p.counts[c.key] ?? 0) >= c.target);
+    return n.length / s.counters.length;
   }
 
   ({int done, int total}) slotStat(String slot) {
@@ -192,10 +192,55 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  // ---------------- sebha ----------------
-  void saveSebha() {
-    _sp.setString('sebha', jsonEncode(sebha.toJson()));
+  // ---------------- السبحة ----------------
+  int subhaCount(int k) => subha.countsOn(dayKey())[k];
+
+  void addSubha(int k) {
+    subha.setCount(k, dayKey(), subhaCount(k) + 1);
+    saveSubha();
+  }
+
+  void resetSubha(int k) {
+    subha.setCount(k, dayKey(), 0);
+    saveSubha();
+  }
+
+  void updateSubha(void Function(SubhaState s) f) {
+    f(subha);
+    saveSubha();
+  }
+
+  void saveSubha() {
+    _sp.setString('subha', jsonEncode(subha.toJson()));
     notifyListeners();
+  }
+
+  // ---------------- القراءة والمفضلة ----------------
+  void openedSection(Section s) {
+    lastRead = s.id;
+    _sp.setString('lastRead', s.id);
+    notifyListeners();
+  }
+
+  void toggleFavorite(String id) => _toggle(favorites, 'favorites', id);
+  void toggleSaved(String id) => _toggle(saved, 'saved', id);
+  void toggleMediaFavorite(String id) =>
+      _toggle(mediaFavorites, 'mediaFavorites', id);
+
+  void _toggle(Set<String> set, String key, String id) {
+    set.contains(id) ? set.remove(id) : set.add(id);
+    _sp.setStringList(key, set.toList());
+    notifyListeners();
+  }
+
+  // ---------------- محتوى «من رحاب الطريقة» ----------------
+  /// يجلب أحدث محتوى منشور؛ يبقى المحفوظ إن تعذّر الاتصال.
+  Future<bool> refreshContent() async {
+    final c = await ContentStore.remote(_sp);
+    if (c == null) return false;
+    content = c;
+    notifyListeners();
+    return true;
   }
 }
 

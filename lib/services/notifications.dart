@@ -104,7 +104,7 @@ class Notifications {
           notificationDetails: _details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: r.before > 0
-              ? 'بعد ${r.before} دقيقة: وِرد $name'
+              ? 'بعد ${app.num(r.before)} دقيقة: وِرد $name'
               : 'حان وِرد $name',
           body: slotHint[slot] ?? '',
           payload: slot,

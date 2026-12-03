@@ -59,4 +59,57 @@ void main() {
     await tester.pump();
     expect(app.countOf(sec, c.key), 1);
   });
+
+  testWidgets('completing a counter never skips the text after it', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final app = AppState();
+    await tester.runAsync(app.init);
+    final sec = app.book.bySlot('dhuhr').first;
+    final c = sec.counters.first;
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: ReaderScreen(section: sec),
+        ),
+      ),
+    );
+    final block = find.byType(CounterBlock).first;
+    await tester.ensureVisible(block);
+    await tester.pump();
+    for (var i = 0; i < c.target; i++) {
+      await tester.tap(block);
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(seconds: 1));
+    expect(app.countOf(sec, c.key), c.target);
+    final viewTop = tester.getRect(find.byType(SingleChildScrollView)).top;
+    expect(tester.getRect(block).bottom, greaterThan(viewTop));
+  });
+
+  testWidgets('the small arrow moves one page down', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final app = AppState();
+    await tester.runAsync(app.init);
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: ReaderScreen(section: app.book.bySlot('dhuhr').first),
+        ),
+      ),
+    );
+    await tester.pump();
+    final view = find.byType(SingleChildScrollView);
+    final scroll = tester.widget<SingleChildScrollView>(view).controller!;
+    await tester.tap(find.byTooltip('إلى أسفل'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(scroll.offset, greaterThan(0));
+  });
 }

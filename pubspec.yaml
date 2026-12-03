@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.14.0
@@ -46,6 +46,9 @@ dependencies:
   flutter_tts: ^4.2.5
   geolocator: ^14.1.2
   intl: ^0.20.3
+  http: ^1.5.0
+  url_launcher: ^6.3.2
+  just_audio: ^0.10.5
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +72,8 @@ flutter:
     - assets/data/awrad.min.json
     - assets/data/diwan.json
     - assets/images/icon.png
+    - assets/images/word.png
+    - content/content.json
   fonts:
     - family: Amiri
       fonts:
@@ -78,10 +83,10 @@ flutter:
     - family: AmiriQuran
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf
-    - family: ArefRuqaa
+    - family: Naskh
       fonts:
-        - asset: assets/fonts/ArefRuqaa-Regular.ttf
-        - asset: assets/fonts/ArefRuqaa-Bold.ttf
+        - asset: assets/fonts/NotoNaskhArabic-Regular.ttf
+        - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
           weight: 700
     - family: Plex
       fonts:

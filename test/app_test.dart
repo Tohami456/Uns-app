@@ -1,0 +1,216 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uns/data/categories.dart';
+import 'package:uns/data/content.dart';
+import 'package:uns/data/models.dart';
+import 'package:uns/main.dart';
+import 'package:uns/screens/subha.dart';
+import 'package:uns/state/app_state.dart';
+import 'package:uns/state/prefs.dart';
+import 'package:uns/state/stats.dart';
+import 'package:uns/state/subha.dart';
+import 'package:uns/ui/line_icon.dart';
+
+Future<void> loadFonts() async {
+  const files = {
+    'Naskh': ['NotoNaskhArabic-Regular', 'NotoNaskhArabic-Bold'],
+    'Amiri': ['Amiri-Regular', 'Amiri-Bold'],
+  };
+  for (final f in files.entries) {
+    final l = FontLoader(f.key);
+    for (final n in f.value) {
+      l.addFont(rootBundle.load('assets/fonts/$n.ttf'));
+    }
+    await l.load();
+  }
+}
+
+/// يشغّل التطبيق على شاشة جوال.
+Future<AppState> start(WidgetTester tester, {Size size = const Size(390, 844)}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({});
+  final app = AppState();
+  await tester.runAsync(() async {
+    await loadFonts();
+    await app.init();
+  });
+  await tester.pumpWidget(UnsApp(state: app));
+  await tester.pump(const Duration(seconds: 1));
+  return app;
+}
+
+Future<void> settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+void main() {
+  final book = AwradBook.fromJson(
+    jsonDecode(File('assets/data/awrad.min.json').readAsStringSync())
+        as Map<String, dynamic>,
+  );
+
+  test('every category entry points at a real section', () {
+    for (final c in wirdCategories) {
+      for (final e in c.entries) {
+        expect(e.sections(book).length, e.ids.length, reason: e.label);
+      }
+    }
+    final inCategories = {
+      for (final c in wirdCategories)
+        for (final e in c.entries) ...e.ids,
+    };
+    expect(inCategories.length + bookExtras(book).length, book.sections.length);
+  });
+
+  test('all line icons parse', () {
+    final icons = [
+      Ic.home, Ic.awrad, Ic.subha, Ic.quran, Ic.wafa, Ic.mosque, Ic.sunset,
+      Ic.sahar, Ic.sunrise, Ic.dome, Ic.shield, Ic.book, Ic.noon,
+      Ic.afternoon, Ic.moon, Ic.heart, Ic.mic, Ic.wave, Ic.news, Ic.compass,
+      Ic.calendar, Ic.dua, Ic.bell,
+    ];
+    for (final d in icons) {
+      final b = parseSvgPath(d).getBounds();
+      expect(b.left >= -1 && b.top >= -1, isTrue, reason: '$d $b');
+      expect(b.right <= 25 && b.bottom <= 25, isTrue, reason: '$d $b');
+    }
+  });
+
+  test('arabic digits are the default, also for older saved settings', () {
+    expect(Prefs().arabicDigits, isTrue);
+    expect(Prefs.decode('{"arabicDigits":false}').arabicDigits, isTrue);
+    expect(Prefs.decode('{"v":2,"arabicDigits":false}').arabicDigits, isFalse);
+  });
+
+  test('subha counts restart each day and past days are kept', () {
+    final s = SubhaState();
+    s.setCount(2, '2026-12-03', 70);
+    expect(s.countsOn('2026-12-03')[2], 70);
+    expect(s.countsOn('2026-12-04')[2], 0);
+    expect(subhaPct(s, '2026-12-03'), closeTo(.7, 1e-9));
+    s.wirdOn[2] = true;
+    s.wird[2] = 140;
+    expect(subhaPct(s, '2026-12-03'), closeTo(.5, 1e-9));
+    final back = SubhaState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map);
+    expect(back.countsOn('2026-12-03')[2], 70);
+    expect(back.target(2), 140);
+  });
+
+  test('typed digits are accepted in either script', () {
+    expect(asciiDigits('١٠0٠ تسبيحة'), '1000');
+  });
+
+  test('content keeps valid items only', () {
+    final c = Content.parse(
+      '{"lessons":[{"title":"a","url":"https://x.test/a.mp3","type":"audio"},'
+      '{"title":"b","url":"http://x.test"}],'
+      '"news":[{"title":"old","date":"2026-01-01"},{"title":"new","date":"2026-02-01"}]}',
+    );
+    expect(c.lessons.length, 1);
+    expect(c.news.first.title, 'new');
+    expect(() => Content.parse('[]'), throwsFormatException);
+  });
+
+  testWidgets('the five tabs and the more page open', (tester) async {
+    await start(tester);
+    expect(find.text('من رحاب الطريقة'), findsOneWidget);
+    for (final i in [1, 2, 3, 4, 0]) {
+      await tester.tap(find.byKey(Key('nav-$i')));
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: 'tab $i');
+    }
+    await tester.tap(find.byTooltip('المزيد'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('السماع'), findsOneWidget);
+    await tester.tap(find.text('السماع'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('قوائم التشغيل'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('awrad categories lead to their awrad', (tester) async {
+    await start(tester);
+    await tester.tap(find.byKey(const Key('nav-1')));
+    await settle(tester);
+    for (final c in wirdCategories.take(3)) {
+      expect(find.text(c.title), findsOneWidget);
+    }
+    await tester.tap(find.text('أوراد السَّحَر'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('الميمية'), findsOneWidget);
+    expect(find.text('نصه لم يُضف بعد'), findsOneWidget);
+  });
+
+  testWidgets('subha: one tap counts once, jard runs and stops at the goal', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    await tester.tap(find.byKey(const Key('nav-2')));
+    await settle(tester);
+    final bead = find.byKey(const Key('subha-bead'));
+    await tester.tap(bead);
+    await tester.tap(bead);
+    await settle(tester);
+    expect(app.subhaCount(0), 2);
+
+    app.updateSubha((s) {
+      s.jard[0] = true;
+      s.wirdOn[0] = true;
+      s.wird[0] = 6;
+    });
+    await settle(tester);
+    await tester.tap(bead);
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(app.subhaCount(0), 4);
+    await tester.pump(const Duration(seconds: 5));
+    expect(app.subhaCount(0), 6);
+    expect(find.text('اكتمل وردك'), findsOneWidget);
+
+    // كل صيغة تحتفظ بعدّها.
+    await tester.tap(find.text('اللَّهُ'));
+    await settle(tester);
+    expect(app.subhaCount(app.subha.phrase), 0);
+    await tester.tap(find.text('عَدَدَ كَمَالِ اللَّهِ'));
+    await settle(tester);
+    expect(app.subhaCount(0), 6);
+  });
+
+  testWidgets('jard stops when leaving the subha tab', (tester) async {
+    final app = await start(tester);
+    await tester.tap(find.byKey(const Key('nav-2')));
+    await settle(tester);
+    app.updateSubha((s) => s.jard[0] = true);
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('subha-bead')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const Key('nav-4')));
+    await settle(tester);
+    final n = app.subhaCount(0);
+    await tester.pump(const Duration(seconds: 3));
+    expect(app.subhaCount(0), n);
+    await tester.tap(find.text('أوراد المساء'));
+    await settle(tester);
+    expect(find.text('راتب السعادة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('screens fit a small phone', (tester) async {
+    await start(tester, size: const Size(320, 568));
+    for (final i in [1, 2, 3, 4, 0]) {
+      await tester.tap(find.byKey(Key('nav-$i')));
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: 'tab $i');
+    }
+  });
+}

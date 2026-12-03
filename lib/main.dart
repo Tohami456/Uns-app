@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/awrad.dart';
-import 'screens/calendar.dart';
-import 'screens/diwan.dart';
 import 'screens/home.dart';
-import 'screens/more.dart';
+import 'screens/quran.dart';
 import 'screens/reader.dart';
-import 'screens/times.dart';
+import 'screens/subha.dart';
+import 'screens/wafa.dart';
 import 'services/notifications.dart';
 import 'state/app_state.dart';
+import 'ui/nav_bar.dart';
 import 'ui/theme.dart';
 
 final navKey = GlobalKey<NavigatorState>();
@@ -70,7 +70,7 @@ class Splash extends StatelessWidget {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: KhatamPainter(c.gold.withValues(alpha: .15)),
+              painter: KhatamPainter(c.lite.withValues(alpha: .15)),
             ),
           ),
           Center(
@@ -98,8 +98,6 @@ class Splash extends StatelessWidget {
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
-  static void goTab(BuildContext context, int i) =>
-      context.findAncestorStateOfType<_ShellState>()?.setTab(i);
   @override
   State<Shell> createState() => _ShellState();
 }
@@ -109,53 +107,30 @@ class _ShellState extends State<Shell> {
   void setTab(int i) => setState(() => tab = i);
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppScope.read(context).refreshContent();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pages = [
       HomeScreen(onTab: setTab),
       const AwradScreen(),
-      const DiwansScreen(),
-      const TimesScreen(),
-      const CalendarScreen(),
-      const MoreScreen(),
+      SubhaScreen(active: tab == 2),
+      const QuranScreen(),
+      const WafaScreen(),
     ];
-    return Scaffold(
-      body: IndexedStack(index: tab, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: setTab,
-        height: 68,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'الرئيسية',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'الأوراد',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_stories_outlined),
-            selectedIcon: Icon(Icons.auto_stories),
-            label: 'الدواوين',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.schedule_outlined),
-            selectedIcon: Icon(Icons.schedule),
-            label: 'المواقيت',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: 'التقويم',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view),
-            label: 'المزيد',
-          ),
-        ],
+    return PopScope(
+      canPop: tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setTab(0);
+      },
+      child: Scaffold(
+        body: IndexedStack(index: tab, children: pages),
+        bottomNavigationBar: UnsNavBar(index: tab, onTap: setTab),
       ),
     );
   }

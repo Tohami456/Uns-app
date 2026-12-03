@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,12 +27,25 @@ class ReaderScreen extends StatefulWidget {
 
 class _ReaderScreenState extends State<ReaderScreen> {
   final keys = <String, GlobalKey>{};
+  final _scroll = ScrollController();
+  final _canGoDown = ValueNotifier<bool>(false);
 
   GlobalKey keyFor(String k) => keys.putIfAbsent(k, GlobalKey.new);
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.section.slot == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppScope.read(context).openedSection(widget.section);
+    });
+  }
+
+  @override
   void dispose() {
     Speech.instance.stop();
+    _scroll.dispose();
+    _canGoDown.dispose();
     super.dispose();
   }
 
@@ -46,25 +62,46 @@ class _ReaderScreenState extends State<ReaderScreen> {
       return;
     }
     if (!app.prefs.autoAdvance) return;
-    final idx = s.counters.indexWhere((c) => c.key == key);
-    for (final nx in s.counters.skip(idx + 1)) {
-      if (app.countOf(s, nx.key) < nx.target) {
-        final ctx = keys[nx.key]?.currentContext;
-        if (ctx != null) {
-          Future.delayed(const Duration(milliseconds: 300), () {
-            if (ctx.mounted) {
-              Scrollable.ensureVisible(
-                ctx,
-                alignment: .35,
-                duration: const Duration(milliseconds: 450),
-                curve: Curves.easeOut,
-              );
-            }
-          });
-        }
-        break;
-      }
-    }
+    final ctx = keys[key]?.currentContext;
+    if (ctx == null) return;
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (ctx.mounted) _revealWhatFollows(ctx);
+    });
+  }
+
+  /// بعد تمام العدّ نرفع الذكر المكتمل إلى أعلى الشاشة ليظهر ما بعده مباشرة.
+  /// لا نقفز إلى الذكر المعدود التالي، حتى لا يُتخطّى النص الذي بينهما.
+  void _revealWhatFollows(BuildContext ctx) {
+    final box = ctx.findRenderObject();
+    if (box is! RenderBox || !_scroll.hasClients) return;
+    final pos = _scroll.position;
+    final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    // نهاية الذكر المكتمل عند نحو ثلث الشاشة من أعلاها.
+    final target = math.min(
+      top + box.size.height - pos.viewportDimension * .3,
+      pos.maxScrollExtent,
+    );
+    if (target <= pos.pixels) return; // لا رجوع إلى الخلف
+    _scroll.animateTo(
+      target,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOut,
+    );
+  }
+
+  /// السهم الصغير: ينقل إلى الصفحة التالية مع إبقاء آخر الأسطر ظاهرة.
+  void _pageDown() {
+    final pos = _scroll.position;
+    _scroll.animateTo(
+      math.min(pos.pixels + pos.viewportDimension * .8, pos.maxScrollExtent),
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOut,
+    );
+  }
+
+  bool _watch(ScrollMetrics m) {
+    _canGoDown.value = m.extentAfter > 24;
+    return false;
   }
 
   @override
@@ -84,24 +121,33 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: c.bg,
-        surfaceTintColor: Colors.transparent,
-        title: Text(
-          s.title,
-          style: const TextStyle(
-            fontFamily: fText,
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        title: Text(app.num(s.title), style: const TextStyle(fontSize: 17)),
         actions: [
+          IconButton(
+            tooltip: 'المفضلة',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => app.toggleFavorite(s.id),
+            icon: Icon(
+              app.favorites.contains(s.id)
+                  ? Icons.favorite
+                  : Icons.favorite_border,
+            ),
+          ),
+          IconButton(
+            tooltip: 'حفظ',
+            visualDensity: VisualDensity.compact,
+            onPressed: () => app.toggleSaved(s.id),
+            icon: Icon(
+              app.saved.contains(s.id) ? Icons.bookmark : Icons.bookmark_border,
+            ),
+          ),
           if (s.slot != null)
             Padding(
               padding: const EdgeInsets.only(left: 14),
               child: Center(
                 child: Text(
                   '${app.num((pct * 100).round())}٪',
-                  style: TextStyle(color: c.gold, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: c.lite, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -112,104 +158,143 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 child: LinearProgressIndicator(
                   value: pct,
                   minHeight: 3,
-                  color: c.gold,
+                  color: c.accent,
                   backgroundColor: c.surface2,
                 ),
               )
             : null,
       ),
-      body: ListenableBuilder(
-        listenable: Speech.instance,
-        builder: (context, _) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ArchHeader(
-                over: s.slot != null
-                    ? 'وِرد ${app.book.slotName(s.slot!)} · ${slotHint[s.slot]}'
-                    : 'من الكتاب',
-                title: s.title,
-                under: s.author,
+      body: Stack(
+        children: [
+          NotificationListener<ScrollMetricsNotification>(
+            onNotification: (n) => _watch(n.metrics),
+            child: NotificationListener<ScrollUpdateNotification>(
+              onNotification: (n) => _watch(n.metrics),
+              child: ListenableBuilder(
+                listenable: Speech.instance,
+                builder: (context, _) => SingleChildScrollView(
+                  controller: _scroll,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 72),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ArchHeader(
+                        over: s.slot != null
+                            ? 'وِرد ${app.book.slotName(s.slot!)} · ${slotHint[s.slot]}'
+                            : 'من الكتاب',
+                        title: s.title,
+                        under: s.author,
+                      ),
+                      if (s.counters.isNotEmpty && s.slot != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Text(
+                            'اضغط على الذكر المعدود لتعدّه، وينتقل بك التطبيق إلى ما بعده عند تمامه.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: c.muted, fontSize: 12),
+                          ),
+                        ),
+                      if (s.items.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 20),
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Text(
+                                'هذا القسم في الكتاب صورة وليس نصًّا، وسيُضاف لاحقًا.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: c.muted),
+                              ),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      for (var ii = 0; ii < s.items.length; ii++)
+                        _item(context, app, s, ii, fs),
+                      if (s.slot != null) ...[
+                        const SizedBox(height: 22),
+                        Center(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: done ? c.surface2 : c.green,
+                              foregroundColor: done ? c.ink : Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 22,
+                                vertical: 14,
+                              ),
+                            ),
+                            onPressed: () {
+                              app.markDone(s);
+                              ScaffoldMessenger.of(context)
+                                ..clearSnackBars()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    content: Text('تقبّل الله منك · ${s.title}'),
+                                  ),
+                                );
+                            },
+                            icon: const Icon(Icons.check),
+                            label: Text(
+                              done ? 'تمّ هذا الورد اليوم' : 'أتممتُ هذا الورد',
+                            ),
+                          ),
+                        ),
+                        if (next != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Center(
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (_) => ReaderScreen(section: next),
+                                  ),
+                                ),
+                                child: Text(
+                                  'التالي: ${app.num(next.title)}',
+                                  style: const TextStyle(
+                                    fontFamily: fUi,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
-              if (s.counters.isNotEmpty && s.slot != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
-                    'اضغط على الذكر المعدود لتعدّه، وينتقل بك التطبيق إلى ما بعده عند تمامه.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: c.muted, fontSize: 12),
-                  ),
-                ),
-              if (s.items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 20),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Text(
-                        'هذا القسم في الكتاب صورة وليس نصًّا، وسيُضاف لاحقًا.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: c.muted),
-                      ),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              for (var ii = 0; ii < s.items.length; ii++)
-                _item(context, app, s, ii, fs),
-              if (s.slot != null) ...[
-                const SizedBox(height: 22),
-                Center(
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: done ? c.surface2 : c.gold,
-                      foregroundColor: done ? c.ink : Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 14,
-                      ),
-                    ),
-                    onPressed: () {
-                      app.markDone(s);
-                      ScaffoldMessenger.of(context)
-                        ..clearSnackBars()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text('تقبّل الله منك · ${s.title}'),
-                          ),
-                        );
-                    },
-                    icon: const Icon(Icons.check),
-                    label: Text(
-                      done ? 'تمّ هذا الورد اليوم' : 'أتممتُ هذا الورد',
-                    ),
-                  ),
-                ),
-                if (next != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Center(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) => ReaderScreen(section: next),
-                          ),
-                        ),
-                        child: Text(
-                          'التالي: ${next.title}',
-                          style: const TextStyle(
-                            fontFamily: fText,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ],
+            ),
           ),
-        ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _canGoDown,
+                  builder: (context, show, _) => show
+                      ? Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: IconButton(
+                            tooltip: 'إلى أسفل',
+                            onPressed: _pageDown,
+                            style: IconButton.styleFrom(
+                              backgroundColor: c.surface.withValues(alpha: .92),
+                              foregroundColor: c.gold,
+                              side: BorderSide(color: c.line),
+                            ),
+                            icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -235,10 +320,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Text(
-                    it.heading ?? '',
+                    app.num(it.heading ?? ''),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: fText,
+                      fontFamily: fDisplay,
                       fontSize: fs * .95,
                       fontWeight: FontWeight.w700,
                       color: c.gold,
@@ -290,7 +375,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Text(
-          p.text,
+          app.num(p.text),
           style: TextStyle(
             fontFamily: fText,
             fontStyle: FontStyle.italic,
@@ -306,16 +391,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
       fontFamily: p.quran ? fQuran : fText,
       fontSize: p.quran ? fs * 1.02 : fs,
       height: p.quran ? 2.2 : 2.0,
-      color: instr ? c.muted : (p.quran ? c.quran : c.ink),
+      color: instr ? c.muted : c.reading,
     );
     if (!p.counted || s.slot == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(p.text, style: base, textAlign: TextAlign.justify),
+          Text(app.num(p.text), style: base, textAlign: TextAlign.justify),
           if (p.raw != null)
             Text(
-              p.raw!,
+              app.num(p.raw!),
               style: TextStyle(
                 fontFamily: fText,
                 color: c.gold,
@@ -326,30 +411,33 @@ class _ReaderScreenState extends State<ReaderScreen> {
       );
     }
     final done = app.countOf(s, key) >= p.count;
-    final hi = base.copyWith(color: c.rep, fontWeight: FontWeight.w700);
+    // المكرر بُنّي، ويصير أخضر عند تمام عدده.
+    final hi = base.copyWith(
+      color: done ? c.done : c.rep,
+      fontWeight: FontWeight.w700,
+    );
+    // تحويل الأرقام لا يغيّر طول النص، فيبقى موضع الجزء المكرر.
+    final text = app.num(p.text);
     final InlineSpan span;
-    if (p.repeatSpan != null && !done) {
+    if (p.repeatSpan != null) {
       final a = p.repeatSpan![0], b = p.repeatSpan![1];
       span = TextSpan(
         style: base,
         children: [
-          TextSpan(text: p.text.substring(0, a)),
-          TextSpan(text: p.text.substring(a, b), style: hi),
-          TextSpan(text: p.text.substring(b)),
+          TextSpan(text: text.substring(0, a)),
+          TextSpan(text: text.substring(a, b), style: hi),
+          TextSpan(text: text.substring(b)),
         ],
       );
     } else {
-      span = TextSpan(
-        text: p.text,
-        style: done ? base : (p.repeatSpan == null ? hi : base),
-      );
+      span = TextSpan(text: text, style: hi);
     }
     return CounterBlock(
       key: keyFor(key),
       section: s,
       counterKey: key,
       target: p.count,
-      raw: p.raw,
+      raw: p.raw == null ? null : app.num(p.raw!),
       onComplete: () => onCounterComplete(key),
       child: Text.rich(span, textAlign: TextAlign.justify),
     );
@@ -372,8 +460,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
       fontFamily: fText,
       fontSize: fs * .95,
       height: 2.0,
-      color: counted && !done ? c.rep : c.ink,
-      fontWeight: counted && !done ? FontWeight.w700 : FontWeight.w400,
+      color: counted ? (done ? c.done : c.rep) : c.reading,
+      fontWeight: counted ? FontWeight.w700 : FontWeight.w400,
     );
     final body = Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -384,7 +472,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               alignment: i == 0
                   ? AlignmentDirectional.centerStart
                   : AlignmentDirectional.centerEnd,
-              child: Text(v.halves[i], style: style),
+              child: Text(app.num(v.halves[i]), style: style),
             ),
         ],
       ),
@@ -442,7 +530,7 @@ class _ListenButton extends StatelessWidget {
       tooltip: on ? 'إيقاف' : 'استمع',
       visualDensity: VisualDensity.compact,
       style: IconButton.styleFrom(
-        backgroundColor: on ? c.gold : c.goldSoft,
+        backgroundColor: on ? c.green : c.goldSoft,
         foregroundColor: on ? Colors.white : c.gold,
       ),
       icon: Icon(on ? Icons.stop_rounded : Icons.play_arrow_rounded, size: 20),
@@ -548,13 +636,13 @@ class _CounterBlockState extends State<CounterBlock>
     final done = v >= widget.target;
     final running = _run?.isAnimating ?? false;
     return Material(
-      color: done ? Colors.transparent : c.repBg.withValues(alpha: .7),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: _tap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+          padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -580,7 +668,7 @@ class _CounterBlockState extends State<CounterBlock>
                     child: Ring(
                       value: v / widget.target,
                       size: 62,
-                      color: done ? c.done : c.gold,
+                      color: done ? c.done : c.accent,
                       child: done
                           ? Icon(Icons.check, color: c.done)
                           : Text(
@@ -588,7 +676,7 @@ class _CounterBlockState extends State<CounterBlock>
                               style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w600,
-                                color: c.green,
+                                color: c.greenText,
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
                                 ],
