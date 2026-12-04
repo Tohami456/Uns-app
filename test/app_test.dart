@@ -285,7 +285,7 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(tester.takeException(), isNull);
-    expect(app.wasaya.first.body, contains('قريب الله ابا صالح'));
+    expect(app.wasaya.first.body, contains('قريب الله أبا صالح'));
   });
 
   test('the published content file parses and repeats no bundled text', () {
