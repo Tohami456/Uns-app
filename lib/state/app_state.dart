@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/content.dart';
 import '../data/models.dart';
+import '../data/quran.dart';
 import '../services/notifications.dart';
 import '../services/times.dart';
 import 'prefs.dart';
@@ -34,6 +35,15 @@ class AppState extends ChangeNotifier {
   late TimesService times;
   SubhaState subha = SubhaState();
   Content content = const Content();
+  List<Wasiyya> _baseWasaya = const [];
+  QuranIndex quranIndex = const QuranIndex();
+  QuranStore quran = QuranStore();
+
+  /// المرفقة مع التطبيق، ثم ما نُشر بعدها دون أن يحلّ محلّها.
+  List<Wasiyya> get wasaya {
+    final ids = {for (final w in _baseWasaya) w.id};
+    return [..._baseWasaya, ...content.wasaya.where((w) => !ids.contains(w.id))];
+  }
 
   /// آخر ورد فُتح، لزر «تابع من حيث توقفت».
   String? lastRead;
@@ -73,6 +83,12 @@ class AppState extends ChangeNotifier {
     saved = {...?_sp.getStringList('saved')};
     mediaFavorites = {...?_sp.getStringList('mediaFavorites')};
     content = await ContentStore.local(_sp);
+    _baseWasaya = Wasiyya.parseList(
+      await rootBundle.loadString('assets/data/wasaya.json'),
+    );
+    quranIndex = QuranIndex.parse(
+      await rootBundle.loadString('assets/data/surahs.json'),
+    );
     ready = true;
     notifyListeners();
     rescheduleReminders();
@@ -233,7 +249,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------------- محتوى «من رحاب الطريقة» ----------------
+  // ---------------- محتوى «من رحاب المسيد» ----------------
   /// يجلب أحدث محتوى منشور؛ يبقى المحفوظ إن تعذّر الاتصال.
   Future<bool> refreshContent() async {
     final c = await ContentStore.remote(_sp);

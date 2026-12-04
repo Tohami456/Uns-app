@@ -68,11 +68,16 @@ final wirdCategories = <WirdCategory>[
   ]),
 ];
 
+/// مقدمة الكتاب وخاتمته لا تُعرضان؛ وصاياهما في «وصايا» بالمكتبة.
+const hiddenSections = {'muqaddima', 'khatima'};
+
 /// ما لا يندرج في التصنيفات يبقى في «من الكتاب».
 List<Section> bookExtras(AwradBook b) {
   final used = {
     for (final c in wirdCategories)
       for (final e in c.entries) ...e.ids,
   };
-  return b.sections.where((s) => !used.contains(s.id)).toList();
+  return b.sections
+      .where((s) => !used.contains(s.id) && !hiddenSections.contains(s.id))
+      .toList();
 }

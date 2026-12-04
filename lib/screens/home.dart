@@ -28,7 +28,10 @@ String dateLine(AppState app, DateTime now) {
       '${app.num(now.day)} ${gregMonths[now.month - 1]}';
 }
 
-const _verse = '﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾';
+const _couplets = [
+  ('الذكر قوتي فى الحياة وسلَّمي', 'أرقى به أوج العلا للمغنمِ'),
+  ('قم بي له سحرًا إلى وقت الضحى', 'بل كل أوقاتي فأنت مُقدَّمي'),
+];
 
 class HomeScreen extends StatefulWidget {
   final void Function(int) onTab;
@@ -75,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SecTitle('من رحاب الطريقة'),
+                    const SecTitle('من رحاب المسيد'),
                     const _Realm(),
                     const SizedBox(height: 12),
                     const _Services(),
@@ -86,21 +89,22 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              _verse,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: fText,
-                                fontSize: 21,
-                                height: 1.9,
-                                color: c.reading,
-                              ),
-                            ),
-                            Text(
-                              'سورة الرعد: ${app.num(28)}',
-                              style: TextStyle(color: c.gold, fontSize: 12),
-                            ),
+                            for (final v in _couplets)
+                              for (final (i, half) in [v.$1, v.$2].indexed)
+                                Text(
+                                  half,
+                                  textAlign: i == 0
+                                      ? TextAlign.start
+                                      : TextAlign.end,
+                                  style: TextStyle(
+                                    fontFamily: fText,
+                                    fontSize: 20,
+                                    height: 1.9,
+                                    color: c.reading,
+                                  ),
+                                ),
                           ],
                         ),
                       ),
@@ -284,7 +288,7 @@ class _Header extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  'وردك اليوم: ${app.num(done)} من ${app.num(slotOrder.length)}',
+                  'وردي اليوم: ${app.num(done)} من ${app.num(slotOrder.length)}',
                   style: TextStyle(color: c.lite, fontSize: 13),
                 ),
               ],
@@ -436,13 +440,6 @@ class _Services extends StatelessWidget {
           'التقويم',
           () => push(context, const BarePage('التقويم', CalendarScreen())),
         ),
-        const SizedBox(width: 10),
-        tile(Ic.dua, 'الدعاء', () {
-          openReader(
-            context,
-            app.book.sections.firstWhere((s) => s.id == 'dua_mubarak'),
-          );
-        }),
         const SizedBox(width: 10),
         tile(Ic.bell, 'التذكير', () => push(context, const RemindersScreen())),
       ],

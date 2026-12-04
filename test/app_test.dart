@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uns/data/categories.dart';
 import 'package:uns/data/content.dart';
 import 'package:uns/data/models.dart';
+import 'package:uns/data/quran.dart';
 import 'package:uns/main.dart';
 import 'package:uns/screens/subha.dart';
 import 'package:uns/state/app_state.dart';
@@ -41,6 +42,12 @@ Future<AppState> start(WidgetTester tester, {Size size = const Size(390, 844)}) 
     await loadFonts();
     await app.init();
   });
+  // المصحف من ملفات المستودع بدل الشبكة.
+  app.quran = QuranStore(
+    cache: MemoryQuranCache(),
+    fetch: (url) async =>
+        File('content/quran/${url.pathSegments.last}').readAsBytesSync(),
+  );
   await tester.pumpWidget(UnsApp(state: app));
   await tester.pump(const Duration(seconds: 1));
   return app;
@@ -67,7 +74,10 @@ void main() {
       for (final c in wirdCategories)
         for (final e in c.entries) ...e.ids,
     };
-    expect(inCategories.length + bookExtras(book).length, book.sections.length);
+    expect(
+      inCategories.length + bookExtras(book).length + hiddenSections.length,
+      book.sections.length,
+    );
   });
 
   test('all line icons parse', () {
@@ -129,7 +139,9 @@ void main() {
 
   testWidgets('the five tabs and the more page open', (tester) async {
     await start(tester);
-    expect(find.text('من رحاب الطريقة'), findsOneWidget);
+    expect(find.text('من رحاب المسيد'), findsOneWidget);
+    expect(find.textContaining('وردي اليوم'), findsOneWidget);
+    expect(find.text('الدعاء'), findsNothing);
     for (final i in [1, 2, 3, 4, 0]) {
       await tester.tap(find.byKey(Key('nav-$i')));
       await settle(tester);
@@ -221,5 +233,95 @@ void main() {
       await settle(tester);
       expect(tester.takeException(), isNull, reason: 'tab $i');
     }
+  });
+
+  testWidgets('home shows the two couplets', (tester) async {
+    await start(tester, size: const Size(390, 3200));
+    expect(find.text('الذكر قوتي فى الحياة وسلَّمي'), findsOneWidget);
+    expect(find.text('بل كل أوقاتي فأنت مُقدَّمي'), findsOneWidget);
+  });
+
+  testWidgets('the library holds the wasaya instead of the book front matter', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 2400));
+    expect(app.wasaya.length, 6);
+    expect(
+      app.wasaya.every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
+      isTrue,
+    );
+    await tester.tap(find.text('المكتبة').first);
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('المقدمة'), findsNothing);
+    expect(find.text('الخاتِمةُ'), findsNothing);
+    await tester.tap(find.text('وصايا'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('البروفيسور الشيخ الفاتح الحبر'), findsOneWidget);
+    await tester.tap(find.text('في علوّ الهمّة ونبذ الفتور'));
+    await settle(tester);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('more wasaya can be published, each under its sheikh', () {
+    final c = Content.parse(
+      '{"wasaya":[{"sheikh":"الشيخ س","title":"أ","body":"ب"},'
+      '{"title":"بلا نسبة","body":"ب"}]}',
+    );
+    expect(c.wasaya.single.sheikh, 'الشيخ س');
+  });
+
+  test('every surah file matches the index', () async {
+    final index = QuranIndex.parse(
+      File('assets/data/surahs.json').readAsStringSync(),
+    );
+    expect(index.surahs.length, 114);
+    expect(index.surahs.fold<int>(0, (a, s) => a + s.ayat), 6236);
+    for (final s in index.surahs) {
+      final bytes = File('content/quran/${s.fileName}').readAsBytesSync();
+      expect(QuranStore.verify(s, bytes), isNotNull, reason: s.name);
+    }
+  });
+
+  test('a surah is kept after download and an altered file is refused', () async {
+    final index = QuranIndex.parse(
+      File('assets/data/surahs.json').readAsStringSync(),
+    );
+    final s = index.surahs[111];
+    final good = File('content/quran/${s.fileName}').readAsBytesSync();
+    var calls = 0;
+    final cache = MemoryQuranCache();
+    final store = QuranStore(
+      cache: cache,
+      fetch: (_) async {
+        calls++;
+        return good;
+      },
+    );
+    expect((await store.load(s)).length, 4);
+    expect((await store.load(s)).length, 4);
+    expect(calls, 1);
+    final bad = QuranStore(
+      cache: MemoryQuranCache(),
+      fetch: (_) async => [...good, 32],
+    );
+    await expectLater(bad.load(s), throwsA(isA<QuranUnavailable>()));
+    expect(await bad.saved(), isEmpty);
+  });
+
+  testWidgets('a surah is downloaded only when opened', (tester) async {
+    final app = await start(tester);
+    await tester.tap(find.byKey(const Key('nav-3')));
+    await settle(tester);
+    expect(find.text('سورة الفاتحة'), findsOneWidget);
+    expect(await app.quran.saved(), isEmpty);
+    await tester.tap(find.text('سورة الفاتحة'));
+    await settle(tester);
+    await settle(tester);
+    expect(await app.quran.saved(), {1});
+    expect(find.textContaining('ٱلۡحَمۡدُ'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

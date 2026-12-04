@@ -13,6 +13,10 @@ import '../ui/theme.dart';
 /// العدد الذي يتحوّل بعده العدّاد إلى عدّ تلقائي بضغطة واحدة (بطلب المستخدم).
 const fastThreshold = 150;
 
+/// مدة العدّ التلقائي بحسب ما بقي منه (من صفر إلى واحد)؛ متأنٍّ ليتابعه الذاكر.
+Duration autoCountDuration(double remaining) =>
+    Duration(milliseconds: (4000 + 18500 * remaining).round());
+
 void openReader(BuildContext context, Section s) {
   Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => ReaderScreen(section: s)));
@@ -601,9 +605,7 @@ class _CounterBlockState extends State<CounterBlock>
       _run =
           AnimationController(
               vsync: this,
-              duration: Duration(
-                milliseconds: (800 + 3700 * remaining).round(),
-              ),
+              duration: autoCountDuration(remaining),
             )
             ..addListener(() {
               final n = (_from + (widget.target - _from) * _run!.value).round();

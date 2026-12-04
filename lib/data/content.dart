@@ -69,8 +69,41 @@ class NewsItem {
   }
 }
 
+/// وصية منسوبة إلى شيخ. الأسطر الفارغة تفصل الفقرات، و*** تفصل شطري البيت.
+class Wasiyya {
+  final String id, sheikh, title, body, source;
+  const Wasiyya({
+    required this.id,
+    required this.sheikh,
+    required this.title,
+    required this.body,
+    this.source = '',
+  });
+
+  static Wasiyya? fromJson(Object? j) {
+    if (j is! Map) return null;
+    String f(String k) => j[k] is String ? (j[k] as String).trim() : '';
+    // لا تُقبل وصية بلا نسبة.
+    if (f('sheikh').isEmpty || f('title').isEmpty || f('body').isEmpty) {
+      return null;
+    }
+    return Wasiyya(
+      id: f('id').isEmpty ? '${f('sheikh')}|${f('title')}' : f('id'),
+      sheikh: f('sheikh'),
+      title: f('title'),
+      body: f('body'),
+      source: f('source'),
+    );
+  }
+
+  static List<Wasiyya> parseList(String raw) => [
+    for (final x in (jsonDecode(raw) as Map)['wasaya'] as List) ?fromJson(x),
+  ];
+}
+
 class Content {
   final List<MediaItem> lessons, sama;
+  final List<Wasiyya> wasaya;
 
   /// الأحدث أولًا.
   final List<NewsItem> news;
@@ -78,6 +111,7 @@ class Content {
     this.lessons = const [],
     this.sama = const [],
     this.news = const [],
+    this.wasaya = const [],
   });
 
   /// يرمي [FormatException] إن لم يكن النص ملف محتوى صالحًا.
@@ -91,6 +125,7 @@ class Content {
     return Content(
       lessons: list('lessons', MediaItem.fromJson),
       sama: list('sama', MediaItem.fromJson),
+      wasaya: list('wasaya', Wasiyya.fromJson),
       news: list('news', NewsItem.fromJson)
         ..sort((a, b) => b.date.compareTo(a.date)),
     );

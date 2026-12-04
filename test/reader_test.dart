@@ -29,13 +29,17 @@ void main() {
       ),
     );
     final hint = find.text('اضغط مرة ويكتمل العدّ تلقائيًا');
-    await tester.scrollUntilVisible(hint, 300);
-    await tester.tap(hint);
+    await tester.ensureVisible(hint.first);
+    await tester.pump();
+    await tester.tap(hint.first);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     final mid = app.countOf(sec, c.key);
     expect(mid > 0 && mid < c.target, isTrue, reason: 'mid=$mid');
-    await tester.pump(const Duration(seconds: 6));
+    // لا يكتمل بالسرعة القديمة (أقل من خمس ثوان).
+    await tester.pump(const Duration(seconds: 5));
+    expect(app.countOf(sec, c.key), lessThan(c.target ~/ 2));
+    await tester.pump(const Duration(seconds: 18));
     expect(app.countOf(sec, c.key), c.target);
     await tester.pump(const Duration(seconds: 5));
   });

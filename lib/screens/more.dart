@@ -32,7 +32,7 @@ class MoreScreen extends StatelessWidget {
         'التاريخ الهجري والمناسبات',
         const BarePage('التقويم', CalendarScreen()),
       ),
-      (Ic.book, 'المكتبة', 'الدواوين ومتن الكتاب', const LibraryScreen()),
+      (Ic.book, 'المكتبة', 'الدواوين والوصايا ومتن الكتاب', const LibraryScreen()),
       (Ic.mic, 'الدروس والمحاضرات', 'صوتي ومرئي وروابط', const LessonsScreen()),
       (Ic.wave, 'السماع', 'إنشاد ومدائح', const SamaScreen()),
       (Ic.news, 'أخبار المسيد', 'الشيخ والمريدون والطريقة', const NewsScreen()),

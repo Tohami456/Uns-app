@@ -31,7 +31,7 @@ void openMedia(BuildContext context, MediaItem item) {
   }
 }
 
-/// هيكل صفحات «من رحاب الطريقة»: رأس، وقائمة تُسحب للتحديث، ومشغّل مصغّر.
+/// هيكل صفحات «من رحاب المسيد»: رأس، وقائمة تُسحب للتحديث، ومشغّل مصغّر.
 class _RealmPage extends StatefulWidget {
   final String title, subtitle;
   final List<Widget> Function(BuildContext, AppState) children;
@@ -182,7 +182,7 @@ class _LessonsScreenState extends State<LessonsScreen> {
   @override
   Widget build(BuildContext context) => _RealmPage(
     title: 'الدروس والمحاضرات',
-    subtitle: 'من رحاب الطريقة',
+    subtitle: 'من رحاب المسيد',
     children: (context, app) {
       final c = context.c;
       final list = app.content.lessons.where((x) => x.type == types[tab]);

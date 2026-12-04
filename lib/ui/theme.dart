@@ -104,6 +104,8 @@ extension UnsThemeX on BuildContext {
 
 const fText = 'Amiri';
 const fQuran = 'AmiriQuran';
+/// خط المصحف (مجمع الملك فهد)، لا يصلح إلا لنصه.
+const fMushaf = 'Hafs';
 /// خط النسخ للعناوين والواجهة.
 const fDisplay = 'Naskh';
 const fUi = 'Naskh';

@@ -10,6 +10,7 @@ import '../ui/theme.dart';
 import 'diwan.dart';
 import 'more.dart';
 import 'reader.dart';
+import 'wasaya.dart';
 
 const _filters = {
   'all': 'الكل',
@@ -86,7 +87,11 @@ class _AwradScreenState extends State<AwradScreen> {
     if (query.isNotEmpty) {
       final q = normalizeAr(query);
       final found = app.book.sections
-          .where((s) => normalizeAr('${s.title} ${s.author ?? ''}').contains(q))
+          .where(
+            (s) =>
+                !hiddenSections.contains(s.id) &&
+                normalizeAr('${s.title} ${s.author ?? ''}').contains(q),
+          )
           .toList();
       if (found.isEmpty) return [const EmptyNote('لا نتائج لهذا البحث.')];
       return [for (final s in found) tile(s)];
@@ -101,7 +106,9 @@ class _AwradScreenState extends State<AwradScreen> {
         ];
       case 'fav' || 'saved':
         final ids = filter == 'fav' ? app.favorites : app.saved;
-        final list = app.book.sections.where((s) => ids.contains(s.id)).toList();
+        final list = app.book.sections
+            .where((s) => ids.contains(s.id) && !hiddenSections.contains(s.id))
+            .toList();
         if (list.isEmpty) {
           return [
             EmptyNote(
@@ -127,7 +134,7 @@ class _AwradScreenState extends State<AwradScreen> {
           IconRow(
             icon: Ic.book,
             title: 'المكتبة',
-            subtitle: 'الدواوين، والمقدمة والمنظومات والسند',
+            subtitle: 'الدواوين والوصايا والمنظومات والسند',
             onTap: () => push(context, const LibraryScreen()),
           ),
         ];
@@ -362,7 +369,10 @@ class LibraryScreen extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          const GreenHeader(title: 'المكتبة', subtitle: 'الدواوين ومتن الكتاب'),
+          const GreenHeader(
+            title: 'المكتبة',
+            subtitle: 'الدواوين والوصايا ومتن الكتاب',
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -375,6 +385,13 @@ class LibraryScreen extends StatelessWidget {
                     context,
                     const BarePage('الدواوين الشعرية', DiwansScreen()),
                   ),
+                ),
+                const SizedBox(height: 8),
+                IconRow(
+                  icon: Ic.dua,
+                  title: 'وصايا',
+                  subtitle: 'وصايا مشايخ الطريقة',
+                  onTap: () => push(context, const WasayaScreen()),
                 ),
                 const SecTitle('من الكتاب'),
                 for (final s in bookExtras(app.book))
