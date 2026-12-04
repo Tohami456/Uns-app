@@ -33,6 +33,9 @@ jobs:
             echo "ONS_KEYSTORE_PATH=$RUNNER_TEMP/ons.p12" >> "$GITHUB_ENV"
             echo "Signing with the permanent key." >> "$GITHUB_STEP_SUMMARY"
           else
+            for n in ONS_KEYSTORE_BASE64 ONS_KEYSTORE_PASSWORD; do
+              if [ -n "${!n}" ]; then echo "$n: found"; else echo "$n: MISSING"; fi | tee -a "$GITHUB_STEP_SUMMARY"
+            done
             echo "::warning::No permanent signing key yet; this build is signed with a temporary key."
             echo "Signed with a TEMPORARY key." >> "$GITHUB_STEP_SUMMARY"
           fi
