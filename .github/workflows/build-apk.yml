@@ -21,10 +21,14 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test
+      - name: Throwaway key for this test run
+        run: |
+          npm install --silent --no-save --prefix "$RUNNER_TEMP/kt" node-forge@1.4.4
+          PW="$(openssl rand -hex 16)"; echo "::add-mask::$PW"
+          B64="$(NODE_PATH="$RUNNER_TEMP/kt/node_modules" PW="$PW" node tool_test_key.js)"; echo "::add-mask::$B64"
+          echo "ONS_KEYSTORE_BASE64=$B64" >> "$GITHUB_ENV"
+          echo "ONS_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
       - name: Prepare signing key
-        env:
-          ONS_KEYSTORE_BASE64: ${{ secrets.ONS_KEYSTORE_BASE64 }}
-          ONS_KEYSTORE_PASSWORD: ${{ secrets.ONS_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$ONS_KEYSTORE_BASE64" ] && [ -n "$ONS_KEYSTORE_PASSWORD" ]; then
             printf '%s' "$ONS_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/ons.p12"
@@ -37,13 +41,7 @@ jobs:
             echo "Signed with a TEMPORARY key." >> "$GITHUB_STEP_SUMMARY"
           fi
       - run: flutter build apk --release
-        env:
-          ONS_KEYSTORE_PASSWORD: ${{ secrets.ONS_KEYSTORE_PASSWORD }}
       - name: Show the signing certificate
         run: |
           signer="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
           "$signer" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -i 'SHA-256' | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ons-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
