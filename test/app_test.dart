@@ -245,9 +245,10 @@ void main() {
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
-    expect(app.wasaya.length, 6);
+    expect(app.wasaya.length, 7);
+    expect(app.wasaya.first.sheikh, 'سيدي الشيخ قريب الله رضي الله عنه');
     expect(
-      app.wasaya.every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
+      app.wasaya.skip(1).every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
     await tester.tap(find.text('المكتبة').first);
@@ -263,6 +264,33 @@ void main() {
     await settle(tester);
     await settle(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the letter of Shaykh Qarib Allah reads with its conclusion', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 2400));
+    await tester.tap(find.text('المكتبة').first);
+    await settle(tester);
+    await settle(tester);
+    await tester.tap(find.text('وصايا'));
+    await settle(tester);
+    await settle(tester);
+    await tester.tap(find.text('رسالة فريدة'));
+    await settle(tester);
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('خاتمة'),
+      600,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(tester.takeException(), isNull);
+    expect(app.wasaya.first.body, contains('قريب الله أبا صالح'));
+  });
+
+  test('the published content file parses and repeats no bundled text', () {
+    final c = Content.parse(File('content/content.json').readAsStringSync());
+    expect(c.wasaya.single.id, 'qarib-1');
   });
 
   test('more wasaya can be published, each under its sheikh', () {

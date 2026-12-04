@@ -81,7 +81,15 @@ class WasiyyaScreen extends StatelessWidget {
     );
 
     // السطر الذي فيه *** بيت شعر: صدره ثم عجزه.
+    // والسطر المحاط بشرطتين طويلتين عنوان فرعي.
     Widget line(String l) {
+      if (l.startsWith('—') && l.endsWith('—')) {
+        return Text(
+          l.replaceAll('—', '').trim(),
+          textAlign: TextAlign.center,
+          style: style.copyWith(fontWeight: FontWeight.w700, color: c.gold),
+        );
+      }
       final halves = l.split('***');
       if (halves.length != 2) {
         return Text(app.num(l), textAlign: TextAlign.justify, style: style);
