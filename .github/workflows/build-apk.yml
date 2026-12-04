@@ -27,7 +27,10 @@ jobs:
           ONS_KEYSTORE_PASSWORD: ${{ secrets.ONS_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$ONS_KEYSTORE_BASE64" ] && [ -n "$ONS_KEYSTORE_PASSWORD" ]; then
-            printf '%s' "$ONS_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/ons.p12"
+            clean="$(printf '%s' "$ONS_KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=')"
+            echo "Key text: ${#ONS_KEYSTORE_BASE64} characters, $(( ${#ONS_KEYSTORE_BASE64} - ${#clean} )) of them not key characters; starts as a key: $([ "${clean:0:3}" = MII ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+            printf '%s' "$clean" | base64 -d > "$RUNNER_TEMP/ons.p12" \
+              || { echo "::error::ONS_KEYSTORE_BASE64 is not the key text from the key page. Copy it again with the page's copy button."; exit 1; }
             keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/ons.p12" -storepass:env ONS_KEYSTORE_PASSWORD -alias ons > /dev/null \
               || { echo "::error::The signing key or its password is wrong. Check the two repository secrets."; exit 1; }
             echo "ONS_KEYSTORE_PATH=$RUNNER_TEMP/ons.p12" >> "$GITHUB_ENV"
