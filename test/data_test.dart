@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uns/data/models.dart';
-import 'package:uns/screens/diwan.dart';
-import 'package:uns/services/times.dart';
-import 'package:uns/state/prefs.dart';
+import 'package:ons/data/models.dart';
+import 'package:ons/screens/diwan.dart';
+import 'package:ons/services/times.dart';
+import 'package:ons/state/prefs.dart';
 
 void main() {
   final book = AwradBook.fromJson(

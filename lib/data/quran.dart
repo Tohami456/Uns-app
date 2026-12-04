@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import 'content.dart';
 import 'quran_cache_stub.dart' if (dart.library.io) 'quran_cache_io.dart';
 
 /// بيانات سورة في الفهرس المرفق مع التطبيق؛ آياتها تُنزَّل عند أول فتح.
@@ -81,9 +82,6 @@ class QuranUnavailable implements Exception {
 }
 
 class QuranStore {
-  static const base =
-      'https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/quran/';
-
   final QuranCache cache;
   final QuranFetch fetch;
   QuranStore({QuranCache? cache, QuranFetch? fetch})
@@ -115,12 +113,15 @@ class QuranStore {
         if (ayat != null) return ayat;
       }
     } catch (_) {}
-    final bytes = await fetch(Uri.parse('$base${s.fileName}'));
-    final ayat = bytes == null ? null : verify(s, bytes);
-    if (ayat == null) throw const QuranUnavailable();
-    try {
-      await cache.write(s.n, bytes!);
-    } catch (_) {}
-    return ayat;
+    for (final root in contentRoots) {
+      final bytes = await fetch(Uri.parse('${root}quran/${s.fileName}'));
+      final ayat = bytes == null ? null : verify(s, bytes);
+      if (ayat == null) continue;
+      try {
+        await cache.write(s.n, bytes!);
+      } catch (_) {}
+      return ayat;
+    }
+    throw const QuranUnavailable();
   }
 }

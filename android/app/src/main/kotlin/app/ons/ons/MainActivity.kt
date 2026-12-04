@@ -1,4 +1,4 @@
-package app.uns.uns
+package app.ons.ons
 
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -9,7 +9,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // إبقاء الشاشة مضاءة أثناء الجرد التلقائي في السبحة.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "uns/screen")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ons/screen")
             .setMethodCallHandler { call, result ->
                 if (call.method == "keepOn") {
                     if (call.arguments == true) {

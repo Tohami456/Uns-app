@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uns/screens/reader.dart';
-import 'package:uns/state/app_state.dart';
-import 'package:uns/ui/theme.dart';
+import 'package:ons/screens/reader.dart';
+import 'package:ons/state/app_state.dart';
+import 'package:ons/ui/theme.dart';
 
 void main() {
   testWidgets('counts over 150 run to the target with one tap', (tester) async {

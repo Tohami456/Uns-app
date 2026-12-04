@@ -5,17 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uns/data/categories.dart';
-import 'package:uns/data/content.dart';
-import 'package:uns/data/models.dart';
-import 'package:uns/data/quran.dart';
-import 'package:uns/main.dart';
-import 'package:uns/screens/subha.dart';
-import 'package:uns/state/app_state.dart';
-import 'package:uns/state/prefs.dart';
-import 'package:uns/state/stats.dart';
-import 'package:uns/state/subha.dart';
-import 'package:uns/ui/line_icon.dart';
+import 'package:ons/data/categories.dart';
+import 'package:ons/data/content.dart';
+import 'package:ons/data/models.dart';
+import 'package:ons/data/quran.dart';
+import 'package:ons/main.dart';
+import 'package:ons/screens/subha.dart';
+import 'package:ons/state/app_state.dart';
+import 'package:ons/state/prefs.dart';
+import 'package:ons/state/stats.dart';
+import 'package:ons/state/subha.dart';
+import 'package:ons/ui/line_icon.dart';
 
 Future<void> loadFonts() async {
   const files = {
@@ -48,7 +48,7 @@ Future<AppState> start(WidgetTester tester, {Size size = const Size(390, 844)}) 
     fetch: (url) async =>
         File('content/quran/${url.pathSegments.last}').readAsBytesSync(),
   );
-  await tester.pumpWidget(UnsApp(state: app));
+  await tester.pumpWidget(OnsApp(state: app));
   await tester.pump(const Duration(seconds: 1));
   return app;
 }
@@ -337,6 +337,25 @@ void main() {
     );
     await expectLater(bad.load(s), throwsA(isA<QuranUnavailable>()));
     expect(await bad.saved(), isEmpty);
+  });
+
+  test('a surah still downloads before the repository is renamed', () async {
+    final index = QuranIndex.parse(
+      File('assets/data/surahs.json').readAsStringSync(),
+    );
+    final s = index.surahs[111];
+    final asked = <String>[];
+    final store = QuranStore(
+      cache: MemoryQuranCache(),
+      fetch: (url) async {
+        asked.add(url.pathSegments[1]);
+        return url.pathSegments[1] == 'Uns-app'
+            ? File('content/quran/${s.fileName}').readAsBytesSync()
+            : null;
+      },
+    );
+    expect((await store.load(s)).length, 4);
+    expect(asked, ['Ons-app', 'Uns-app']);
   });
 
   testWidgets('a surah is downloaded only when opened', (tester) async {

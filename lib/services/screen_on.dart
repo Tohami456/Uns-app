@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-const _channel = MethodChannel('uns/screen');
+const _channel = MethodChannel('ons/screen');
 
 /// يبقي الشاشة مضاءة (أندرويد)؛ ويُتجاهل حيث لا يتوفر.
 Future<void> keepScreenOn(bool on) async {

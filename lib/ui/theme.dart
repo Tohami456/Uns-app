@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// ألوان أُنْس: أخضر بدرجة العلم السعودي وذهبي على عاجي، ومقابلها الليلي.
 @immutable
-class UnsColors extends ThemeExtension<UnsColors> {
+class OnsColors extends ThemeExtension<OnsColors> {
   final Color bg, surface, surface2, ink, muted, line;
   final Color green, greenInk, greenSoft, gold, goldSoft;
 
@@ -19,7 +19,7 @@ class UnsColors extends ThemeExtension<UnsColors> {
   /// لون النص المتلوّ غير المكرر: أسود في النهاري.
   final Color reading;
 
-  const UnsColors({
+  const OnsColors({
     required this.bg,
     required this.surface,
     required this.surface2,
@@ -43,7 +43,7 @@ class UnsColors extends ThemeExtension<UnsColors> {
     required this.reading,
   });
 
-  static const light = UnsColors(
+  static const light = OnsColors(
     bg: Color(0xFFF4F7F4),
     surface: Color(0xFFFFFFFF),
     surface2: Color(0xFFE5EEE8),
@@ -67,7 +67,7 @@ class UnsColors extends ThemeExtension<UnsColors> {
     reading: Color(0xFF000000),
   );
 
-  static const dark = UnsColors(
+  static const dark = OnsColors(
     bg: Color(0xFF0B1512),
     surface: Color(0xFF122019),
     surface2: Color(0xFF1A2C24),
@@ -92,14 +92,14 @@ class UnsColors extends ThemeExtension<UnsColors> {
   );
 
   @override
-  UnsColors copyWith() => this;
+  OnsColors copyWith() => this;
 
   @override
-  UnsColors lerp(UnsColors? other, double t) => t < .5 ? this : (other ?? this);
+  OnsColors lerp(OnsColors? other, double t) => t < .5 ? this : (other ?? this);
 }
 
-extension UnsThemeX on BuildContext {
-  UnsColors get c => Theme.of(this).extension<UnsColors>()!;
+extension OnsThemeX on BuildContext {
+  OnsColors get c => Theme.of(this).extension<OnsColors>()!;
 }
 
 const fText = 'Amiri';
@@ -113,7 +113,7 @@ const fUi = 'Naskh';
 const fontSteps = [17.0, 19.0, 21.0, 24.0, 28.0];
 
 ThemeData buildTheme(Brightness b) {
-  final c = b == Brightness.dark ? UnsColors.dark : UnsColors.light;
+  final c = b == Brightness.dark ? OnsColors.dark : OnsColors.light;
   final scheme = ColorScheme.fromSeed(
     seedColor: c.green,
     brightness: b,

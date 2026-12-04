@@ -182,7 +182,7 @@ class _TimesScreenState extends State<TimesScreen> {
 
 class _QiblaPainter extends CustomPainter {
   final double deg;
-  final UnsColors c;
+  final OnsColors c;
   _QiblaPainter(this.deg, this.c);
   @override
   void paint(Canvas canvas, Size s) {

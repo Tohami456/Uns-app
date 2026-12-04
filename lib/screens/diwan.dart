@@ -422,7 +422,7 @@ class _PoemScreenState extends State<PoemScreen> {
     );
   }
 
-  Widget _segs(DVerse v, bool wide, UnsColors c, double fs) {
+  Widget _segs(DVerse v, bool wide, OnsColors c, double fs) {
     final st = _vs(c, fs);
     if (v.segs.length == 1) {
       return Text(v.segs.first, textAlign: TextAlign.center, style: st);
@@ -455,7 +455,7 @@ class _PoemScreenState extends State<PoemScreen> {
     );
   }
 
-  TextStyle _vs(UnsColors c, double fs) => TextStyle(
+  TextStyle _vs(OnsColors c, double fs) => TextStyle(
     fontFamily: fText,
     fontSize: fs * .95,
     height: 1.9,

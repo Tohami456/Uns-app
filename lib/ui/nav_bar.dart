@@ -4,10 +4,10 @@ import 'line_icon.dart';
 import 'theme.dart';
 
 /// شريط التنقل: خمسة أبواب، والسبحة ذهبية بارزة في الوسط.
-class UnsNavBar extends StatelessWidget {
+class OnsNavBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
-  const UnsNavBar({super.key, required this.index, required this.onTap});
+  const OnsNavBar({super.key, required this.index, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

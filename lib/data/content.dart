@@ -132,10 +132,13 @@ class Content {
   }
 }
 
-abstract final class ContentStore {
-  static const url =
-      'https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/content.json';
+/// مجلد المحتوى في المستودع: باسمه الجديد ثم القديم، فيعمل قبل إعادة تسميته وبعدها.
+const contentRoots = [
+  'https://raw.githubusercontent.com/Tohami456/Ons-app/main/content/',
+  'https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/',
+];
 
+abstract final class ContentStore {
   /// آخر نسخة محفوظة، وإلا المرفقة مع التطبيق.
   static Future<Content> local(SharedPreferences sp) async {
     try {
@@ -150,17 +153,18 @@ abstract final class ContentStore {
   }
 
   static Future<Content?> remote(SharedPreferences sp) async {
-    try {
-      final r = await http
-          .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 10));
-      if (r.statusCode != 200) return null;
-      final text = utf8.decode(r.bodyBytes);
-      final c = Content.parse(text);
-      await sp.setString('content', text);
-      return c;
-    } catch (_) {
-      return null;
+    for (final root in contentRoots) {
+      try {
+        final r = await http
+            .get(Uri.parse('${root}content.json'))
+            .timeout(const Duration(seconds: 10));
+        if (r.statusCode != 200) continue;
+        final text = utf8.decode(r.bodyBytes);
+        final c = Content.parse(text);
+        await sp.setString('content', text);
+        return c;
+      } catch (_) {}
     }
+    return null;
   }
 }

@@ -16,7 +16,7 @@ final navKey = GlobalKey<NavigatorState>();
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState();
-  runApp(UnsApp(state: state));
+  runApp(OnsApp(state: state));
   await state.init();
   Notifications.instance.onOpenSlot = (slot) {
     final secs = state.book.bySlot(slot);
@@ -28,9 +28,9 @@ void main() async {
   };
 }
 
-class UnsApp extends StatelessWidget {
+class OnsApp extends StatelessWidget {
   final AppState state;
-  const UnsApp({super.key, required this.state});
+  const OnsApp({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +130,7 @@ class _ShellState extends State<Shell> {
       },
       child: Scaffold(
         body: IndexedStack(index: tab, children: pages),
-        bottomNavigationBar: UnsNavBar(index: tab, onTap: setTab),
+        bottomNavigationBar: OnsNavBar(index: tab, onTap: setTab),
       ),
     );
   }

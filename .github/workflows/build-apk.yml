@@ -21,8 +21,29 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test
+      - name: Prepare signing key
+        env:
+          ONS_KEYSTORE_BASE64: ${{ secrets.ONS_KEYSTORE_BASE64 }}
+          ONS_KEYSTORE_PASSWORD: ${{ secrets.ONS_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$ONS_KEYSTORE_BASE64" ] && [ -n "$ONS_KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$ONS_KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/ons.p12"
+            keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/ons.p12" -storepass:env ONS_KEYSTORE_PASSWORD -alias ons > /dev/null \
+              || { echo "::error::The signing key or its password is wrong. Check the two repository secrets."; exit 1; }
+            echo "ONS_KEYSTORE_PATH=$RUNNER_TEMP/ons.p12" >> "$GITHUB_ENV"
+            echo "Signing with the permanent key." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::No permanent signing key yet; this build is signed with a temporary key."
+            echo "Signed with a TEMPORARY key." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - run: flutter build apk --release
+        env:
+          ONS_KEYSTORE_PASSWORD: ${{ secrets.ONS_KEYSTORE_PASSWORD }}
+      - name: Show the signing certificate
+        run: |
+          signer="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$signer" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -i 'SHA-256' | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: uns-apk
+          name: ons-apk
           path: build/app/outputs/flutter-apk/app-release.apk
