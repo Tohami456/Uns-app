@@ -28,7 +28,7 @@ jobs:
         run: |
           if [ -n "$ONS_KEYSTORE_BASE64" ] && [ -n "$ONS_KEYSTORE_PASSWORD" ]; then
             clean="$(printf '%s' "$ONS_KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=')"
-            echo "Key text: ${#ONS_KEYSTORE_BASE64} characters, $(( ${#ONS_KEYSTORE_BASE64} - ${#clean} )) of them not key characters; starts as a key: $([ "${clean:0:3}" = MII ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "The key secret looks like key text: $([ "${clean:0:3}" = MII ] && [ ${#clean} -gt 1000 ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
             printf '%s' "$clean" | base64 -d > "$RUNNER_TEMP/ons.p12" \
               || { echo "::error::ONS_KEYSTORE_BASE64 is not the key text from the key page. Copy it again with the page's copy button."; exit 1; }
             keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/ons.p12" -storepass:env ONS_KEYSTORE_PASSWORD -alias ons > /dev/null \
