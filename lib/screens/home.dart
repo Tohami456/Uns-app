@@ -66,11 +66,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final cur = app.times.currentSlot(now);
     final st = app.times.forDay(now).slots;
 
-    return Column(
+    return Stack(
       children: [
-        Expanded(
+        Positioned.fill(
           child: ListView(
-            padding: EdgeInsets.zero,
+            padding: const EdgeInsets.only(bottom: 64),
             children: [
               _Header(now: now),
               Padding(
@@ -125,7 +125,35 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
+        const Positioned(left: 16, bottom: 14, child: _SettingsButton()),
       ],
+    );
+  }
+}
+
+/// زر الإعدادات العائم أسفل يسار الصفحة الأولى.
+class _SettingsButton extends StatelessWidget {
+  const _SettingsButton();
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Tooltip(
+      message: 'الإعدادات والمزيد',
+      child: Material(
+        color: c.green,
+        shape: CircleBorder(side: BorderSide(color: c.lite, width: 1.5)),
+        elevation: 4,
+        shadowColor: Colors.black45,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => push(context, const MoreScreen()),
+          child: SizedBox(
+            width: 50,
+            height: 50,
+            child: Icon(Icons.settings_rounded, color: c.lite, size: 26),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -187,16 +215,7 @@ class _Header extends StatelessWidget {
               children: [
                 const WordLogo(height: 76),
                 const Spacer(),
-                IconButton(
-                  tooltip: 'المزيد',
-                  onPressed: () => push(context, const MoreScreen()),
-                  style: IconButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: .14),
-                    foregroundColor: Colors.white,
-                    fixedSize: const Size(46, 46),
-                  ),
-                  icon: const Icon(Icons.grid_view_rounded),
-                ),
+                const TariqaLogo(size: 76),
               ],
             ),
             const SizedBox(height: 6),
