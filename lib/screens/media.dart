@@ -169,6 +169,107 @@ class _MediaCard extends StatelessWidget {
   }
 }
 
+/// يفتح القناة في تطبيق تليجرام، وإلا في المتصفح.
+Future<void> openChannel(BuildContext context, Channel ch) async {
+  final name = ch.telegramName;
+  if (name != null) {
+    try {
+      if (await launchUrl(
+        Uri.parse('tg://resolve?domain=$name'),
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (_) {}
+  }
+  if (context.mounted) await openExternal(context, ch.url);
+}
+
+class _ChannelCard extends StatelessWidget {
+  final Channel ch;
+  const _ChannelCard(this.ch);
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+          leading: CircleAvatar(
+            backgroundColor: c.green,
+            foregroundColor: Colors.white,
+            child: const Icon(Icons.menu_book_rounded, size: 20),
+          ),
+          title: Text(
+            app.num(ch.title),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+          subtitle: ch.speaker.isEmpty
+              ? null
+              : Text(
+                  app.num(ch.speaker),
+                  style: TextStyle(color: c.muted, fontSize: 12.5),
+                ),
+          trailing: Icon(Icons.chevron_right, color: c.muted),
+          onTap: () => push(context, ChannelScreen(ch: ch)),
+        ),
+      ),
+    );
+  }
+}
+
+/// نافذة خاصة بسلسلة دروس: تعريفها وزر قناتها، ثم ما نُشر منها في التطبيق.
+class ChannelScreen extends StatelessWidget {
+  final Channel ch;
+  const ChannelScreen({super.key, required this.ch});
+  @override
+  Widget build(BuildContext context) => _RealmPage(
+    title: ch.title,
+    subtitle: ch.speaker.isEmpty ? 'الدروس والمحاضرات' : ch.speaker,
+    children: (context, app) {
+      final c = context.c;
+      final tg = ch.telegramName != null;
+      final items = app.content.lessons.where(
+        (x) => x.series == ch.title || x.series == ch.id,
+      );
+      return [
+        if (ch.about.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+            child: Text(
+              app.num(ch.about),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.muted, fontSize: 14, height: 1.6),
+            ),
+          ),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF229ED9),
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(48),
+          ),
+          onPressed: () => openChannel(context, ch),
+          icon: const Icon(
+            Icons.send_rounded,
+            size: 18,
+            textDirection: TextDirection.ltr,
+          ),
+          label: Text(
+            tg ? 'الاستماع إلى الدروس في قناة تليجرام' : 'فتح الرابط',
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (items.isNotEmpty) ...[
+          const SecTitle('الدروس'),
+          for (final x in items) _MediaCard(x),
+        ],
+      ];
+    },
+  );
+}
+
 class LessonsScreen extends StatefulWidget {
   const LessonsScreen({super.key});
   @override
@@ -192,6 +293,11 @@ class _LessonsScreenState extends State<LessonsScreen> {
         groups.putIfAbsent(key.isEmpty ? 'أخرى' : key, () => []).add(x);
       }
       return [
+        if (app.content.channels.isNotEmpty) ...[
+          const SecTitle('سلاسل الدروس'),
+          for (final ch in app.content.channels) _ChannelCard(ch),
+          const Divider(),
+        ],
         _Tabs(const ['صوتي', 'مرئي', 'روابط'], tab, (i) {
           setState(() => tab = i);
         }),

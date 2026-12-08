@@ -32,7 +32,10 @@ Future<void> loadFonts() async {
 }
 
 /// يشغّل التطبيق على شاشة جوال.
-Future<AppState> start(WidgetTester tester, {Size size = const Size(390, 844)}) async {
+Future<AppState> start(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
@@ -82,10 +85,29 @@ void main() {
 
   test('all line icons parse', () {
     final icons = [
-      Ic.home, Ic.awrad, Ic.subha, Ic.quran, Ic.wafa, Ic.mosque, Ic.sunset,
-      Ic.sahar, Ic.sunrise, Ic.dome, Ic.shield, Ic.book, Ic.noon,
-      Ic.afternoon, Ic.moon, Ic.heart, Ic.mic, Ic.wave, Ic.news, Ic.compass,
-      Ic.calendar, Ic.dua, Ic.bell,
+      Ic.home,
+      Ic.awrad,
+      Ic.subha,
+      Ic.quran,
+      Ic.wafa,
+      Ic.mosque,
+      Ic.sunset,
+      Ic.sahar,
+      Ic.sunrise,
+      Ic.dome,
+      Ic.shield,
+      Ic.book,
+      Ic.noon,
+      Ic.afternoon,
+      Ic.moon,
+      Ic.heart,
+      Ic.mic,
+      Ic.wave,
+      Ic.news,
+      Ic.compass,
+      Ic.calendar,
+      Ic.dua,
+      Ic.bell,
     ];
     for (final d in icons) {
       // نفحص نقاط المنحنى نفسه؛ فحدود المسار تشمل نقاط التحكم.
@@ -135,6 +157,11 @@ void main() {
     expect(c.lessons.length, 1);
     expect(c.news.first.title, 'new');
     expect(() => Content.parse('[]'), throwsFormatException);
+    final ch = Content.parse(
+      '{"channels":[{"title":"t","url":"https://t.me/s/abc"},{"title":"x","url":"t.me/y"}]}',
+    ).channels;
+    expect(ch.length, 1);
+    expect(ch.first.telegramName, 'abc');
   });
 
   testWidgets('the five tabs and the more page open', (tester) async {
@@ -248,7 +275,9 @@ void main() {
     expect(app.wasaya.length, 7);
     expect(app.wasaya.first.sheikh, 'سيدي الشيخ قريب الله رضي الله عنه');
     expect(
-      app.wasaya.skip(1).every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
+      app.wasaya
+          .skip(1)
+          .every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
     await tester.tap(find.text('المكتبة').first);
@@ -313,31 +342,34 @@ void main() {
     }
   });
 
-  test('a surah is kept after download and an altered file is refused', () async {
-    final index = QuranIndex.parse(
-      File('assets/data/surahs.json').readAsStringSync(),
-    );
-    final s = index.surahs[111];
-    final good = File('content/quran/${s.fileName}').readAsBytesSync();
-    var calls = 0;
-    final cache = MemoryQuranCache();
-    final store = QuranStore(
-      cache: cache,
-      fetch: (_) async {
-        calls++;
-        return good;
-      },
-    );
-    expect((await store.load(s)).length, 4);
-    expect((await store.load(s)).length, 4);
-    expect(calls, 1);
-    final bad = QuranStore(
-      cache: MemoryQuranCache(),
-      fetch: (_) async => [...good, 32],
-    );
-    await expectLater(bad.load(s), throwsA(isA<QuranUnavailable>()));
-    expect(await bad.saved(), isEmpty);
-  });
+  test(
+    'a surah is kept after download and an altered file is refused',
+    () async {
+      final index = QuranIndex.parse(
+        File('assets/data/surahs.json').readAsStringSync(),
+      );
+      final s = index.surahs[111];
+      final good = File('content/quran/${s.fileName}').readAsBytesSync();
+      var calls = 0;
+      final cache = MemoryQuranCache();
+      final store = QuranStore(
+        cache: cache,
+        fetch: (_) async {
+          calls++;
+          return good;
+        },
+      );
+      expect((await store.load(s)).length, 4);
+      expect((await store.load(s)).length, 4);
+      expect(calls, 1);
+      final bad = QuranStore(
+        cache: MemoryQuranCache(),
+        fetch: (_) async => [...good, 32],
+      );
+      await expectLater(bad.load(s), throwsA(isA<QuranUnavailable>()));
+      expect(await bad.saved(), isEmpty);
+    },
+  );
 
   test('a surah still downloads before the repository is renamed', () async {
     final index = QuranIndex.parse(
