@@ -42,7 +42,8 @@ jobs:
             echo "::warning::No permanent signing key yet; this build is signed with a temporary key."
             echo "Signed with a TEMPORARY key." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - run: flutter build apk --release
+      # رقم النسخة يزيد تلقائيًا مع كل بناء (رقم التشغيل)، فيُثبَّت كل APK فوق سابقه وتقبله جوجل بلاي.
+      - run: flutter build apk --release --build-number=$((100 + ${{ github.run_number }}))
         env:
           ONS_KEYSTORE_PASSWORD: ${{ secrets.ONS_KEYSTORE_PASSWORD }}
       - name: Show the signing certificate
