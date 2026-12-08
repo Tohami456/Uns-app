@@ -1,21 +1,55 @@
+/// صيغة من صيغ السبحة: مفتاح ثابت للحفظ، واسمها على زر الاختيار، ونصها.
+class SubhaFormula {
+  final String id, name, text;
+  const SubhaFormula(this.id, this.name, this.text);
+}
+
 /// صيغ السبحة بالترتيب المعتمد.
-const subhaFormulas = [
-  'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ عَدَدَ كَمَالِ اللَّهِ وَكَمَا يَلِيقُ بِكَمَالِهِ',
-  'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ النُّورِ وَآلِهِ',
-  'لَآ إِلَٰهَ إِلَّا اللَّهُ',
-  'اللَّهُ',
-  'حَسْبُنَا ٱللَّهُ وَنِعْمَ ٱلْوَكِيلُ',
-  'أَسْتَغْفِرُ اللَّهَ الْغَفُورَ الرَّحِيمَ',
+const subhaList = [
+  SubhaFormula(
+    'kamaliya',
+    'الصلاة الكمالية',
+    'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ عَدَدَ كَمَالِ اللَّهِ وَكَمَا يَلِيقُ بِكَمَالِهِ',
+  ),
+  SubhaFormula(
+    'nuriya',
+    'الصلاة النورية',
+    'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ النُّورِ وَآلِهِ',
+  ),
+  SubhaFormula(
+    'unsiya',
+    'الصلاة الأنسية',
+    'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَسَلِّمْ',
+  ),
+  SubhaFormula(
+    'ibrahimiya',
+    'الصلاة الإبراهيمية',
+    'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى سَيِّدِنَا إِبْرَاهِيمَ وَعَلَى آلِ سَيِّدِنَا إِبْرَاهِيمَ، وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ كَمَا بَارَكْتَ عَلَى سَيِّدِنَا إِبْرَاهِيمَ وَعَلَى آلِ سَيِّدِنَا إِبْرَاهِيمَ فِي الْعَالَمِينَ إِنَّكَ حَمِيدٌ مَجِيدٌ',
+  ),
+  SubhaFormula(
+    'istighfar',
+    'الاستغفار',
+    'أَسْتَغْفِرُ اللَّهَ الْغَفُورَ الرَّحِيمَ',
+  ),
+  SubhaFormula('tahlil', 'التهليل', 'لَآ إِلَٰهَ إِلَّا اللَّهُ'),
+  SubhaFormula('hasbala', 'الحسبلة', 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ'),
+  SubhaFormula('allah', 'الاسم المفرد', 'اللَّهُ'),
 ];
 
-/// العناوين المختصرة على أزرار الاختيار.
-const subhaShort = [
-  'عَدَدَ كَمَالِ اللَّهِ',
-  'مُحَمَّدٍ النُّورِ',
-  'لَآ إِلَٰهَ إِلَّا اللَّهُ',
-  'اللَّهُ',
-  'حَسْبُنَا ٱللَّهُ',
-  'أَسْتَغْفِرُ اللَّهَ',
+/// نصوص الصيغ بالترتيب.
+final subhaFormulas = [for (final f in subhaList) f.text];
+
+/// أسماء الصيغ على أزرار الاختيار وفي «وفائي».
+final subhaShort = [for (final f in subhaList) f.name];
+
+/// ترتيب الصيغ في الحفظ القديم الذي لم يكن يحفظ المفاتيح.
+const _oldIds = [
+  'kamaliya',
+  'nuriya',
+  'tahlil',
+  'allah',
+  'hasbala',
+  'istighfar',
 ];
 
 /// سرعة الجرد: ١٢٠ عدّة في الدقيقة.
@@ -58,6 +92,7 @@ class SubhaState {
   }
 
   Map<String, dynamic> toJson() => {
+    'ids': [for (final f in subhaList) f.id],
     'phrase': phrase,
     'jard': jard,
     'wirdOn': wirdOn,
@@ -66,14 +101,20 @@ class SubhaState {
   };
 
   factory SubhaState.fromJson(Map j) {
-    final n = subhaFormulas.length;
+    // كل صيغة تأخذ ما حُفظ لها بمفتاحها، فلا يختلط العدّ إذا تغيّر الترتيب.
+    final saved = j['ids'] is List ? (j['ids'] as List) : _oldIds;
+    final from = [for (final f in subhaList) saved.indexOf(f.id)];
     List<T> list<T>(Object? v, T fill, T Function(Object?) f) => [
-      for (var i = 0; i < n; i++)
-        v is List && i < v.length ? f(v[i]) : fill,
+      for (final i in from)
+        v is List && i >= 0 && i < v.length ? f(v[i]) : fill,
     ];
     int toInt(Object? x) => x is int ? x : 0;
+    final oldPhrase = toInt(j['phrase']);
+    final phrase = oldPhrase >= 0 && oldPhrase < saved.length
+        ? from.indexOf(oldPhrase)
+        : 0;
     return SubhaState(
-      phrase: toInt(j['phrase']).clamp(0, n - 1),
+      phrase: phrase < 0 ? 0 : phrase,
       jard: list(j['jard'], false, (x) => x == true),
       wirdOn: list(j['wirdOn'], false, (x) => x == true),
       wird: list(j['wird'], 0, toInt),

@@ -228,8 +228,13 @@ class _SubhaScreenState extends State<SubhaScreen> with WidgetsBindingObserver {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
             children: [
-              Row(children: [chip(0), chip(1), chip(2)]),
-              Row(children: [chip(3), chip(4), chip(5)]),
+              for (var r = 0; r < subhaList.length; r += 2)
+                Row(
+                  children: [
+                    for (var i = r; i < r + 2; i++)
+                      i < subhaList.length ? chip(i) : const Spacer(),
+                  ],
+                ),
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 84),
                 child: Center(
