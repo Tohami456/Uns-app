@@ -1,12 +1,17 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
+import '../widgets/qibla_compass.dart';
 import 'home.dart';
+
+/// اتجاه ابتدائي لمعاينة الويب فقط: ‎?heading=…
+final double? _demoHeading = double.tryParse(
+  Uri.base.queryParameters['heading'] ?? '',
+);
 
 class TimesScreen extends StatefulWidget {
   const TimesScreen({super.key});
@@ -53,6 +58,13 @@ class _TimesScreenState extends State<TimesScreen> {
           Text(
             dateLine(app, now),
             style: TextStyle(color: c.gold, fontSize: 13),
+          ),
+          const SizedBox(height: 14),
+          QiblaCompass(
+            qibla: qibla,
+            lat: app.prefs.lat,
+            lng: app.prefs.lng,
+            initialHeading: _demoHeading,
           ),
           const SecTitle('مواقيت الصلاة اليوم'),
           Card(
@@ -152,71 +164,8 @@ class _TimesScreenState extends State<TimesScreen> {
               style: TextStyle(color: c.muted, fontSize: 12),
             ),
           ),
-          const SecTitle('القبلة'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 84,
-                    height: 84,
-                    child: CustomPaint(painter: _QiblaPainter(qibla, c)),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      'اتجاه القبلة ${app.num(qibla.round())}° من الشمال باتجاه عقارب الساعة.',
-                      style: const TextStyle(fontSize: 14, height: 1.7),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
-}
-
-class _QiblaPainter extends CustomPainter {
-  final double deg;
-  final OnsColors c;
-  _QiblaPainter(this.deg, this.c);
-  @override
-  void paint(Canvas canvas, Size s) {
-    final ctr = s.center(Offset.zero);
-    final r = s.width / 2 - 2;
-    canvas.drawCircle(ctr, r, Paint()..color = c.surface2);
-    canvas.drawCircle(
-      ctr,
-      r,
-      Paint()
-        ..color = c.line
-        ..style = PaintingStyle.stroke,
-    );
-    final tp = TextPainter(
-      text: TextSpan(
-        text: 'ش',
-        style: TextStyle(color: c.muted, fontSize: 11, fontFamily: fUi),
-      ),
-      textDirection: TextDirection.rtl,
-    )..layout();
-    tp.paint(canvas, Offset(ctr.dx - tp.width / 2, 3));
-    final a = (deg - 90) * math.pi / 180;
-    final tip = ctr + Offset(math.cos(a), math.sin(a)) * (r - 10);
-    canvas.drawLine(
-      ctr,
-      tip,
-      Paint()
-        ..color = c.gold
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawCircle(tip, 5, Paint()..color = c.green);
-  }
-
-  @override
-  bool shouldRepaint(_QiblaPainter old) => old.deg != deg;
 }
