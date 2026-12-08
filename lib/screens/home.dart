@@ -13,6 +13,7 @@ import 'awrad.dart';
 import 'calendar.dart';
 import 'media.dart';
 import 'more.dart';
+import 'occasions.dart';
 import 'reader.dart';
 import 'times.dart';
 
@@ -209,6 +210,8 @@ class _Header extends StatelessWidget {
                 occ.join(' · '),
                 style: TextStyle(color: c.lite, fontSize: 13),
               ),
+            const SizedBox(height: 10),
+            NextOccasionChip(now: now),
             const SizedBox(height: 14),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
