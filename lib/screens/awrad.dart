@@ -10,6 +10,7 @@ import '../ui/theme.dart';
 import 'diwan.dart';
 import 'more.dart';
 import 'reader.dart';
+import 'videos.dart';
 import 'wasaya.dart';
 
 const _filters = {
@@ -371,7 +372,7 @@ class LibraryScreen extends StatelessWidget {
         children: [
           const GreenHeader(
             title: 'المكتبة',
-            subtitle: 'الدواوين والوصايا ومتن الكتاب',
+            subtitle: 'الدواوين والوصايا والفيديوهات ومتن الكتاب',
           ),
           Expanded(
             child: ListView(
@@ -392,6 +393,13 @@ class LibraryScreen extends StatelessWidget {
                   title: 'وصايا',
                   subtitle: 'وصايا مشايخ الطريقة',
                   onTap: () => push(context, const WasayaScreen()),
+                ),
+                const SizedBox(height: 8),
+                IconRow(
+                  icon: Ic.video,
+                  title: 'فيديوهات',
+                  subtitle: 'قناة البروفيسور الشيخ الفاتح على يوتيوب',
+                  onTap: () => push(context, const VideosScreen()),
                 ),
                 const SecTitle('من الكتاب'),
                 for (final s in bookExtras(app.book))

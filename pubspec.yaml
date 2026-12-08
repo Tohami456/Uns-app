@@ -79,6 +79,7 @@ flutter:
     - assets/images/word.png
     - assets/images/tariqa.png
     - content/content.json
+    - content/videos.json
   fonts:
     - family: Amiri
       fonts:
