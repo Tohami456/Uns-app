@@ -267,7 +267,8 @@ class _Header extends StatelessWidget {
 }
 
 /// شريط أوراد اليوم والليلة: يبدأ من الظهر، يتحرك يمينًا ويسارًا،
-/// ويُظهر الورد الذي حان وقته عند فتح الصفحة. حول كل وقت دائرة بنسبة إتمامه.
+/// ويُظهر الورد الذي حان وقته عند فتح الصفحة بوقت أكبر وبلون ذهبي.
+/// حول كل وقت دائرة يمتلئ لونها بنسبة إتمامه.
 class _CycleStrip extends StatefulWidget {
   final DateTime now;
   const _CycleStrip({required this.now});
@@ -336,13 +337,8 @@ class _CycleStripState extends State<_CycleStrip> {
                   ),
                 );
               },
-              child: Container(
+              child: Padding(
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
-                decoration: BoxDecoration(
-                  color: isCur ? Colors.white.withValues(alpha: .14) : null,
-                  borderRadius: BorderRadius.circular(16),
-                  border: isCur ? Border.all(color: c.lite, width: 1.2) : null,
-                ),
                 child: Column(
                   children: [
                     SizedBox(
@@ -362,35 +358,14 @@ class _CycleStripState extends State<_CycleStrip> {
                               ),
                             ),
                           ),
-                          if (full)
-                            const Icon(
-                              Icons.check_rounded,
-                              color: Color(0xFF8FE3B0),
-                              size: 26,
-                            )
-                          else
-                            Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  app.fmtTime(times[w.slot]!).split(' ').first,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.1,
-                                  ),
-                                ),
-                                Text(
-                                  '${app.num((pct * 100).round())}٪',
-                                  style: TextStyle(
-                                    color: c.lite,
-                                    fontSize: 10,
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ],
+                          Text(
+                            app.fmtTime(times[w.slot]!).split(' ').first,
+                            style: TextStyle(
+                              color: isCur ? c.lite : Colors.white,
+                              fontSize: isCur ? 17 : 13,
+                              fontWeight: FontWeight.w700,
                             ),
+                          ),
                         ],
                       ),
                     ),
@@ -399,11 +374,10 @@ class _CycleStripState extends State<_CycleStrip> {
                       w.label,
                       maxLines: 2,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11.5,
                         height: 1.25,
-                        fontWeight: isCur ? FontWeight.w700 : FontWeight.w400,
                       ),
                     ),
                   ],
@@ -549,7 +523,8 @@ class _Services extends StatelessWidget {
         tile(
           Ic.compass,
           'القبلة',
-          () => push(context, const BarePage('القبلة والمواقيت', TimesScreen())),
+          () =>
+              push(context, const BarePage('القبلة والمواقيت', TimesScreen())),
         ),
         const SizedBox(width: 10),
         tile(
