@@ -147,7 +147,7 @@ void main() {
       await settle(tester);
       expect(tester.takeException(), isNull, reason: 'tab $i');
     }
-    await tester.tap(find.byTooltip('المزيد'));
+    await tester.tap(find.byTooltip('الإعدادات والمزيد'));
     await settle(tester);
     await settle(tester);
     expect(find.text('السماع'), findsOneWidget);
