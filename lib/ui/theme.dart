@@ -509,7 +509,6 @@ class TariqaLogo extends StatelessWidget {
   static const _asset = 'assets/images/tariqa.png';
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     return GestureDetector(
       onTap: () => showDialog<void>(
         context: context,
@@ -526,11 +525,9 @@ class TariqaLogo extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          color: c.lite,
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+          boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 10)],
         ),
         child: ClipOval(
           child: Image.asset(
