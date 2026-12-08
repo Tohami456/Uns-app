@@ -112,4 +112,26 @@ void main() {
     expect(fullName('الشيخ أحمد الطيب'), 'الشيخ أحمد الطيب بن البشير');
     expect(fullName('الإمام النووي'), 'الإمام النووي');
   });
+
+  test('the whole «بسم الله الإله الخالق» wird is one block said 3 times', () {
+    final j =
+        jsonDecode(File('assets/data/awrad.min.json').readAsStringSync())
+            as Map;
+    var found = 0;
+    for (final s in j['sections'] as List) {
+      for (final it in s['items'] as List) {
+        final parts = (it['p'] as List?) ?? const [];
+        if (parts.isEmpty) continue;
+        final first = parts.first as Map;
+        if (!(first['x'] as String? ?? '').contains('الْإِلَهِ الْخَالِقِ')) {
+          continue;
+        }
+        found++;
+        expect(parts.length, 1);
+        expect(first['c'], 3);
+        expect(first['x'], endsWith('وَعَلَى آلِهِ وَصَحْبِهِ وَسَلَّمْ'));
+      }
+    }
+    expect(found, 2);
+  });
 }
