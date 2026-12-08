@@ -233,23 +233,72 @@ HDate hijriOf(DateTime day, int adjust) {
 class Occasion {
   final int m, d;
   final String name;
-  const Occasion(this.m, this.d, this.name);
+
+  /// مناسبة ليلية: تبدأ بغروب شمس اليوم الذي قبلها (مثل ليلة ٢٧ رجب).
+  final bool night;
+  const Occasion(this.m, this.d, this.name, {this.night = false});
 }
 
 const occasions = [
   Occasion(1, 1, 'رأس السنة الهجرية'),
   Occasion(1, 10, 'يوم عاشوراء'),
   Occasion(3, 12, 'المولد النبوي الشريف'),
-  Occasion(7, 27, 'ذكرى الإسراء والمعراج'),
-  Occasion(8, 15, 'ليلة النصف من شعبان'),
+  Occasion(7, 27, 'ذكرى الإسراء والمعراج', night: true),
+  Occasion(8, 15, 'ليلة النصف من شعبان', night: true),
   Occasion(9, 1, 'غرة رمضان المبارك'),
   Occasion(9, 17, 'ذكرى غزوة بدر'),
-  Occasion(9, 27, 'ليلة السابع والعشرين (تُلتمس ليلة القدر)'),
+  Occasion(9, 27, 'ليلة السابع والعشرين (تُلتمس ليلة القدر)', night: true),
   Occasion(10, 1, 'عيد الفطر'),
   Occasion(12, 1, 'العشر الأوائل من ذي الحجة'),
   Occasion(12, 9, 'يوم عرفة'),
   Occasion(12, 10, 'عيد الأضحى'),
 ];
+
+/// موعد قادم لمناسبة سنوية.
+class UpcomingOccasion {
+  final Occasion occasion;
+  final HDate hijri;
+
+  /// اليوم الميلادي للمناسبة (لليلية: يوم الهجري نفسه، والليلة مساء اليوم الذي قبله).
+  final DateTime day;
+
+  /// الأيام المتبقية حتى بدء المناسبة (لليلية: حتى مساء اليوم السابق).
+  final int daysLeft;
+  const UpcomingOccasion(this.occasion, this.hijri, this.day, this.daysLeft);
+
+  DateTime get startDay =>
+      occasion.night ? day.subtract(const Duration(days: 1)) : day;
+}
+
+/// المناسبات السنوية القادمة بالترتيب، بدءًا من اليوم (تشمل الجارية اليوم أو الليلة).
+List<UpcomingOccasion> upcomingOccasions(
+  DateTime now,
+  int adjust, {
+  int count = 12,
+}) {
+  final today = dateOnly(now);
+  final r = <UpcomingOccasion>[];
+  for (var i = 0; i <= 400 && r.length < count; i++) {
+    final d = today.add(Duration(days: i));
+    final h = hijriOf(d, adjust);
+    for (final o in occasions) {
+      if (o.m != h.m || o.d != h.d) continue;
+      // ليلة اليوم الحالي قد مضت.
+      if (o.night && i == 0) continue;
+      r.add(UpcomingOccasion(o, h, d, o.night ? i - 1 : i));
+    }
+  }
+  return r;
+}
+
+/// «اليوم» / «غدًا» / «بعد يومين» / «بعد ٥ أيام» / «بعد ١٩ يومًا».
+String daysLeftText(int n, String Function(Object) num, {bool night = false}) {
+  if (n == 0) return night ? 'الليلة' : 'اليوم';
+  if (n == 1) return night ? 'ليلة غد' : 'غدًا';
+  if (n == 2) return 'بعد يومين';
+  if (n <= 10) return 'بعد ${num(n)} أيام';
+  return 'بعد ${num(n)} يومًا';
+}
 
 List<String> occasionsOf(HDate h) {
   final r = [
