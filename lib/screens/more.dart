@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/notifications.dart';
@@ -9,6 +8,7 @@ import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'awrad.dart';
 import 'calendar.dart';
+import 'location_setup.dart';
 import 'media.dart';
 import 'times.dart';
 
@@ -326,6 +326,7 @@ class SettingsScreen extends StatelessWidget {
                         p.lat = x.lat;
                         p.lng = x.lng;
                         p.placeName = x.name;
+                        p.locationSet = true;
                       }, reschedule: true);
                     },
                   ),
@@ -518,35 +519,10 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _useGps(BuildContext context, AppState app) async {
     final m = ScaffoldMessenger.of(context);
-    try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
-        m.showSnackBar(
-          const SnackBar(content: Text('لم يُسمح بالوصول إلى الموقع')),
-        );
-        return;
-      }
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-        ),
-      );
-      app.updatePrefs((p) {
-        p.cityId = 'gps';
-        p.lat = pos.latitude;
-        p.lng = pos.longitude;
-        p.placeName = 'موقعي الحالي';
-      }, reschedule: true);
-      m.showSnackBar(
-        const SnackBar(content: Text('حُدّثت المواقيت على موقعك')),
-      );
-    } catch (_) {
-      m.showSnackBar(const SnackBar(content: Text('تعذّر تحديد الموقع')));
-    }
+    m.showSnackBar(const SnackBar(content: Text('جارٍ تحديد موقعك…')));
+    final r = await app.locate();
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(content: Text(locateMessage(r))));
   }
 }
 

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/content.dart';
 import '../data/models.dart';
 import '../data/quran.dart';
+import '../services/location.dart';
 import '../services/notifications.dart';
 import '../services/times.dart';
 import 'prefs.dart';
@@ -100,6 +101,34 @@ class AppState extends ChangeNotifier {
     _sp.setString('prefs', prefs.encode());
     notifyListeners();
     if (reschedule) rescheduleReminders();
+  }
+
+  // ---------------- الموقع ----------------
+  /// يحدّد الموقع من إذن الموقع ويحفظه. [ask]: اطلب الإذن إن لم يُمنح.
+  Future<Located> locate({bool ask = true}) async {
+    final r = await LocationService.locate(ask: ask);
+    if (r.status == LocateStatus.ok) {
+      updatePrefs((p) {
+        p.cityId = 'gps';
+        p.lat = r.lat;
+        p.lng = r.lng;
+        p.placeName = r.name;
+        p.locationSet = true;
+      }, reschedule: true);
+    }
+    return r;
+  }
+
+  /// عند كل تشغيل: إن كان الموقع من الجهاز فحدّثه بصمت إن انتقل المستخدم (أكثر من ٥ كم).
+  Future<void> refreshGpsSilently() async {
+    if (prefs.cityId != 'gps') return;
+    final r = await LocationService.locate(ask: false);
+    if (r.status != LocateStatus.ok) return;
+    if (LocationService.distanceKm(prefs.lat, prefs.lng, r.lat, r.lng) < 5 &&
+        prefs.placeName != 'موقعي الحالي') {
+      return;
+    }
+    await locate(ask: false);
   }
 
   Future<void> rescheduleReminders() async {
