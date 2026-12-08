@@ -134,7 +134,8 @@ void main() {
     };
     final s = SubhaState.fromJson(old);
     int at(String id) => subhaList.indexWhere((f) => f.id == id);
-    expect(subhaList.length, 8);
+    expect(subhaList.length, 9);
+    expect(s.custom, '');
     expect(s.phrase, at('istighfar'));
     final c = s.countsOn('2026-12-03');
     expect(c[at('kamaliya')], 1);
@@ -148,6 +149,15 @@ void main() {
     final back = SubhaState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map);
     expect(back.countsOn('2026-12-03'), c);
     expect(back.phrase, s.phrase);
+  });
+
+  test('the user formula is kept with its own count', () {
+    final s = SubhaState(custom: 'سُبْحَانَ اللَّهِ');
+    s.setCount(customSubha, '2026-12-03', 9);
+    final back = SubhaState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map);
+    expect(back.text(customSubha), 'سُبْحَانَ اللَّهِ');
+    expect(back.countsOn('2026-12-03')[customSubha], 9);
+    expect(subhaList[customSubha - 1].id, 'allah');
   });
 
   test('typed digits are accepted in either script', () {

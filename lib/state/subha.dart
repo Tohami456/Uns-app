@@ -31,10 +31,18 @@ const subhaList = [
     'الاستغفار',
     'أَسْتَغْفِرُ اللَّهَ الْغَفُورَ الرَّحِيمَ',
   ),
-  SubhaFormula('tahlil', 'التهليل', 'لَآ إِلَٰهَ إِلَّا اللَّهُ'),
   SubhaFormula('hasbala', 'الحسبلة', 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ'),
+  SubhaFormula('tahlil', 'التهليل', 'لَآ إِلَٰهَ إِلَّا اللَّهُ'),
   SubhaFormula('allah', 'الاسم المفرد', 'اللَّهُ'),
+  // صيغة يكتبها المستخدم بنفسه، ونصها محفوظ في [SubhaState.custom].
+  SubhaFormula(customSubhaId, 'صيغتي', ''),
 ];
+
+/// مفتاح الصيغة التي يكتبها المستخدم.
+const customSubhaId = 'custom';
+
+/// موضع صيغة المستخدم في القائمة.
+final customSubha = subhaList.indexWhere((f) => f.id == customSubhaId);
 
 /// نصوص الصيغ بالترتيب.
 final subhaFormulas = [for (final f in subhaList) f.text];
@@ -64,8 +72,12 @@ class SubhaState {
   final List<int> wird;
   final Map<String, List<int>> log;
 
+  /// نص الصيغة التي كتبها المستخدم، فارغ إن لم يكتب شيئًا.
+  String custom;
+
   SubhaState({
     this.phrase = 0,
+    this.custom = '',
     List<bool>? jard,
     List<bool>? wirdOn,
     List<int>? wird,
@@ -77,6 +89,9 @@ class SubhaState {
 
   List<int> countsOn(String day) =>
       log[day] ?? List.filled(subhaFormulas.length, 0);
+
+  /// نص الصيغة [k]، ولصيغة المستخدم ما كتبه.
+  String text(int k) => k == customSubha ? custom : subhaList[k].text;
 
   int target(int k) => wirdOn[k] ? wird[k] : 0;
 
@@ -94,6 +109,7 @@ class SubhaState {
   Map<String, dynamic> toJson() => {
     'ids': [for (final f in subhaList) f.id],
     'phrase': phrase,
+    'custom': custom,
     'jard': jard,
     'wirdOn': wirdOn,
     'wird': wird,
@@ -115,6 +131,7 @@ class SubhaState {
         : 0;
     return SubhaState(
       phrase: phrase < 0 ? 0 : phrase,
+      custom: j['custom'] is String ? j['custom'] as String : '',
       jard: list(j['jard'], false, (x) => x == true),
       wirdOn: list(j['wirdOn'], false, (x) => x == true),
       wird: list(j['wird'], 0, toInt),
