@@ -502,6 +502,45 @@ class WordLogo extends StatelessWidget {
   );
 }
 
+/// شعار الطريقة السمانية الإمامية القريبية؛ يكبر عند لمسه.
+class TariqaLogo extends StatelessWidget {
+  final double size;
+  const TariqaLogo({super.key, required this.size});
+  static const _asset = 'assets/images/tariqa.png';
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (ctx) => GestureDetector(
+          onTap: () => Navigator.of(ctx).pop(),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Image.asset(_asset),
+            ),
+          ),
+        ),
+      ),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 10)],
+        ),
+        child: ClipOval(
+          child: Image.asset(
+            _asset,
+            fit: BoxFit.cover,
+            semanticLabel: 'شعار الطريقة السمانية الإمامية القريبية',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// حبّة السبحة الخشبية.
 const beadGradient = RadialGradient(
   center: Alignment(-.3, -.4),
