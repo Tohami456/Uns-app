@@ -63,7 +63,6 @@ class Splash extends StatelessWidget {
   const Splash({super.key});
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     return Scaffold(
       body: HeaderBackground(
         child: SizedBox.expand(
@@ -72,8 +71,7 @@ class Splash extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const WordLogo(height: 190),
-                const SizedBox(height: 10),
-                SubhaMark(width: 230, color: c.accent),
+                const SubhaMark(width: 170),
               ],
             ),
           ),

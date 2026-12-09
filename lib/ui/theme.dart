@@ -616,104 +616,150 @@ class TariqaLogo extends StatelessWidget {
   }
 }
 
-/// سبحة خشبية ممدودة تحت اسم التطبيق: حبّات متدرجة، وفاصلتان، وشاهد وشرّابة.
+/// سبحة كوك معلّقة تحت اسم التطبيق: حبّات خشبية صغيرة في عروتين متدليتين،
+/// تجتمع أعلاها في عقدة من حبّات، ومنها خيط داكن بحبّة في طرفه، وشرّابة صغيرة.
 class SubhaMark extends StatelessWidget {
   final double width;
-  final Color color;
-  const SubhaMark({super.key, required this.width, required this.color});
+  const SubhaMark({super.key, required this.width});
   @override
   Widget build(BuildContext context) => SizedBox(
     width: width,
-    height: width * .3,
-    child: CustomPaint(painter: _SubhaPainter(color)),
+    height: width * 1.45,
+    child: CustomPaint(painter: _SubhaPainter()),
   );
 }
 
 class _SubhaPainter extends CustomPainter {
-  final Color gold;
-  _SubhaPainter(this.gold);
-  @override
-  void paint(Canvas canvas, Size s) {
-    const n = 25;
-    final r = s.width / (n * 2 + 6);
-    final y0 = r * 1.6;
-    // الخيط: قوس خفيف يتدلّى في الوسط.
-    Offset at(double t) => Offset(
-      s.width - r * 3 - t * (s.width - r * 6),
-      y0 + math.sin(t * math.pi) * r * 1.2,
+  static const _cord = Color(0xFF2B160A);
+
+  /// ألوان خشب الكوك: من البني المحمر إلى الداكن.
+  static const _woods = [
+    Color(0xFF6A3216),
+    Color(0xFF4E220E),
+    Color(0xFF7A3C18),
+    Color(0xFF3E1A0A),
+    Color(0xFF5E2B12),
+    Color(0xFF84461E),
+  ];
+
+  void _bead(Canvas canvas, Offset p, double r, int seed, {double shade = 0}) {
+    final base = Color.lerp(
+      _woods[(seed * 7 + seed ~/ 3) % _woods.length],
+      Colors.black,
+      shade,
+    )!;
+    final rect = Rect.fromCircle(center: p, radius: r);
+    canvas.drawCircle(
+      p + Offset(r * .15, r * .25),
+      r,
+      Paint()..color = Colors.black.withValues(alpha: .28),
     );
-    final string = Path()..moveTo(at(0).dx, at(0).dy);
-    for (var i = 1; i <= 40; i++) {
-      final p = at(i / 40);
-      string.lineTo(p.dx, p.dy);
-    }
-    canvas.drawPath(
-      string,
+    canvas.drawCircle(
+      p,
+      r,
       Paint()
-        ..color = gold.withValues(alpha: .7)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
+        ..shader = RadialGradient(
+          center: const Alignment(-.35, -.45),
+          radius: .9,
+          colors: [
+            Color.lerp(base, const Color(0xFFD08A4A), .3)!,
+            base,
+            Color.lerp(base, Colors.black, .45)!,
+          ],
+          stops: const [0, .55, 1],
+        ).createShader(rect),
     );
-    for (var i = 0; i < n; i++) {
-      final p = at(i / (n - 1));
-      final sep = i == 8 || i == 16;
-      final rr = sep ? r * .75 : r * .92;
-      final rect = Rect.fromCircle(center: p, radius: rr);
-      canvas.drawCircle(
-        p,
-        rr,
-        Paint()
-          ..shader =
-              (sep
-                      ? RadialGradient(
-                          center: const Alignment(-.3, -.4),
-                          colors: [Color.lerp(gold, Colors.white, .5)!, gold],
-                        )
-                      : beadGradient)
-                  .createShader(rect),
-      );
-    }
-    // الشاهد والشرّابة في طرف اليسار.
-    final end = at(1);
-    final imam = Rect.fromCenter(
-      center: end + Offset(-r * 1.6, r * .6),
-      width: r * 1.3,
-      height: r * 2.4,
+    // لمعة صغيرة.
+    canvas.drawCircle(
+      p + Offset(-r * .35, -r * .4),
+      r * .22,
+      Paint()..color = Colors.white.withValues(alpha: .35),
     );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(imam, Radius.circular(r * .6)),
-      Paint()..shader = beadGradient.createShader(imam),
-    );
-    final top = Offset(imam.center.dx, imam.bottom);
-    final tassel = Path()
-      ..moveTo(top.dx - r * .35, top.dy)
-      ..lineTo(top.dx + r * .35, top.dy)
-      ..lineTo(top.dx + r * 1.1, top.dy + r * 5)
-      ..lineTo(top.dx - r * 1.1, top.dy + r * 5)
-      ..close();
-    canvas.drawPath(
-      tassel,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [gold, Color.lerp(gold, Colors.black, .35)!],
-        ).createShader(tassel.getBounds()),
-    );
-    final thread = Paint()
-      ..color = Color.lerp(gold, Colors.black, .45)!
-      ..strokeWidth = .8;
-    for (var k = -2; k <= 2; k++) {
-      canvas.drawLine(
-        top + Offset(k * r * .12, r * .4),
-        top + Offset(k * r * .4, r * 5),
-        thread,
-      );
+  }
+
+  /// يوزّع الحبّات على المسار بمسافات متساوية.
+  void _beadsOn(Canvas canvas, Path path, double r, int seed, double shade) {
+    var i = 0;
+    for (final m in path.computeMetrics()) {
+      for (double d = r; d < m.length - r * .5; d += r * 2.05) {
+        final t = m.getTangentForOffset(d);
+        if (t != null) _bead(canvas, t.position, r, seed + i++, shade: shade);
+      }
     }
   }
 
+  Path _loop(Offset g, double lx, double rx, double by, double sway) {
+    final half = (rx - lx) / 2;
+    return Path()
+      ..moveTo(g.dx, g.dy)
+      ..quadraticBezierTo(lx, g.dy + 6, lx, g.dy + 34)
+      ..cubicTo(lx - sway, by * .45, lx + sway, by * .75, lx, by - half)
+      ..cubicTo(lx, by + half * .35, rx, by + half * .35, rx, by - half)
+      ..cubicTo(rx + sway, by * .75, rx - sway, by * .45, rx, g.dy + 34)
+      ..quadraticBezierTo(rx, g.dy + 6, g.dx, g.dy);
+  }
+
   @override
-  bool shouldRepaint(_SubhaPainter old) => old.gold != gold;
+  void paint(Canvas canvas, Size s) {
+    final w = s.width, h = s.height;
+    final r = w * .024;
+    final g = Offset(w * .62, h * .13);
+    final cord = Paint()
+      ..color = _cord
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .012
+      ..strokeCap = StrokeCap.round;
+
+    // الخيط الصاعد إلى اليسار وحبّة طرفه.
+    final clusterEnd = Offset(w * .36, h * .1);
+    final tip = Offset(w * .1, h * .025);
+    canvas.drawPath(
+      Path()
+        ..moveTo(clusterEnd.dx, clusterEnd.dy)
+        ..quadraticBezierTo(w * .22, h * .07, tip.dx, tip.dy),
+      cord,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(clusterEnd.dx, clusterEnd.dy)
+        ..quadraticBezierTo(w * .2, h * .1, w * .04, h * .1),
+      cord,
+    );
+    _bead(canvas, tip, r * 1.25, 3, shade: .2);
+    _bead(canvas, Offset(w * .04, h * .1), r * 1.1, 5, shade: .25);
+
+    // العروتان: الخلفية أغمق قليلًا لتظهر بالعمق.
+    _beadsOn(canvas, _loop(g, w * .5, w * .7, h * .97, w * .03), r, 11, .25);
+    _beadsOn(canvas, _loop(g, w * .4, w * .6, h * .92, -w * .025), r, 29, 0);
+
+    // عقدة الحبّات عند الملتقى.
+    for (var i = 0; i < 6; i++) {
+      final t = i / 5;
+      _bead(
+        canvas,
+        Offset.lerp(clusterEnd, g, t)! +
+            Offset(0, math.sin(t * math.pi) * r * .6),
+        r * .95,
+        40 + i,
+        shade: .1,
+      );
+    }
+
+    // الشرّابة الصغيرة: خيوط داكنة متدلية.
+    final k = g + Offset(-w * .07, r * 1.2);
+    final thread = Paint()
+      ..color = _cord
+      ..strokeWidth = w * .006
+      ..strokeCap = StrokeCap.round;
+    for (var i = -3; i <= 3; i++) {
+      canvas.drawLine(k, k + Offset(i * r * .3 - r * .4, r * 4), thread);
+    }
+    _bead(canvas, k, r * .7, 9, shade: .4);
+    _bead(canvas, g + Offset(r * .2, r * .2), r * 1.15, 7, shade: .3);
+  }
+
+  @override
+  bool shouldRepaint(_SubhaPainter old) => false;
 }
 
 /// حبّة السبحة الخشبية.
