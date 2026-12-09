@@ -90,6 +90,20 @@ class WasiyyaScreen extends StatelessWidget {
           style: style.copyWith(fontWeight: FontWeight.w700, color: c.gold),
         );
       }
+      // الحاشية: سطر يبدأ برقمها بين قوسين، بخط أصغر تحت خط فاصل.
+      if (RegExp(r'^\([0-9٠-٩]+\)').hasMatch(l)) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Divider(color: c.muted.withValues(alpha: .4), endIndent: 160),
+            Text(
+              app.num(l),
+              textAlign: TextAlign.justify,
+              style: style.copyWith(fontSize: fs * .8, color: c.muted),
+            ),
+          ],
+        );
+      }
       final halves = l.split('***');
       if (halves.length != 2) {
         return Text(app.num(l), textAlign: TextAlign.justify, style: style);
