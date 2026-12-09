@@ -13,6 +13,7 @@ import 'awrad.dart';
 import 'calendar.dart';
 import 'media.dart';
 import 'more.dart';
+import 'nusus_card.dart';
 import 'occasions.dart';
 import 'reader.dart';
 import 'times.dart';
@@ -28,11 +29,6 @@ String dateLine(AppState app, DateTime now) {
   return '${weekdays[now.weekday - 1]} · ${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ · '
       '${app.num(now.day)} ${gregMonths[now.month - 1]}';
 }
-
-const _couplets = [
-  ('الذكر قوتي فى الحياة وسلَّمي', 'أرقى به أوج العلا للمغنمِ'),
-  ('قم بي له سحرًا إلى وقت الضحى', 'بل كل أوقاتي فأنت مُقدَّمي'),
-];
 
 class HomeScreen extends StatefulWidget {
   final void Function(int) onTab;
@@ -63,7 +59,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final c = context.c;
     final cur = app.times.currentSlot(now);
     final st = app.times.forDay(now).slots;
 
@@ -86,30 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 12),
                     _Continue(slot: cur),
                     const SizedBox(height: 12),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final v in _couplets)
-                              for (final (i, half) in [v.$1, v.$2].indexed)
-                                Text(
-                                  half,
-                                  textAlign: i == 0
-                                      ? TextAlign.start
-                                      : TextAlign.end,
-                                  style: TextStyle(
-                                    fontFamily: fText,
-                                    fontSize: 20,
-                                    height: 1.9,
-                                    color: c.reading,
-                                  ),
-                                ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    NususCard(now: now),
                     const SecTitle('أوراد اليوم'),
                     Card(
                       clipBehavior: Clip.antiAlias,

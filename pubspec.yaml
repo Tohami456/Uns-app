@@ -75,9 +75,11 @@ flutter:
     - assets/data/diwan.json
     - assets/data/wasaya.json
     - assets/data/surahs.json
+    - assets/data/nusus.json
     - assets/images/icon.png
     - assets/images/word.png
     - assets/images/tariqa.png
+    - assets/images/sanad.jpg
     - content/content.json
     - content/videos.json
   fonts:

@@ -187,7 +187,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ArchHeader(
                         over: s.slot != null
                             ? 'وِرد ${app.book.slotName(s.slot!)} · ${slotHint[s.slot]}'
-                            : (isWird ? 'أذكار وتحصين' : 'من الكتاب'),
+                            : (isWird ? 'أذكار وتحصين' : 'منظومات وأدعية'),
                         title: s.title,
                         under: s.author,
                       ),
@@ -207,7 +207,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             child: Padding(
                               padding: const EdgeInsets.all(18),
                               child: Text(
-                                'هذا القسم في الكتاب صورة وليس نصًّا، وسيُضاف لاحقًا.',
+                                'سيُضاف نص هذا القسم لاحقًا.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: c.muted),
                               ),

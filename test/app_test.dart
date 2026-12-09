@@ -10,6 +10,7 @@ import 'package:ons/data/content.dart';
 import 'package:ons/data/models.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
+import 'package:ons/screens/nusus_card.dart';
 import 'package:ons/screens/subha.dart';
 import 'package:ons/state/app_state.dart';
 import 'package:ons/state/prefs.dart';
@@ -32,7 +33,10 @@ Future<void> loadFonts() async {
 }
 
 /// يشغّل التطبيق على شاشة جوال.
-Future<AppState> start(WidgetTester tester, {Size size = const Size(390, 844)}) async {
+Future<AppState> start(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
@@ -82,10 +86,29 @@ void main() {
 
   test('all line icons parse', () {
     final icons = [
-      Ic.home, Ic.awrad, Ic.subha, Ic.quran, Ic.wafa, Ic.mosque, Ic.sunset,
-      Ic.sahar, Ic.sunrise, Ic.dome, Ic.shield, Ic.book, Ic.noon,
-      Ic.afternoon, Ic.moon, Ic.heart, Ic.mic, Ic.wave, Ic.news, Ic.compass,
-      Ic.calendar, Ic.dua, Ic.bell,
+      Ic.home,
+      Ic.awrad,
+      Ic.subha,
+      Ic.quran,
+      Ic.wafa,
+      Ic.mosque,
+      Ic.sunset,
+      Ic.sahar,
+      Ic.sunrise,
+      Ic.dome,
+      Ic.shield,
+      Ic.book,
+      Ic.noon,
+      Ic.afternoon,
+      Ic.moon,
+      Ic.heart,
+      Ic.mic,
+      Ic.wave,
+      Ic.news,
+      Ic.compass,
+      Ic.calendar,
+      Ic.dua,
+      Ic.bell,
     ];
     for (final d in icons) {
       // نفحص نقاط المنحنى نفسه؛ فحدود المسار تشمل نقاط التحكم.
@@ -235,10 +258,34 @@ void main() {
     }
   });
 
-  testWidgets('home shows the two couplets', (tester) async {
+  testWidgets('home shows a renewing text with its source', (tester) async {
     await start(tester, size: const Size(390, 3200));
-    expect(find.text('الذكر قوتي فى الحياة وسلَّمي'), findsOneWidget);
-    expect(find.text('بل كل أوقاتي فأنت مُقدَّمي'), findsOneWidget);
+    for (var i = 0; i < 10 && find.byType(NususCard).evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    List<String> shown() => [
+      for (final t in tester.widgetList<Text>(
+        find.descendant(
+          of: find.byType(NususCard),
+          matching: find.byType(Text),
+        ),
+      ))
+        t.data ?? '',
+    ];
+    final before = shown();
+    expect(
+      before.any((s) => RegExp('^(سورة|رواه|رشفات المدام)').hasMatch(s)),
+      isTrue,
+    );
+    await tester.tap(find.byType(NususCard));
+    await settle(tester);
+    expect(shown(), isNot(equals(before)));
   });
 
   testWidgets('the library holds the wasaya instead of the book front matter', (
@@ -248,7 +295,9 @@ void main() {
     expect(app.wasaya.length, 7);
     expect(app.wasaya.first.sheikh, 'سيدي الشيخ قريب الله رضي الله عنه');
     expect(
-      app.wasaya.skip(1).every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
+      app.wasaya
+          .skip(1)
+          .every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
     await tester.tap(find.text('المكتبة').first);
@@ -313,31 +362,34 @@ void main() {
     }
   });
 
-  test('a surah is kept after download and an altered file is refused', () async {
-    final index = QuranIndex.parse(
-      File('assets/data/surahs.json').readAsStringSync(),
-    );
-    final s = index.surahs[111];
-    final good = File('content/quran/${s.fileName}').readAsBytesSync();
-    var calls = 0;
-    final cache = MemoryQuranCache();
-    final store = QuranStore(
-      cache: cache,
-      fetch: (_) async {
-        calls++;
-        return good;
-      },
-    );
-    expect((await store.load(s)).length, 4);
-    expect((await store.load(s)).length, 4);
-    expect(calls, 1);
-    final bad = QuranStore(
-      cache: MemoryQuranCache(),
-      fetch: (_) async => [...good, 32],
-    );
-    await expectLater(bad.load(s), throwsA(isA<QuranUnavailable>()));
-    expect(await bad.saved(), isEmpty);
-  });
+  test(
+    'a surah is kept after download and an altered file is refused',
+    () async {
+      final index = QuranIndex.parse(
+        File('assets/data/surahs.json').readAsStringSync(),
+      );
+      final s = index.surahs[111];
+      final good = File('content/quran/${s.fileName}').readAsBytesSync();
+      var calls = 0;
+      final cache = MemoryQuranCache();
+      final store = QuranStore(
+        cache: cache,
+        fetch: (_) async {
+          calls++;
+          return good;
+        },
+      );
+      expect((await store.load(s)).length, 4);
+      expect((await store.load(s)).length, 4);
+      expect(calls, 1);
+      final bad = QuranStore(
+        cache: MemoryQuranCache(),
+        fetch: (_) async => [...good, 32],
+      );
+      await expectLater(bad.load(s), throwsA(isA<QuranUnavailable>()));
+      expect(await bad.saved(), isEmpty);
+    },
+  );
 
   test('a surah still downloads before the repository is renamed', () async {
     final index = QuranIndex.parse(

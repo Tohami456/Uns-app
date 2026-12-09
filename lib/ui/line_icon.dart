@@ -117,6 +117,9 @@ abstract final class Ic {
   static final compass = '${_dot(12, 12, 9)}M15.5 8.5l-2 5-5 2 2-5z';
   static const calendar =
       'M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M8 3v4M16 3v4';
+  /// سلسلة السند: أصل يتفرع إلى فرعين.
+  static final tree =
+      '${_dot(12, 4.5, 2.5)}M12 7v4M6 11h12M6 11v3M18 11v3${_dot(6, 17, 2.5)}${_dot(18, 17, 2.5)}';
   static const dua =
       'M11 20v-6L8 9.5V5.5a1.5 1.5 0 0 1 3 0V12M13 20v-6l3-4.5V5.5a1.5 1.5 0 0 0-3 0V12';
   static const video =

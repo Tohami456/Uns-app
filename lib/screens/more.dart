@@ -32,7 +32,7 @@ class MoreScreen extends StatelessWidget {
         'التاريخ الهجري والمناسبات',
         const BarePage('التقويم', CalendarScreen()),
       ),
-      (Ic.book, 'المكتبة', 'الدواوين والوصايا والفيديوهات ومتن الكتاب', const LibraryScreen()),
+      (Ic.book, 'المكتبة', 'الدواوين والوصايا والسند والفيديوهات', const LibraryScreen()),
       (Ic.mic, 'الدروس والمحاضرات', 'صوتي ومرئي وروابط', const LessonsScreen()),
       (Ic.wave, 'السماع', 'إنشاد ومدائح', const SamaScreen()),
       (Ic.news, 'أخبار المسيد', 'الشيخ والمريدون والطريقة', const NewsScreen()),
@@ -48,7 +48,7 @@ class MoreScreen extends StatelessWidget {
         'المدينة والحساب والمظهر ومواعيد الأوراد',
         const SettingsScreen(),
       ),
-      (Ic.heart, 'عن أُنْس', 'الكتاب والطريقة والوقف', const AboutScreen()),
+      (Ic.heart, 'عن أُنْس', 'الطريقة والوقف', const AboutScreen()),
     ];
     return Scaffold(
       body: Column(
@@ -564,7 +564,7 @@ class AboutScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          ArchHeader(over: b.tariqa, title: b.title, under: b.editor),
+          ArchHeader(over: b.tariqa, title: 'أُنْس', under: b.editor),
           const SizedBox(height: 16),
           Card(
             child: Padding(
