@@ -737,35 +737,22 @@ class _SubhaPainter extends CustomPainter {
     // الخيط الواحد المتدلي من الشاهد، سميك وواضح.
     final imam = Offset(leftX - r * 4.6, yM + r * 1.6);
     const ang = -1.0;
-    final from = imam + Offset(-r * 1.7, r * 2.4);
-    final end = Offset(w * .05, h * .82);
-    final cordPath = Path()
-      ..moveTo(from.dx, from.dy)
-      ..quadraticBezierTo(from.dx - r * 1.5, h * .55, end.dx, end.dy);
-    canvas.drawPath(
-      cordPath.shift(Offset(r * .25, r * .3)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: .3)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 1.15
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawPath(
-      cordPath,
-      Paint()
-        ..color = _cord
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 1.05
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawPath(
-      cordPath.shift(Offset(-r * .2, 0)),
-      Paint()
-        ..color = Colors.white.withValues(alpha: .25)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * .25
-        ..strokeCap = StrokeCap.round,
-    );
+    // الخيط المتدلي من الشاهد بطرفيه، كما في التصميم الأول.
+    final from = imam + Offset(-r * 1.6, r * 2.2);
+    final bend = Offset(w * .045, h * .5);
+    final hang = Paint()
+      ..color = _cord
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .011
+      ..strokeCap = StrokeCap.round;
+    for (final end in [Offset(w * .03, h * .82), Offset(w * .1, h * .78)]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(from.dx, from.dy)
+          ..quadraticBezierTo(bend.dx, bend.dy, end.dx, end.dy),
+        hang,
+      );
+    }
 
     // الخيط الذي يجمع الحبّات، يظهر بينها خفيفًا.
     final apex = rightX + r * 1.2 + rad + r * 1.4;
