@@ -46,6 +46,8 @@ Future<AppState> start(
     await loadFonts();
     await app.init();
   });
+  // الموقع محدد مسبقًا حتى لا تغطي نافذة اختيار المدينة الشاشة.
+  app.prefs.locationSet = true;
   // المصحف من ملفات المستودع بدل الشبكة.
   app.quran = QuranStore(
     cache: MemoryQuranCache(),
@@ -289,6 +291,8 @@ void main() {
     final n = app.subhaCount(0);
     await tester.pump(const Duration(seconds: 3));
     expect(app.subhaCount(0), n);
+    await tester.tap(find.byKey(const Key('nav-1')));
+    await settle(tester);
     await tester.tap(find.text('أوراد المساء'));
     await settle(tester);
     expect(find.text('راتب السعادة'), findsOneWidget);
@@ -302,6 +306,21 @@ void main() {
       await settle(tester);
       expect(tester.takeException(), isNull, reason: 'tab $i');
     }
+  });
+
+  testWidgets('home calendar opens to the whole month and back', (
+    tester,
+  ) async {
+    await start(tester, size: const Size(390, 3600));
+    expect(find.text('الشهر كاملًا'), findsOneWidget);
+    expect(find.text('الشروق'), findsWidgets);
+    await tester.tap(find.byKey(const Key('cal-toggle')));
+    await settle(tester);
+    expect(find.text('عرض الأسبوع'), findsOneWidget);
+    await tester.tap(find.byTooltip('الشهر التالي'));
+    await settle(tester);
+    expect(find.text('اليوم'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('home shows a renewing text with its source', (tester) async {
@@ -329,6 +348,8 @@ void main() {
       before.any((s) => RegExp('^(سورة|رواه|رشفات المدام)').hasMatch(s)),
       isTrue,
     );
+    await tester.ensureVisible(find.byType(NususCard));
+    await settle(tester);
     await tester.tap(find.byType(NususCard));
     await settle(tester);
     expect(shown(), isNot(equals(before)));
@@ -351,10 +372,7 @@ void main() {
           .every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
-    // المكتبة تُفتح من صفحة الأوراد بعد أن صار رأس الرئيسية شريط أوراد اليوم.
-    await tester.tap(find.text('الأوراد').last);
-    await settle(tester);
-    await tester.tap(find.text('المكتبة').first);
+    await tester.tap(find.byKey(const Key('nav-4')));
     await settle(tester);
     await settle(tester);
     expect(find.text('المقدمة'), findsNothing);
@@ -373,10 +391,7 @@ void main() {
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
-    // المكتبة تُفتح من صفحة الأوراد بعد أن صار رأس الرئيسية شريط أوراد اليوم.
-    await tester.tap(find.text('الأوراد').last);
-    await settle(tester);
-    await tester.tap(find.text('المكتبة').first);
+    await tester.tap(find.byKey(const Key('nav-4')));
     await settle(tester);
     await settle(tester);
     await tester.tap(find.text('وصايا'));

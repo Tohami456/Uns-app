@@ -8,13 +8,14 @@ import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
-import 'calendar.dart';
+import 'home_calendar.dart';
 import 'media.dart';
 import 'more.dart';
 import 'nusus_card.dart';
 import 'occasions.dart';
 import 'reader.dart';
 import 'times.dart';
+import 'wafa.dart';
 
 String fmtCountdown(AppState app, Duration d) {
   final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
@@ -90,6 +91,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
+                    const SecTitle('التقويم'),
+                    const HomeCalendar(),
                   ],
                 ),
               ),
@@ -501,11 +504,17 @@ class _Services extends StatelessWidget {
         const SizedBox(width: 10),
         tile(
           Ic.calendar,
-          'التقويم',
-          () => push(context, const BarePage('التقويم', CalendarScreen())),
+          'المناسبات',
+          () => push(context, const OccasionsScreen()),
         ),
         const SizedBox(width: 10),
         tile(Ic.bell, 'التذكير', () => push(context, const RemindersScreen())),
+        const SizedBox(width: 10),
+        tile(
+          Ic.wafa,
+          'وفائي',
+          () => push(context, const Scaffold(body: WafaScreen())),
+        ),
       ],
     );
   }
