@@ -127,7 +127,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        flexibleSpace: const HeaderBackground(),
         title: Text(
           app.num(s.title),
           style: TextStyle(fontSize: 17, color: c.lite),
