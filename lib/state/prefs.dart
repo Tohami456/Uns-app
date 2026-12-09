@@ -9,6 +9,9 @@ class Prefs {
   double lat;
   double lng;
   String placeName;
+
+  /// هل حُدّد الموقع (تلقائيًا أو يدويًا)؟ إن لم يُحدّد سُئل المستخدم عند التشغيل.
+  bool locationSet;
   String method;
   bool hanafiAsr;
   int hijriAdjust; // -2..2
@@ -32,6 +35,7 @@ class Prefs {
     this.lat = 15.5007,
     this.lng = 32.5599,
     this.placeName = 'الخرطوم',
+    this.locationSet = false,
     this.method = 'egyptian',
     this.hanafiAsr = false,
     this.hijriAdjust = 0,
@@ -77,6 +81,7 @@ class Prefs {
     'lat': lat,
     'lng': lng,
     'placeName': placeName,
+    'locationSet': locationSet,
     'method': method,
     'hanafiAsr': hanafiAsr,
     'hijriAdjust': hijriAdjust,
@@ -107,6 +112,10 @@ class Prefs {
       lat: (j['lat'] as num?)?.toDouble() ?? 15.5007,
       lng: (j['lng'] as num?)?.toDouble() ?? 32.5599,
       placeName: j['placeName'] as String? ?? 'الخرطوم',
+      // من غيّر المدينة قبل هذا الإصدار فقد حدّد موقعه.
+      locationSet:
+          j['locationSet'] == true ||
+          (j['locationSet'] == null && j['cityId'] != null && j['cityId'] != 'khartoum'),
       method: j['method'] as String? ?? 'egyptian',
       hanafiAsr: j['hanafiAsr'] == true,
       hijriAdjust: (j['hijriAdjust'] as num?)?.toInt() ?? 0,
