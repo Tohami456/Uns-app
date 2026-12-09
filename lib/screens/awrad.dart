@@ -8,6 +8,7 @@ import '../state/stats.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'diwan.dart';
+import 'mawlid.dart';
 import 'more.dart';
 import 'reader.dart';
 import 'sanad.dart';
@@ -135,7 +136,7 @@ class _AwradScreenState extends State<AwradScreen> {
           IconRow(
             icon: Ic.book,
             title: 'المكتبة',
-            subtitle: 'الدواوين والوصايا والمنظومات والسند',
+            subtitle: 'الدواوين وكتب المولد والوصايا والسند',
             onTap: () => push(context, const LibraryScreen()),
           ),
         ];
@@ -366,7 +367,7 @@ class SectionListScreen extends StatelessWidget {
   );
 }
 
-/// المكتبة: الدواوين والوصايا وسند الطريقة، والمنظومات والأدعية خارج التصنيفات.
+/// المكتبة: الدواوين وكتب المولد والوصايا وسند الطريقة، والمنظومات والأدعية خارج التصنيفات.
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
   @override
@@ -377,7 +378,7 @@ class LibraryScreen extends StatelessWidget {
         children: [
           const GreenHeader(
             title: 'المكتبة',
-            subtitle: 'الدواوين والوصايا والمنظومات والسند',
+            subtitle: 'الدواوين وكتب المولد والوصايا والسند',
           ),
           Expanded(
             child: ListView(
@@ -391,6 +392,13 @@ class LibraryScreen extends StatelessWidget {
                     context,
                     const BarePage('الدواوين الشعرية', DiwansScreen()),
                   ),
+                ),
+                const SizedBox(height: 8),
+                IconRow(
+                  icon: Ic.book,
+                  title: 'كتب المولد',
+                  subtitle: 'المولد البرزنجي والمولد العثماني',
+                  onTap: () => push(context, const MawalidScreen()),
                 ),
                 const SizedBox(height: 8),
                 IconRow(
