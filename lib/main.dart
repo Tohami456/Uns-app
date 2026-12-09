@@ -71,7 +71,8 @@ class Splash extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const WordLogo(height: 190),
-                const SubhaMark(width: 170),
+                const SizedBox(height: 8),
+                const SubhaMark(width: 230),
               ],
             ),
           ),

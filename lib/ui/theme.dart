@@ -616,23 +616,24 @@ class TariqaLogo extends StatelessWidget {
   }
 }
 
-/// سبحة كوك معلّقة تحت اسم التطبيق: حبّات خشبية صغيرة في عروتين متدليتين،
-/// تجتمع أعلاها في عقدة من حبّات، ومنها خيط داكن بحبّة في طرفه، وشرّابة صغيرة.
+/// سبحة كوك ممدودة أفقيًا تحت اسم التطبيق بطوله: صفّان من الحبّات تصلهما عروة
+/// في طرف، وفاصلتان، وفي الطرف الآخر الشاهد ثم ذيل حبّات صغيرة وخيطان متدليان.
 class SubhaMark extends StatelessWidget {
   final double width;
   const SubhaMark({super.key, required this.width});
   @override
   Widget build(BuildContext context) => SizedBox(
     width: width,
-    height: width * 1.45,
+    height: width * .62,
     child: CustomPaint(painter: _SubhaPainter()),
   );
 }
 
 class _SubhaPainter extends CustomPainter {
-  static const _cord = Color(0xFF2B160A);
+  /// لون الخيط: بني فاتح ليظهر على الأخضر.
+  static const _cord = Color(0xFFC08A4E);
 
-  /// ألوان خشب الكوك: من البني المحمر إلى الداكن.
+  /// ألوان خشب الكوك: بني محمر إلى داكن.
   static const _woods = [
     Color(0xFF6A3216),
     Color(0xFF4E220E),
@@ -642,21 +643,11 @@ class _SubhaPainter extends CustomPainter {
     Color(0xFF84461E),
   ];
 
-  void _bead(Canvas canvas, Offset p, double r, int seed, {double shade = 0}) {
-    final base = Color.lerp(
-      _woods[(seed * 7 + seed ~/ 3) % _woods.length],
-      Colors.black,
-      shade,
-    )!;
-    final rect = Rect.fromCircle(center: p, radius: r);
-    canvas.drawCircle(
-      p + Offset(r * .15, r * .25),
-      r,
-      Paint()..color = Colors.black.withValues(alpha: .28),
-    );
-    canvas.drawCircle(
-      p,
-      r,
+  static Color _wood(int seed) =>
+      _woods[(seed * 7 + seed ~/ 3) % _woods.length];
+
+  void _shade(Canvas canvas, Rect rect, Color base, void Function(Paint) draw) {
+    draw(
       Paint()
         ..shader = RadialGradient(
           center: const Alignment(-.35, -.45),
@@ -669,93 +660,157 @@ class _SubhaPainter extends CustomPainter {
           stops: const [0, .55, 1],
         ).createShader(rect),
     );
-    // لمعة صغيرة.
+  }
+
+  void _bead(Canvas canvas, Offset p, double r, int seed) {
+    canvas.drawCircle(
+      p + Offset(r * .15, r * .3),
+      r,
+      Paint()..color = Colors.black.withValues(alpha: .3),
+    );
+    _shade(
+      canvas,
+      Rect.fromCircle(center: p, radius: r),
+      _wood(seed),
+      (pt) => canvas.drawCircle(p, r, pt),
+    );
     canvas.drawCircle(
       p + Offset(-r * .35, -r * .4),
       r * .22,
-      Paint()..color = Colors.white.withValues(alpha: .35),
+      Paint()..color = Colors.white.withValues(alpha: .3),
     );
   }
 
-  /// يوزّع الحبّات على المسار بمسافات متساوية.
-  void _beadsOn(Canvas canvas, Path path, double r, int seed, double shade) {
+  /// حبّة مستطيلة مدوّرة (الشاهد أو الفاصلة) بزاوية.
+  void _long(
+    Canvas canvas,
+    Offset c,
+    double len,
+    double wid,
+    double ang,
+    int seed, {
+    bool light = false,
+  }) {
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(ang);
+    final rect = Rect.fromCenter(center: Offset.zero, width: len, height: wid);
+    final rr = RRect.fromRectAndRadius(rect, Radius.circular(wid * .45));
+    canvas.drawRRect(
+      rr.shift(Offset(wid * .1, wid * .15)),
+      Paint()..color = Colors.black.withValues(alpha: .3),
+    );
+    _shade(
+      canvas,
+      rect,
+      light ? const Color(0xFFA8692E) : _wood(seed),
+      (pt) => canvas.drawRRect(rr, pt),
+    );
+    // حزوز الشاهد.
+    final groove = Paint()
+      ..color = Colors.black.withValues(alpha: .35)
+      ..strokeWidth = wid * .08;
+    for (final f in [-.3, .3]) {
+      canvas.drawLine(
+        Offset(len * f, -wid / 2),
+        Offset(len * f, wid / 2),
+        groove,
+      );
+    }
+    canvas.restore();
+  }
+
+  /// يوزّع الحبّات على المسار، ويترك فراغًا للفاصلتين.
+  void _beadsOn(
+    Canvas canvas,
+    Path path,
+    double r,
+    int seed,
+    List<double> gaps,
+  ) {
     var i = 0;
     for (final m in path.computeMetrics()) {
       for (double d = r; d < m.length - r * .5; d += r * 2.05) {
         final t = m.getTangentForOffset(d);
-        if (t != null) _bead(canvas, t.position, r, seed + i++, shade: shade);
+        if (t == null) continue;
+        if (gaps.any((x) => (t.position.dx - x).abs() < r * 1.4)) continue;
+        _bead(canvas, t.position, r, seed + i++);
       }
     }
-  }
-
-  Path _loop(Offset g, double lx, double rx, double by, double sway) {
-    final half = (rx - lx) / 2;
-    return Path()
-      ..moveTo(g.dx, g.dy)
-      ..quadraticBezierTo(lx, g.dy + 6, lx, g.dy + 34)
-      ..cubicTo(lx - sway, by * .45, lx + sway, by * .75, lx, by - half)
-      ..cubicTo(lx, by + half * .35, rx, by + half * .35, rx, by - half)
-      ..cubicTo(rx + sway, by * .75, rx - sway, by * .45, rx, g.dy + 34)
-      ..quadraticBezierTo(rx, g.dy + 6, g.dx, g.dy);
   }
 
   @override
   void paint(Canvas canvas, Size s) {
     final w = s.width, h = s.height;
-    final r = w * .024;
-    final g = Offset(w * .62, h * .13);
+    final r = w * .017;
+    final yT = r * 1.6, yB = yT + r * 3.4;
+    final leftX = w * .2, rightX = w - r * 3;
+    final sepX = w * .68;
+
     final cord = Paint()
       ..color = _cord
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * .012
+      ..strokeWidth = w * .011
       ..strokeCap = StrokeCap.round;
 
-    // الخيط الصاعد إلى اليسار وحبّة طرفه.
-    final clusterEnd = Offset(w * .36, h * .1);
-    final tip = Offset(w * .1, h * .025);
-    canvas.drawPath(
-      Path()
-        ..moveTo(clusterEnd.dx, clusterEnd.dy)
-        ..quadraticBezierTo(w * .22, h * .07, tip.dx, tip.dy),
-      cord,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(clusterEnd.dx, clusterEnd.dy)
-        ..quadraticBezierTo(w * .2, h * .1, w * .04, h * .1),
-      cord,
-    );
-    _bead(canvas, tip, r * 1.25, 3, shade: .2);
-    _bead(canvas, Offset(w * .04, h * .1), r * 1.1, 5, shade: .25);
-
-    // العروتان: الخلفية أغمق قليلًا لتظهر بالعمق.
-    _beadsOn(canvas, _loop(g, w * .5, w * .7, h * .97, w * .03), r, 11, .25);
-    _beadsOn(canvas, _loop(g, w * .4, w * .6, h * .92, -w * .025), r, 29, 0);
-
-    // عقدة الحبّات عند الملتقى.
-    for (var i = 0; i < 6; i++) {
-      final t = i / 5;
-      _bead(
-        canvas,
-        Offset.lerp(clusterEnd, g, t)! +
-            Offset(0, math.sin(t * math.pi) * r * .6),
-        r * .95,
-        40 + i,
-        shade: .1,
+    // الشاهد مائل نحو اليسار والأسفل، وتحته ذيل الحبّات والخيطان.
+    final imam = Offset(w * .12, yB + r * 1.6);
+    const ang = -1.0;
+    final tailStart = imam + Offset(-r * 1.6, r * 2.2);
+    final tailEnd = Offset(w * .045, h * .5);
+    final cordA = Offset(w * .03, h * .82), cordB = Offset(w * .1, h * .78);
+    for (final end in [cordA, cordB]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(tailStart.dx, tailStart.dy)
+          ..quadraticBezierTo(tailEnd.dx, tailEnd.dy, end.dx, end.dy),
+        cord,
       );
     }
-
-    // الشرّابة الصغيرة: خيوط داكنة متدلية.
-    final k = g + Offset(-w * .07, r * 1.2);
-    final thread = Paint()
-      ..color = _cord
-      ..strokeWidth = w * .006
-      ..strokeCap = StrokeCap.round;
+    // الشرّابة الصغيرة بجوار الشاهد.
+    final k = imam + Offset(r * 2.2, r * .6);
+    canvas.drawLine(Offset(leftX, yB), k, cord);
     for (var i = -3; i <= 3; i++) {
-      canvas.drawLine(k, k + Offset(i * r * .3 - r * .4, r * 4), thread);
+      canvas.drawLine(k, k + Offset(i * r * .3, r * 4.2), cord);
     }
-    _bead(canvas, k, r * .7, 9, shade: .4);
-    _bead(canvas, g + Offset(r * .2, r * .2), r * 1.15, 7, shade: .3);
+
+    // الصفّان والعروة.
+    final rows = Path()
+      ..moveTo(leftX + r * .2, yT)
+      ..lineTo(rightX, yT)
+      ..arcToPoint(
+        Offset(rightX, yB),
+        radius: Radius.circular((yB - yT) / 2 + r * .6),
+      )
+      ..lineTo(leftX + r * .2, yB);
+    _beadsOn(canvas, rows, r, 11, [sepX]);
+    // وصلة الصفّين بالشاهد.
+    _beadsOn(
+      canvas,
+      Path()
+        ..moveTo(leftX - r * .4, yT + r * .2)
+        ..quadraticBezierTo(
+          leftX - r * 2,
+          yT + r * .6,
+          imam.dx + r,
+          imam.dy - r * 1.4,
+        ),
+      r,
+      60,
+      const [],
+    );
+    for (final y in [yT, yB]) {
+      _long(
+        canvas,
+        Offset(sepX, y),
+        r * 2.6,
+        r * 1.8,
+        math.pi / 2,
+        2,
+        light: true,
+      );
+    }
+    _long(canvas, imam, r * 5.6, r * 2.3, ang, 2);
   }
 
   @override
