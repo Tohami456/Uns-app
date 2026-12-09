@@ -79,7 +79,10 @@ void main() {
         for (final e in c.entries) ...e.ids,
     };
     expect(
-      inCategories.length + bookExtras(book).length + hiddenSections.length,
+      inCategories.length +
+          bookExtras(book).length +
+          hiddenSections.length +
+          maghribOnly.length,
       book.sections.length,
     );
   });

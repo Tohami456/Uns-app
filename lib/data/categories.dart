@@ -22,7 +22,10 @@ class WirdCategory {
   final List<WirdEntry> entries;
   const WirdCategory(this.title, this.icon, this.color, this.entries);
 
-  String get subtitle => entries.map((e) => e.label).join('، ');
+  /// أسماء البنود، وإذا كثرت اكتفى بأوائلها.
+  String get subtitle => entries.length <= 4
+      ? entries.map((e) => e.label).join('، ')
+      : '${entries.take(3).map((e) => e.label).join('، ')}، وغيرها';
 }
 
 final wirdCategories = <WirdCategory>[
@@ -52,14 +55,18 @@ final wirdCategories = <WirdCategory>[
   WirdCategory('الصلاة على الحبيب ﷺ', Ic.dome, 0xFFC0362C, [
     const WirdEntry('سر الأسرار', ['sirr_asrar'], Ic.dome),
     const WirdEntry('الصلوات الدرديرية', ['salawat_dardiriyya'], Ic.heart),
-    const WirdEntry('صيغ مأثورة', [
-      'dua_wa_salawat_mathura',
-      'salat_awsaf',
-      'salat_nuqta',
-      'salat_nuriyya',
-      'salat_jawhara',
-      'salat_azama',
-    ], Ic.book),
+    // صيغ مأثورة، كلٌّ بعنوانه: النقطة، ثم صلوات الشيخ أحمد الطيب، ثم الجوهرة.
+    const WirdEntry('صلاة النقطة', ['sigha_nuqta'], Ic.heart),
+    const WirdEntry('الصلاة اللاهوتية', ['sigha_lahutiyya'], Ic.heart),
+    const WirdEntry('صلاة العظمة', ['sigha_azama'], Ic.heart),
+    const WirdEntry('الصلاة النورية', ['sigha_nuriyya'], Ic.heart),
+    const WirdEntry('صلاة اسم الله الأعظم', ['sigha_ism_azam'], Ic.heart),
+    const WirdEntry('صلاة العرش الأمجد', ['sigha_arsh_amjad'], Ic.heart),
+    const WirdEntry('صلاة مفتاح المعارف', ['sigha_miftah_maarif'], Ic.heart),
+    const WirdEntry('الصلاة الكمالية', ['sigha_kamaliyya'], Ic.heart),
+    const WirdEntry('صلاة الأوصاف', ['salat_awsaf'], Ic.heart),
+    const WirdEntry('صلاة الجوهرة', ['salat_jawhara'], Ic.heart),
+    const WirdEntry('دعاء وصلوات مأثورة', ['dua_wa_salawat_mathura'], Ic.book),
   ]),
   const WirdCategory('أذكار وتحصين', Ic.shield, 0xFF00573A, [
     WirdEntry('المسبعات', ['musabbaat_khadriyya'], Ic.shield),
@@ -71,6 +78,10 @@ final wirdCategories = <WirdCategory>[
 /// المقدمة والخاتمة لا تُعرضان (وصاياهما في «وصايا» بالمكتبة)، والسند صورة في شاشته.
 const hiddenSections = {'muqaddima', 'khatima', 'sanad'};
 
+/// صيغ من ورد المغرب لها نسخة مستقلة بتعريفها في «الصلاة على الحبيب ﷺ»،
+/// فلا تتكرر في «منظومات وأدعية» (وتبقى في ورد المغرب كما هي).
+const maghribOnly = {'salat_nuqta', 'salat_azama', 'salat_nuriyya'};
+
 /// ما لا يندرج في التصنيفات يبقى في «منظومات وأدعية».
 List<Section> bookExtras(AwradBook b) {
   final used = {
@@ -78,6 +89,19 @@ List<Section> bookExtras(AwradBook b) {
       for (final e in c.entries) ...e.ids,
   };
   return b.sections
-      .where((s) => !used.contains(s.id) && !hiddenSections.contains(s.id))
+      .where(
+        (s) =>
+            !used.contains(s.id) &&
+            !hiddenSections.contains(s.id) &&
+            !maghribOnly.contains(s.id),
+      )
       .toList();
+}
+
+/// عنوان التصنيف الذي يضم القسم، إن وُجد.
+String? categoryTitleOf(String id) {
+  for (final c in wirdCategories) {
+    if (c.entries.any((e) => e.ids.contains(id))) return c.title;
+  }
+  return null;
 }
