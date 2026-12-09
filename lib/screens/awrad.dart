@@ -12,6 +12,7 @@ import 'mawlid.dart';
 import 'more.dart';
 import 'reader.dart';
 import 'sanad.dart';
+import 'videos.dart';
 import 'wasaya.dart';
 
 const _filters = {
@@ -136,7 +137,7 @@ class _AwradScreenState extends State<AwradScreen> {
           IconRow(
             icon: Ic.book,
             title: 'المكتبة',
-            subtitle: 'الدواوين وكتب المولد والوصايا والسند',
+            subtitle: 'الدواوين وكتب المولد والوصايا والسند والفيديوهات',
             onTap: () => push(context, const LibraryScreen()),
           ),
         ];
@@ -380,7 +381,7 @@ class LibraryScreen extends StatelessWidget {
         children: [
           const GreenHeader(
             title: 'المكتبة',
-            subtitle: 'الدواوين وكتب المولد والوصايا والسند',
+            subtitle: 'الدواوين وكتب المولد والوصايا والسند والفيديوهات',
           ),
           Expanded(
             child: ListView(
@@ -423,6 +424,13 @@ class LibraryScreen extends StatelessWidget {
                   title: 'شعار الطريقة',
                   subtitle: 'اضغط للتكبير',
                   onTap: () => TariqaLogo.show(context),
+                ),
+                const SizedBox(height: 8),
+                IconRow(
+                  icon: Ic.video,
+                  title: 'فيديوهات',
+                  subtitle: 'قناة البروفيسور الشيخ الفاتح على يوتيوب',
+                  onTap: () => push(context, const VideosScreen()),
                 ),
                 const SecTitle('منظومات وأدعية'),
                 for (final s in bookExtras(app.book))

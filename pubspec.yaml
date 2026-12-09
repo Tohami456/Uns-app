@@ -83,6 +83,7 @@ flutter:
     - assets/images/sanad.jpg
     - assets/images/tariqa_name.png
     - content/content.json
+    - content/videos.json
   fonts:
     - family: Amiri
       fonts:
