@@ -604,26 +604,42 @@ class WordLogo extends StatelessWidget {
   );
 }
 
+/// اسم الطريقة بخط الثلث، بسطرين وبلون عاجي، في رأس الصفحة الرئيسية.
+class TariqaName extends StatelessWidget {
+  final double height;
+  const TariqaName({super.key, required this.height});
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/tariqa_name.png',
+    height: height,
+    semanticLabel: 'الطريقة السمانية الإمامية القريبية',
+  );
+}
+
 /// شعار الطريقة السمانية الإمامية القريبية؛ يكبر عند لمسه.
 class TariqaLogo extends StatelessWidget {
   final double size;
   const TariqaLogo({super.key, required this.size});
   static const _asset = 'assets/images/tariqa.png';
+
+  /// يعرض الشعار مكبّرًا.
+  static void show(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (ctx) => GestureDetector(
+      onTap: () => Navigator.of(ctx).pop(),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Image.asset(_asset),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (ctx) => GestureDetector(
-          onTap: () => Navigator.of(ctx).pop(),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Image.asset(_asset),
-            ),
-          ),
-        ),
-      ),
+      onTap: () => show(context),
       child: Container(
         width: size,
         height: size,
