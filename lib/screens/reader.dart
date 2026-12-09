@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/categories.dart';
 import '../data/models.dart';
 import '../services/speech.dart';
 import '../services/times.dart';
@@ -190,7 +191,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ArchHeader(
                         over: s.slot != null
                             ? 'وِرد ${app.book.slotName(s.slot!)} · ${slotHint[s.slot]}'
-                            : (isWird ? 'أذكار وتحصين' : 'منظومات وأدعية'),
+                            : categoryTitleOf(s.id) ??
+                                  (isWird ? 'أذكار وتحصين' : 'منظومات وأدعية'),
                         title: s.title,
                         under: s.author,
                       ),
@@ -335,6 +337,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
           children: [
             for (var vi = 0; vi < it.verses.length; vi++)
               _verse(context, app, s, ii, vi, fs),
+          ],
+        );
+      case ItemType.intro:
+        // تعريف الصيغة أو قصتها: بخط أصغر ومختلف قبل نصها، ولا يُقرأ صوتيًا.
+        return _Block(
+          instruction: true,
+          children: [
+            for (final p in it.parts)
+              Text(
+                app.num(p.text),
+                textAlign: TextAlign.justify,
+                style: TextStyle(
+                  fontFamily: fUi,
+                  fontSize: fs * .74,
+                  height: 1.9,
+                  color: context.c.muted,
+                ),
+              ),
           ],
         );
       case ItemType.instruction:

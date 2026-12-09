@@ -307,7 +307,9 @@ class CategoryScreen extends StatelessWidget {
                           ? 'نصه لم يُضف بعد'
                           : (e.ids.length > 1
                                 ? '${app.num(e.ids.length)} صيغ'
-                                : null),
+                                : fullName(
+                                    e.sections(app.book).firstOrNull?.author,
+                                  )),
                       mark: mark(e),
                       onTap: () => _open(context, app, e),
                     ),
