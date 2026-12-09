@@ -490,7 +490,6 @@ class _Services extends StatelessWidget {
   const _Services();
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
     Widget tile(String icon, String label, VoidCallback onTap) =>
         Expanded(child: _Tile(icon, label, onTap));
     return Row(

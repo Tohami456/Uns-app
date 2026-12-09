@@ -132,24 +132,20 @@ class _NassView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                pick.group.shortTitle,
-                style: TextStyle(color: c.gold, fontSize: 13, height: 1.6),
-              ),
-            ),
-            Icon(Icons.autorenew_rounded, size: 16, color: c.muted),
-          ],
-        ),
-        const SizedBox(height: 4),
         body,
         const SizedBox(height: 4),
-        Text(
-          num(n.source),
-          textAlign: TextAlign.end,
-          style: TextStyle(color: c.muted, fontSize: 12, height: 1.6),
+        Row(
+          children: [
+            Icon(Icons.autorenew_rounded, size: 16, color: c.muted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                num(n.source),
+                textAlign: TextAlign.end,
+                style: TextStyle(color: c.muted, fontSize: 12, height: 1.6),
+              ),
+            ),
+          ],
         ),
       ],
     );

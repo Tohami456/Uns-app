@@ -533,7 +533,6 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final c = context.c;
     final b = app.book;
     return Scaffold(
       appBar: AppBar(title: const Text('عن أُنْس')),

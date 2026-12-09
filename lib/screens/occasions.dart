@@ -45,10 +45,6 @@ class NextOccasionChip extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: u.daysLeft == 0 ? '' : 'القادمة: ',
-                        style: const TextStyle(color: Color(0xFFE4F3EB)),
-                      ),
-                      TextSpan(
                         text: u.occasion.name,
                         style: const TextStyle(
                           color: Colors.white,
@@ -105,7 +101,7 @@ class OccasionsScreen extends StatelessWidget {
       count: occasions.length,
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('المناسبات القادمة')),
+      appBar: AppBar(title: const Text('المناسبات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

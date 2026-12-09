@@ -16,7 +16,7 @@ class OnsNavBar extends StatelessWidget {
       (Ic.home, 'الرئيسية'),
       (Ic.awrad, 'الأوراد'),
       (Ic.subha, 'السبحة'),
-      (Ic.quran, 'القرآن'),
+      (Ic.quran, 'المصحف'),
       (Ic.book, 'المكتبة'),
     ];
 
