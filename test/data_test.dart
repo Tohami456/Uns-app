@@ -14,7 +14,7 @@ void main() {
   );
 
   test('awrad loads with all sections and slots', () {
-    expect(book.sections.length, 36);
+    expect(book.sections.length, 44);
     expect(book.slots.length, 10);
     for (final s in slotOrder) {
       expect(book.bySlot(s), isNotEmpty, reason: s);

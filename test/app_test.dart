@@ -10,6 +10,7 @@ import 'package:ons/data/content.dart';
 import 'package:ons/data/models.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
+import 'package:ons/screens/nusus_card.dart';
 import 'package:ons/screens/subha.dart';
 import 'package:ons/state/app_state.dart';
 import 'package:ons/state/prefs.dart';
@@ -78,7 +79,10 @@ void main() {
         for (final e in c.entries) ...e.ids,
     };
     expect(
-      inCategories.length + bookExtras(book).length + hiddenSections.length,
+      inCategories.length +
+          bookExtras(book).length +
+          hiddenSections.length +
+          maghribOnly.length,
       book.sections.length,
     );
   });
@@ -262,10 +266,34 @@ void main() {
     }
   });
 
-  testWidgets('home shows the two couplets', (tester) async {
+  testWidgets('home shows a renewing text with its source', (tester) async {
     await start(tester, size: const Size(390, 3200));
-    expect(find.text('الذكر قوتي فى الحياة وسلَّمي'), findsOneWidget);
-    expect(find.text('بل كل أوقاتي فأنت مُقدَّمي'), findsOneWidget);
+    for (var i = 0; i < 10 && find.byType(NususCard).evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    List<String> shown() => [
+      for (final t in tester.widgetList<Text>(
+        find.descendant(
+          of: find.byType(NususCard),
+          matching: find.byType(Text),
+        ),
+      ))
+        t.data ?? '',
+    ];
+    final before = shown();
+    expect(
+      before.any((s) => RegExp('^(سورة|رواه|رشفات المدام)').hasMatch(s)),
+      isTrue,
+    );
+    await tester.tap(find.byType(NususCard));
+    await settle(tester);
+    expect(shown(), isNot(equals(before)));
   });
 
   testWidgets('the library holds the wasaya instead of the book front matter', (
@@ -273,10 +301,15 @@ void main() {
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
     expect(app.wasaya.length, 7);
-    expect(app.wasaya.first.sheikh, 'سيدي الشيخ قريب الله رضي الله عنه');
+    expect(
+      app.wasaya.take(5).every(
+        (w) => w.sheikh == 'الشيخ قريب الله ابن أبي صالح الطيبي',
+      ),
+      isTrue,
+    );
     expect(
       app.wasaya
-          .skip(1)
+          .skip(5)
           .every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
@@ -288,8 +321,8 @@ void main() {
     await tester.tap(find.text('وصايا'));
     await settle(tester);
     await settle(tester);
-    expect(find.text('البروفيسور الشيخ الفاتح الحبر'), findsOneWidget);
-    await tester.tap(find.text('في علوّ الهمّة ونبذ الفتور'));
+    expect(find.text('البروفيسور الشيخ الفاتح الحبر'), findsNWidgets(2));
+    await tester.tap(find.text('مقدمة كتاب مختصر مجموع الأوراد'));
     await settle(tester);
     await settle(tester);
     expect(tester.takeException(), isNull);

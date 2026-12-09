@@ -75,9 +75,13 @@ flutter:
     - assets/data/diwan.json
     - assets/data/wasaya.json
     - assets/data/surahs.json
+    - assets/data/nusus.json
+    - assets/data/mawalid.json
     - assets/images/icon.png
     - assets/images/word.png
     - assets/images/tariqa.png
+    - assets/images/sanad.jpg
+    - assets/images/tariqa_name.png
     - content/content.json
   fonts:
     - family: Amiri

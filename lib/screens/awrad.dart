@@ -8,8 +8,10 @@ import '../state/stats.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'diwan.dart';
+import 'mawlid.dart';
 import 'more.dart';
 import 'reader.dart';
+import 'sanad.dart';
 import 'wasaya.dart';
 
 const _filters = {
@@ -134,7 +136,7 @@ class _AwradScreenState extends State<AwradScreen> {
           IconRow(
             icon: Ic.book,
             title: 'المكتبة',
-            subtitle: 'الدواوين والوصايا والمنظومات والسند',
+            subtitle: 'الدواوين وكتب المولد والوصايا والسند',
             onTap: () => push(context, const LibraryScreen()),
           ),
         ];
@@ -192,9 +194,13 @@ class IconRow extends StatelessWidget {
   final String icon, title;
   final String? subtitle, mark;
   final VoidCallback onTap;
+
+  /// يحلّ محل الأيقونة إن وُجد.
+  final Widget? leading;
   const IconRow({
     super.key,
     required this.icon,
+    this.leading,
     required this.title,
     this.subtitle,
     this.mark,
@@ -211,16 +217,17 @@ class IconRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: c.greenSoft,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                alignment: Alignment.center,
-                child: LineIcon(icon, size: 30, color: c.greenText),
-              ),
+              leading ??
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: c.greenSoft,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    alignment: Alignment.center,
+                    child: LineIcon(icon, size: 30, color: c.greenText),
+                  ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -301,7 +308,9 @@ class CategoryScreen extends StatelessWidget {
                           ? 'نصه لم يُضف بعد'
                           : (e.ids.length > 1
                                 ? '${app.num(e.ids.length)} صيغ'
-                                : null),
+                                : fullName(
+                                    e.sections(app.book).firstOrNull?.author,
+                                  )),
                       mark: mark(e),
                       onTap: () => _open(context, app, e),
                     ),
@@ -360,7 +369,7 @@ class SectionListScreen extends StatelessWidget {
   );
 }
 
-/// المكتبة: الدواوين، وأقسام الكتاب خارج تصنيفات الأوراد.
+/// المكتبة: الدواوين وكتب المولد والوصايا وسند الطريقة، والمنظومات والأدعية خارج التصنيفات.
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
   @override
@@ -371,7 +380,7 @@ class LibraryScreen extends StatelessWidget {
         children: [
           const GreenHeader(
             title: 'المكتبة',
-            subtitle: 'الدواوين والوصايا ومتن الكتاب',
+            subtitle: 'الدواوين وكتب المولد والوصايا والسند',
           ),
           Expanded(
             child: ListView(
@@ -388,12 +397,34 @@ class LibraryScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 IconRow(
+                  icon: Ic.book,
+                  title: 'كتب المولد',
+                  subtitle: 'المولد البرزنجي والمولد العثماني',
+                  onTap: () => push(context, const MawalidScreen()),
+                ),
+                const SizedBox(height: 8),
+                IconRow(
                   icon: Ic.dua,
                   title: 'وصايا',
                   subtitle: 'وصايا مشايخ الطريقة',
                   onTap: () => push(context, const WasayaScreen()),
                 ),
-                const SecTitle('من الكتاب'),
+                const SizedBox(height: 8),
+                IconRow(
+                  icon: Ic.tree,
+                  title: 'سند الطريقة',
+                  subtitle: 'السمانية الإمامية القريبية',
+                  onTap: () => push(context, const SanadScreen()),
+                ),
+                const SizedBox(height: 8),
+                IconRow(
+                  icon: Ic.tree,
+                  leading: const TariqaLogo(size: 50),
+                  title: 'شعار الطريقة',
+                  subtitle: 'اضغط للتكبير',
+                  onTap: () => TariqaLogo.show(context),
+                ),
+                const SecTitle('منظومات وأدعية'),
                 for (final s in bookExtras(app.book))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -458,11 +489,6 @@ class SectionTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: c.muted, fontSize: 12),
-                      ),
-                    if (s.counters.isNotEmpty)
-                      Text(
-                        '${app.num(s.counters.length)} ذكرًا معدودًا',
-                        style: TextStyle(color: c.gold, fontSize: 12),
                       ),
                   ],
                 ),

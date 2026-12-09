@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/categories.dart';
 import '../data/models.dart';
 import '../services/speech.dart';
 import '../services/times.dart';
@@ -127,7 +128,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(app.num(s.title), style: const TextStyle(fontSize: 17)),
+        title: Text(
+          app.num(s.title),
+          style: TextStyle(fontSize: 17, color: c.lite),
+        ),
         actions: [
           IconButton(
             tooltip: 'المفضلة',
@@ -187,7 +191,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ArchHeader(
                         over: s.slot != null
                             ? 'وِرد ${app.book.slotName(s.slot!)} · ${slotHint[s.slot]}'
-                            : (isWird ? 'أذكار وتحصين' : 'من الكتاب'),
+                            : categoryTitleOf(s.id) ??
+                                  (isWird ? 'أذكار وتحصين' : 'منظومات وأدعية'),
                         title: s.title,
                         under: s.author,
                       ),
@@ -207,7 +212,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             child: Padding(
                               padding: const EdgeInsets.all(18),
                               child: Text(
-                                'هذا القسم في الكتاب صورة وليس نصًّا، وسيُضاف لاحقًا.',
+                                'سيُضاف نص هذا القسم لاحقًا.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: c.muted),
                               ),
@@ -235,7 +240,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 ..clearSnackBars()
                                 ..showSnackBar(
                                   SnackBar(
-                                    content: Text('تقبّل الله منك · ${s.title}'),
+                                    content: Text(
+                                      'تقبّل الله منك · ${s.title}',
+                                    ),
                                   ),
                                 );
                             },
@@ -250,11 +257,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             padding: const EdgeInsets.only(top: 12),
                             child: Center(
                               child: OutlinedButton(
-                                onPressed: () => Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute(
-                                    builder: (_) => ReaderScreen(section: next),
-                                  ),
-                                ),
+                                onPressed: () => Navigator.of(context)
+                                    .pushReplacement(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            ReaderScreen(section: next),
+                                      ),
+                                    ),
                                 child: Text(
                                   'التالي: ${app.num(next.title)}',
                                   style: const TextStyle(
@@ -312,34 +321,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
     int ii,
     double fs,
   ) {
-    final c = context.c;
     final it = s.items[ii];
     switch (it.type) {
       case ItemType.subheading:
         return Padding(
           padding: const EdgeInsets.fromLTRB(0, 22, 0, 6),
-          child: Row(
-            children: [
-              Expanded(child: Container(height: 1, color: c.line)),
-              Flexible(
-                flex: 4,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    app.num(it.heading ?? ''),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: fDisplay,
-                      fontSize: fs * .95,
-                      fontWeight: FontWeight.w700,
-                      color: c.gold,
-                      height: 1.7,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(child: Container(height: 1, color: c.line)),
-            ],
+          child: ReadingSubheading(
+            app.num(it.heading ?? ''),
+            fontSize: fs * .95,
           ),
         );
       case ItemType.poem:
@@ -348,6 +337,24 @@ class _ReaderScreenState extends State<ReaderScreen> {
           children: [
             for (var vi = 0; vi < it.verses.length; vi++)
               _verse(context, app, s, ii, vi, fs),
+          ],
+        );
+      case ItemType.intro:
+        // تعريف الصيغة أو قصتها: بخط أصغر ومختلف قبل نصها، ولا يُقرأ صوتيًا.
+        return _Block(
+          instruction: true,
+          children: [
+            for (final p in it.parts)
+              Text(
+                app.num(p.text),
+                textAlign: TextAlign.justify,
+                style: TextStyle(
+                  fontFamily: fUi,
+                  fontSize: fs * .74,
+                  height: 1.9,
+                  color: context.c.muted,
+                ),
+              ),
           ],
         );
       case ItemType.instruction:

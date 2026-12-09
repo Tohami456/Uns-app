@@ -1,13 +1,13 @@
 // نموذج بيانات الأوراد كما في assets/data/awrad.min.json
 //
-// أنواع البنود: s عنوان فرعي، x نص، i توجيه، p منظومة.
+// أنواع البنود: s عنوان فرعي، x نص، i توجيه، p منظومة، d تعريف بالصيغة يسبقها (خط أصغر).
 // أجزاء النص: k = r (يُتلى) أو n (ملاحظة)، x النص، c العدد، raw صيغة العدد في الكتاب،
 // q = 1 إذا كان قرآنًا، rs = [بداية، نهاية] الجزء الذي يُكرَّر وحده من النص.
 
 /// اسم الشيخ كاملًا مع لقبه، مثل «الشيخ أحمد الدردير» لا «أحمد الدردير».
 const _fullNames = {
   'الشيخ أحمد الطيب': 'الشيخ أحمد الطيب بن البشير',
-  'الأستاذ عبد المحمود': 'الأستاذ الشيخ عبد المحمود',
+  'الأستاذ عبد المحمود': 'الأستاذ الشيخ عبد المحمود نور الدائم',
   'أبو البركات أحمد الدردير': 'الشيخ أبو البركات أحمد الدردير',
 };
 const _titles = ['الشيخ', 'الإمام', 'الأستاذ', 'السيد', 'سيدي'];
@@ -58,7 +58,7 @@ class Verse {
   bool get counted => count > 1;
 }
 
-enum ItemType { subheading, text, instruction, poem }
+enum ItemType { subheading, text, instruction, poem, intro }
 
 class WirdItem {
   final ItemType type;
@@ -91,7 +91,11 @@ class WirdItem {
         );
       default:
         return WirdItem(
-          type: t == 'i' ? ItemType.instruction : ItemType.text,
+          type: switch (t) {
+            'i' => ItemType.instruction,
+            'd' => ItemType.intro,
+            _ => ItemType.text,
+          },
           parts: [
             for (final p in (j['p'] as List? ?? []))
               WirdPart.fromJson(Map<String, dynamic>.from(p as Map)),

@@ -44,19 +44,19 @@ class OnsColors extends ThemeExtension<OnsColors> {
   });
 
   static const light = OnsColors(
-    bg: Color(0xFFF4F7F4),
-    surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFE5EEE8),
+    bg: Color(0xFFF7F3E8),
+    surface: Color(0xFFFFFCF4),
+    surface2: Color(0xFFEDE7D6),
     ink: Color(0xFF14251D),
-    muted: Color(0xFF4F6158),
-    line: Color(0xFFE3EAE5),
+    muted: Color(0xFF55605A),
+    line: Color(0xFFE6DDC8),
     green: Color(0xFF007A48),
     greenInk: Color(0xFFFFFFFF),
     greenSoft: Color(0xFFE5F2EB),
     gold: Color(0xFF7A5200),
     goldSoft: Color(0xFFFBF0D5),
-    greenDeep: Color(0xFF00573A),
-    greenText: Color(0xFF007A48),
+    greenDeep: Color(0xFF00402A),
+    greenText: Color(0xFF00603C),
     accent: Color(0xFFE3B23C),
     lite: Color(0xFFFFE08A),
     quran: Color(0xFF007A48),
@@ -102,10 +102,67 @@ extension OnsThemeX on BuildContext {
   OnsColors get c => Theme.of(this).extension<OnsColors>()!;
 }
 
+/// تدرّج الرؤوس والبطاقة البارزة: أخضر غامق جدًا من اليمين يلين نحو اليسار
+/// مع اتجاه القراءة، من درجة الأخضر نفسها، ليبقى الذهبي فوقه مقروءًا.
+LinearGradient headerGradient(OnsColors c) => LinearGradient(
+  begin: Alignment.centerRight,
+  end: Alignment.centerLeft,
+  colors: [
+    c.greenDeep,
+    identical(c, OnsColors.dark) ? c.green : const Color(0xFF006C35),
+  ],
+);
+
+/// خلفية الرؤوس: التدرج ونقش الخاتم بشفافية خفيفة جدًا.
+class HeaderBackground extends StatelessWidget {
+  final Widget? child;
+  final BorderRadius? radius;
+  final List<BoxShadow>? shadow;
+  const HeaderBackground({super.key, this.child, this.radius, this.shadow});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      clipBehavior: radius == null ? Clip.none : Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: headerGradient(c),
+        borderRadius: radius,
+        boxShadow: shadow,
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: KhatamPainter(c.lite.withValues(alpha: .05)),
+            ),
+          ),
+          ?child,
+        ],
+      ),
+    );
+  }
+}
+
+/// البطاقة البارزة (الورد الحاضر): تدرّج الرأس نفسه.
+class FeatureCard extends StatelessWidget {
+  final Widget child;
+  const FeatureCard({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => HeaderBackground(
+    radius: BorderRadius.circular(18),
+    shadow: const [
+      BoxShadow(color: Color(0x33004020), blurRadius: 10, offset: Offset(0, 3)),
+    ],
+    child: child,
+  );
+}
+
 const fText = 'Amiri';
 const fQuran = 'AmiriQuran';
+
 /// خط المصحف (مجمع الملك فهد)، لا يصلح إلا لنصه.
 const fMushaf = 'Hafs';
+
 /// خط النسخ للعناوين والواجهة.
 const fDisplay = 'Naskh';
 const fUi = 'Naskh';
@@ -271,87 +328,137 @@ class ArchHeader extends StatelessWidget {
     final c = context.c;
     return ClipPath(
       clipper: MihrabClipper(),
-      child: Container(
-        color: c.green,
-        padding: const EdgeInsets.fromLTRB(20, 44, 20, 22),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: KhatamPainter(c.lite.withValues(alpha: .14)),
-              ),
-            ),
-            SizedBox(
-              width: double.infinity,
-              child: Column(
-                children: [
-                  if (over != null)
-                    Text(
-                      over!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: c.lite, fontSize: 13),
-                    ),
-                  const SizedBox(height: 6),
+      child: HeaderBackground(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 44, 20, 22),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                if (over != null)
                   Text(
-                    title,
+                    over!,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: fDisplay,
-                      fontSize: 30,
-                      color: c.greenInk,
-                      height: 1.5,
+                      color: c.greenInk.withValues(alpha: .85),
+                      fontSize: 13,
                     ),
                   ),
-                  if (under != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        under!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: c.greenInk.withValues(alpha: .8),
-                          fontSize: 13,
-                        ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: fDisplay,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    color: c.lite,
+                    height: 1.5,
+                  ),
+                ),
+                if (under != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      under!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: c.greenInk.withValues(alpha: .8),
+                        fontSize: 13,
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// عنوان فرعي: شريط ذهبي رفيع في أوله، وخلفية خضراء فاتحة تتلاشى مع اتجاه القراءة.
 class SecTitle extends StatelessWidget {
   final String text;
   const SecTitle(this.text, {super.key});
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 22, 0, 10),
-    child: Row(
-      children: [
-        const StarMark(),
-        const SizedBox(width: 8),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.sizeOf(context).width * .72,
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 10),
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 4),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerRight,
+            end: Alignment.centerLeft,
+            colors: [c.greenSoft, c.greenSoft.withValues(alpha: 0)],
           ),
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontFamily: fDisplay,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
+          border: BorderDirectional(
+            start: BorderSide(color: c.accent, width: 4),
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(child: Container(height: 1, color: context.c.line)),
-      ],
-    ),
-  );
+        child: Text(
+          text,
+          style: TextStyle(
+            fontFamily: fDisplay,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: c.greenText,
+            height: 1.6,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// عنوان فرعي داخل نص الورد: في الوسط، بشريط أخضر فاتح يتلاشى من جانبيه.
+class ReadingSubheading extends StatelessWidget {
+  final String text;
+  final double fontSize;
+  const ReadingSubheading(this.text, {super.key, required this.fontSize});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final soft = c.greenSoft;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            soft.withValues(alpha: 0),
+            soft,
+            soft,
+            soft.withValues(alpha: 0),
+          ],
+          stops: const [0, .25, .75, 1],
+        ),
+      ),
+      child: Row(
+        children: [
+          StarMark(size: 10, color: c.accent),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: fDisplay,
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w700,
+                  color: c.greenText,
+                  height: 1.7,
+                ),
+              ),
+            ),
+          ),
+          StarMark(size: 10, color: c.accent),
+        ],
+      ),
+    );
+  }
 }
 
 /// حلقة تقدّم دائرية.
@@ -388,33 +495,6 @@ class Ring extends StatelessWidget {
   );
 }
 
-/// اسم التطبيق «أُنْس» بالذهبي.
-/// لا يتوفر خط ثلث مجاني، فنستعمل أميري العريض (نسخ كلاسيكي) أقرب المتاح إليه.
-class AppName extends StatelessWidget {
-  final double size;
-  const AppName({super.key, this.size = 34});
-  @override
-  Widget build(BuildContext context) => ShaderMask(
-    blendMode: BlendMode.srcIn,
-    shaderCallback: (r) => const LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [Color(0xFFF6E27A), Color(0xFFD4AF37), Color(0xFFA67C1B)],
-    ).createShader(r),
-    child: Text(
-      'أُنْس',
-      style: TextStyle(
-        fontFamily: fText,
-        fontWeight: FontWeight.w700,
-        fontSize: size,
-        height: 1.6,
-        color: Colors.white,
-        shadows: const [Shadow(color: Color(0x55000000), blurRadius: 6)],
-      ),
-    ),
-  );
-}
-
 /// الرأس الأخضر الموحّد: عنوان بخط النسخ، وشعار «أُنْس».
 class GreenHeader extends StatelessWidget {
   final String title;
@@ -424,6 +504,7 @@ class GreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final back = Navigator.of(context).canPop();
+    final c = context.c;
     return GreenPanel(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 8, 16, 14),
@@ -439,11 +520,11 @@ class GreenHeader extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: fDisplay,
                       fontSize: 21,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: c.lite,
                       height: 1.6,
                     ),
                   ),
@@ -472,20 +553,14 @@ class GreenPanel extends StatelessWidget {
   const GreenPanel({super.key, required this.child});
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: Container(
+      child: SizedBox(
         width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -.6),
-            radius: 1.2,
-            colors: [c.green, c.greenDeep],
-          ),
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        child: HeaderBackground(
+          radius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+          child: SafeArea(bottom: false, child: child),
         ),
-        child: SafeArea(bottom: false, child: child),
       ),
     );
   }
@@ -502,26 +577,42 @@ class WordLogo extends StatelessWidget {
   );
 }
 
+/// اسم الطريقة بخط الثلث، بسطر واحد وبلون ذهبي، في رأس الصفحة الرئيسية.
+class TariqaName extends StatelessWidget {
+  final double width;
+  const TariqaName({super.key, required this.width});
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/tariqa_name.png',
+    width: width,
+    semanticLabel: 'الطريقة السمانية الإمامية القريبية',
+  );
+}
+
 /// شعار الطريقة السمانية الإمامية القريبية؛ يكبر عند لمسه.
 class TariqaLogo extends StatelessWidget {
   final double size;
   const TariqaLogo({super.key, required this.size});
   static const _asset = 'assets/images/tariqa.png';
+
+  /// يعرض الشعار مكبّرًا.
+  static void show(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (ctx) => GestureDetector(
+      onTap: () => Navigator.of(ctx).pop(),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Image.asset(_asset),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (ctx) => GestureDetector(
-          onTap: () => Navigator.of(ctx).pop(),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Image.asset(_asset),
-            ),
-          ),
-        ),
-      ),
+      onTap: () => show(context),
       child: Container(
         width: size,
         height: size,
@@ -539,6 +630,245 @@ class TariqaLogo extends StatelessWidget {
       ),
     );
   }
+}
+
+/// سبحة كوك ممدودة أفقيًا تحت اسم التطبيق بطوله: صفّان من الحبّات تصلهما عروة
+/// في طرف، وفاصلتان، وفي الطرف الآخر الشاهد ثم ذيل حبّات صغيرة وخيطان متدليان.
+class SubhaMark extends StatelessWidget {
+  final double width;
+  const SubhaMark({super.key, required this.width});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: width * .62,
+    child: CustomPaint(painter: _SubhaPainter()),
+  );
+}
+
+class _SubhaPainter extends CustomPainter {
+  /// لون الخيط: بني فاتح ليظهر على الأخضر.
+  static const _cord = Color(0xFFC08A4E);
+
+  /// ألوان خشب الكوك: بني محمر إلى داكن.
+  static const _woods = [
+    Color(0xFF6A3216),
+    Color(0xFF4E220E),
+    Color(0xFF7A3C18),
+    Color(0xFF3E1A0A),
+    Color(0xFF5E2B12),
+    Color(0xFF84461E),
+  ];
+
+  static Color _wood(int seed) =>
+      _woods[(seed * 7 + seed ~/ 3) % _woods.length];
+
+  void _shade(Canvas canvas, Rect rect, Color base, void Function(Paint) draw) {
+    draw(
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-.35, -.45),
+          radius: .9,
+          colors: [
+            Color.lerp(base, const Color(0xFFD08A4A), .3)!,
+            base,
+            Color.lerp(base, Colors.black, .45)!,
+          ],
+          stops: const [0, .55, 1],
+        ).createShader(rect),
+    );
+  }
+
+  void _bead(Canvas canvas, Offset p, double r, int seed) {
+    canvas.drawCircle(
+      p + Offset(r * .15, r * .3),
+      r,
+      Paint()..color = Colors.black.withValues(alpha: .3),
+    );
+    _shade(
+      canvas,
+      Rect.fromCircle(center: p, radius: r),
+      _wood(seed),
+      (pt) => canvas.drawCircle(p, r, pt),
+    );
+    canvas.drawCircle(
+      p + Offset(-r * .35, -r * .4),
+      r * .22,
+      Paint()..color = Colors.white.withValues(alpha: .3),
+    );
+  }
+
+  /// حبّة مستطيلة مدوّرة (الشاهد أو الفاصلة) بزاوية.
+  void _long(
+    Canvas canvas,
+    Offset c,
+    double len,
+    double wid,
+    double ang,
+    int seed, {
+    bool light = false,
+  }) {
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(ang);
+    final rect = Rect.fromCenter(center: Offset.zero, width: len, height: wid);
+    final rr = RRect.fromRectAndRadius(rect, Radius.circular(wid * .45));
+    canvas.drawRRect(
+      rr.shift(Offset(wid * .1, wid * .15)),
+      Paint()..color = Colors.black.withValues(alpha: .3),
+    );
+    _shade(
+      canvas,
+      rect,
+      light ? const Color(0xFFB07A42) : _wood(seed),
+      (pt) => canvas.drawRRect(rr, pt),
+    );
+    // حزوز الشاهد.
+    final groove = Paint()
+      ..color = Colors.black.withValues(alpha: .35)
+      ..strokeWidth = wid * .08;
+    for (final f in [-.3, .3]) {
+      canvas.drawLine(
+        Offset(len * f, -wid / 2),
+        Offset(len * f, wid / 2),
+        groove,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width;
+    final r = w * .017;
+    final yT = r * 1.6, yB = yT + r * 3.4, yM = (yT + yB) / 2;
+    final rad = (yB - yT) / 2;
+    final leftX = w * .22, rightX = w - r * 6;
+
+    // صفّان متساويان: لكل صفّ العدد نفسه من الحبّات في المواضع نفسها،
+    // وفاصلة في كل صفّ عند الموضع نفسه.
+    final n = ((rightX - leftX) / (r * 2.05)).floor() + 1;
+    final step = (rightX - leftX) / (n - 1);
+    final sep = (n * .62).round();
+
+    // الخيط الواحد المتدلي من الشاهد، سميك وواضح.
+    final imam = Offset(leftX - r * 4.6, yM + r * 1.6);
+    const ang = -1.0;
+    // الشرّابة كما في شعار التطبيق: عنق قصير ثم خيوط كثيفة تنفرج نحو الأسفل.
+    final from = imam + Offset(-r * 1.4, r * 1.9);
+    final len = w * .2;
+    const threads = 15;
+    final fan = Path()
+      ..moveTo(from.dx - r * .5, from.dy)
+      ..lineTo(from.dx + r * .5, from.dy)
+      ..lineTo(from.dx + r * 2.6, from.dy + len)
+      ..lineTo(from.dx - r * 2.6, from.dy + len)
+      ..close();
+    canvas.drawPath(
+      fan,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF8A5A2C),
+            const Color(0xFF6A3E1C).withValues(alpha: .9),
+          ],
+        ).createShader(fan.getBounds()),
+    );
+    for (var i = 0; i < threads; i++) {
+      final t = i / (threads - 1) * 2 - 1;
+      final top = from + Offset(t * r * .4, 0);
+      final bot = from + Offset(t * r * 2.6 - r * .3, len);
+      canvas.drawPath(
+        Path()
+          ..moveTo(top.dx, top.dy)
+          ..quadraticBezierTo(
+            top.dx + t * r * 1.2,
+            from.dy + len * .5,
+            bot.dx,
+            bot.dy,
+          ),
+        Paint()
+          ..color = (i.isEven ? _cord : const Color(0xFF5A3216)).withValues(
+            alpha: .95,
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * .0035
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    // رباط العنق.
+    final neck = Rect.fromCenter(
+      center: from + Offset(0, r * .5),
+      width: r * 1.9,
+      height: r * 1.1,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(neck, Radius.circular(r * .4)),
+      Paint()..color = const Color(0xFFB07A42),
+    );
+
+    // الخيط الذي يجمع الحبّات، يظهر بينها خفيفًا.
+    final apex = rightX + r * 1.2 + rad + r * 1.4;
+    canvas.drawPath(
+      Path()
+        ..moveTo(imam.dx, imam.dy)
+        ..lineTo(leftX, yT)
+        ..lineTo(rightX, yT)
+        ..quadraticBezierTo(apex, yT, apex, yM)
+        ..quadraticBezierTo(apex, yB, rightX, yB)
+        ..lineTo(leftX, yB)
+        ..lineTo(imam.dx, imam.dy),
+      Paint()
+        ..color = _cord.withValues(alpha: .8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * .35,
+    );
+    // الشاهد ووصلة الصفّين به.
+    for (final y in [yT, yB]) {
+      _bead(
+        canvas,
+        Offset.lerp(Offset(leftX, y), imam, .36)!,
+        r,
+        y == yT ? 61 : 62,
+      );
+    }
+    _long(canvas, imam, r * 5.6, r * 2.3, ang, 2);
+
+    for (var row = 0; row < 2; row++) {
+      final y = row == 0 ? yT : yB;
+      for (var i = 0; i < n; i++) {
+        final p = Offset(leftX + i * step, y);
+        if (i == sep) {
+          _long(canvas, p, r * 2.6, r * 1.8, math.pi / 2, 0, light: true);
+        } else {
+          _bead(canvas, p, r, 11 + row * 37 + i);
+        }
+      }
+    }
+    // العروة: حبّتان على جانبيها، والفاصلة الثالثة في رأسها تقسم السبحة نصفين.
+    final c = Offset(rightX + r * 1.2, yM);
+    for (final a in [-.9, .9]) {
+      _bead(
+        canvas,
+        c + Offset(math.cos(a), math.sin(a)) * rad * 1.1,
+        r,
+        a < 0 ? 90 : 91,
+      );
+    }
+    _long(
+      canvas,
+      c + Offset(rad + r * 1.4, 0),
+      r * 2.6,
+      r * 1.8,
+      math.pi / 2,
+      0,
+      light: true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SubhaPainter old) => false;
 }
 
 /// حبّة السبحة الخشبية.
