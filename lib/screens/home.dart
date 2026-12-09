@@ -188,7 +188,7 @@ class _Header extends StatelessWidget {
               children: [
                 const WordLogo(height: 76),
                 const Spacer(),
-                const TariqaLogo(size: 76),
+                const TariqaName(width: 170),
               ],
             ),
             const SizedBox(height: 6),
@@ -316,7 +316,7 @@ class _Tile extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: c.green,
+                    gradient: headerGradient(c),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   alignment: Alignment.center,
@@ -426,7 +426,8 @@ class _Services extends StatelessWidget {
         tile(
           Ic.compass,
           'القبلة',
-          () => push(context, const BarePage('القبلة والمواقيت', TimesScreen())),
+          () =>
+              push(context, const BarePage('القبلة والمواقيت', TimesScreen())),
         ),
         const SizedBox(width: 10),
         tile(
@@ -457,7 +458,7 @@ class _Continue extends StatelessWidget {
     final s =
         resume ??
         now.firstWhere((s) => !app.isDone(s), orElse: () => now.first);
-    return Card(
+    return FeatureCard(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
         child: Row(
@@ -470,13 +471,18 @@ class _Continue extends StatelessWidget {
                     resume != null
                         ? 'تابع من حيث توقفت'
                         : 'وِرد الوقت · ${app.book.slotName(slot)}',
-                    style: TextStyle(color: c.muted, fontSize: 12),
+                    style: TextStyle(
+                      color: c.greenInk.withValues(alpha: .85),
+                      fontSize: 12,
+                    ),
                   ),
                   Text(
                     s.title,
-                    style: const TextStyle(
-                      fontSize: 17,
+                    style: TextStyle(
+                      fontSize: 18,
                       fontWeight: FontWeight.w700,
+                      color: c.lite,
+                      height: 1.6,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -485,14 +491,21 @@ class _Continue extends StatelessWidget {
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(3),
                     color: c.accent,
-                    backgroundColor: c.surface2,
+                    backgroundColor: Colors.white.withValues(alpha: .18),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 14),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: c.green),
+              style: FilledButton.styleFrom(
+                backgroundColor: c.accent,
+                foregroundColor: const Color(0xFF2E1E00),
+                textStyle: const TextStyle(
+                  fontFamily: fUi,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               onPressed: () => openReader(context, s),
               child: Text(resume != null ? 'متابعة' : 'ابدأ'),
             ),

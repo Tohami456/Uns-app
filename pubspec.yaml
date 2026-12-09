@@ -80,6 +80,7 @@ flutter:
     - assets/images/word.png
     - assets/images/tariqa.png
     - assets/images/sanad.jpg
+    - assets/images/tariqa_name.png
     - content/content.json
     - content/videos.json
   fonts:

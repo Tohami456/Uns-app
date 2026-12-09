@@ -194,9 +194,13 @@ class IconRow extends StatelessWidget {
   final String icon, title;
   final String? subtitle, mark;
   final VoidCallback onTap;
+
+  /// يحلّ محل الأيقونة إن وُجد.
+  final Widget? leading;
   const IconRow({
     super.key,
     required this.icon,
+    this.leading,
     required this.title,
     this.subtitle,
     this.mark,
@@ -213,16 +217,17 @@ class IconRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: c.greenSoft,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                alignment: Alignment.center,
-                child: LineIcon(icon, size: 30, color: c.greenText),
-              ),
+              leading ??
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: c.greenSoft,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    alignment: Alignment.center,
+                    child: LineIcon(icon, size: 30, color: c.greenText),
+                  ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -401,6 +406,14 @@ class LibraryScreen extends StatelessWidget {
                   title: 'سند الطريقة',
                   subtitle: 'السمانية الإمامية القريبية',
                   onTap: () => push(context, const SanadScreen()),
+                ),
+                const SizedBox(height: 8),
+                IconRow(
+                  icon: Ic.tree,
+                  leading: const TariqaLogo(size: 50),
+                  title: 'شعار الطريقة',
+                  subtitle: 'اضغط للتكبير',
+                  onTap: () => TariqaLogo.show(context),
                 ),
                 const SizedBox(height: 8),
                 IconRow(
