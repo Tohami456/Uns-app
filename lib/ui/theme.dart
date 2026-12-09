@@ -495,33 +495,6 @@ class Ring extends StatelessWidget {
   );
 }
 
-/// اسم التطبيق «أُنْس» بالذهبي.
-/// لا يتوفر خط ثلث مجاني، فنستعمل أميري العريض (نسخ كلاسيكي) أقرب المتاح إليه.
-class AppName extends StatelessWidget {
-  final double size;
-  const AppName({super.key, this.size = 34});
-  @override
-  Widget build(BuildContext context) => ShaderMask(
-    blendMode: BlendMode.srcIn,
-    shaderCallback: (r) => const LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [Color(0xFFF6E27A), Color(0xFFD4AF37), Color(0xFFA67C1B)],
-    ).createShader(r),
-    child: Text(
-      'أُنْس',
-      style: TextStyle(
-        fontFamily: fText,
-        fontWeight: FontWeight.w700,
-        fontSize: size,
-        height: 1.6,
-        color: Colors.white,
-        shadows: const [Shadow(color: Color(0x55000000), blurRadius: 6)],
-      ),
-    ),
-  );
-}
-
 /// الرأس الأخضر الموحّد: عنوان بخط النسخ، وشعار «أُنْس».
 class GreenHeader extends StatelessWidget {
   final String title;
@@ -657,6 +630,245 @@ class TariqaLogo extends StatelessWidget {
       ),
     );
   }
+}
+
+/// سبحة كوك ممدودة أفقيًا تحت اسم التطبيق بطوله: صفّان من الحبّات تصلهما عروة
+/// في طرف، وفاصلتان، وفي الطرف الآخر الشاهد ثم ذيل حبّات صغيرة وخيطان متدليان.
+class SubhaMark extends StatelessWidget {
+  final double width;
+  const SubhaMark({super.key, required this.width});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: width * .62,
+    child: CustomPaint(painter: _SubhaPainter()),
+  );
+}
+
+class _SubhaPainter extends CustomPainter {
+  /// لون الخيط: بني فاتح ليظهر على الأخضر.
+  static const _cord = Color(0xFFC08A4E);
+
+  /// ألوان خشب الكوك: بني محمر إلى داكن.
+  static const _woods = [
+    Color(0xFF6A3216),
+    Color(0xFF4E220E),
+    Color(0xFF7A3C18),
+    Color(0xFF3E1A0A),
+    Color(0xFF5E2B12),
+    Color(0xFF84461E),
+  ];
+
+  static Color _wood(int seed) =>
+      _woods[(seed * 7 + seed ~/ 3) % _woods.length];
+
+  void _shade(Canvas canvas, Rect rect, Color base, void Function(Paint) draw) {
+    draw(
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-.35, -.45),
+          radius: .9,
+          colors: [
+            Color.lerp(base, const Color(0xFFD08A4A), .3)!,
+            base,
+            Color.lerp(base, Colors.black, .45)!,
+          ],
+          stops: const [0, .55, 1],
+        ).createShader(rect),
+    );
+  }
+
+  void _bead(Canvas canvas, Offset p, double r, int seed) {
+    canvas.drawCircle(
+      p + Offset(r * .15, r * .3),
+      r,
+      Paint()..color = Colors.black.withValues(alpha: .3),
+    );
+    _shade(
+      canvas,
+      Rect.fromCircle(center: p, radius: r),
+      _wood(seed),
+      (pt) => canvas.drawCircle(p, r, pt),
+    );
+    canvas.drawCircle(
+      p + Offset(-r * .35, -r * .4),
+      r * .22,
+      Paint()..color = Colors.white.withValues(alpha: .3),
+    );
+  }
+
+  /// حبّة مستطيلة مدوّرة (الشاهد أو الفاصلة) بزاوية.
+  void _long(
+    Canvas canvas,
+    Offset c,
+    double len,
+    double wid,
+    double ang,
+    int seed, {
+    bool light = false,
+  }) {
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(ang);
+    final rect = Rect.fromCenter(center: Offset.zero, width: len, height: wid);
+    final rr = RRect.fromRectAndRadius(rect, Radius.circular(wid * .45));
+    canvas.drawRRect(
+      rr.shift(Offset(wid * .1, wid * .15)),
+      Paint()..color = Colors.black.withValues(alpha: .3),
+    );
+    _shade(
+      canvas,
+      rect,
+      light ? const Color(0xFFB07A42) : _wood(seed),
+      (pt) => canvas.drawRRect(rr, pt),
+    );
+    // حزوز الشاهد.
+    final groove = Paint()
+      ..color = Colors.black.withValues(alpha: .35)
+      ..strokeWidth = wid * .08;
+    for (final f in [-.3, .3]) {
+      canvas.drawLine(
+        Offset(len * f, -wid / 2),
+        Offset(len * f, wid / 2),
+        groove,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width;
+    final r = w * .017;
+    final yT = r * 1.6, yB = yT + r * 3.4, yM = (yT + yB) / 2;
+    final rad = (yB - yT) / 2;
+    final leftX = w * .22, rightX = w - r * 6;
+
+    // صفّان متساويان: لكل صفّ العدد نفسه من الحبّات في المواضع نفسها،
+    // وفاصلة في كل صفّ عند الموضع نفسه.
+    final n = ((rightX - leftX) / (r * 2.05)).floor() + 1;
+    final step = (rightX - leftX) / (n - 1);
+    final sep = (n * .62).round();
+
+    // الخيط الواحد المتدلي من الشاهد، سميك وواضح.
+    final imam = Offset(leftX - r * 4.6, yM + r * 1.6);
+    const ang = -1.0;
+    // الشرّابة كما في شعار التطبيق: عنق قصير ثم خيوط كثيفة تنفرج نحو الأسفل.
+    final from = imam + Offset(-r * 1.4, r * 1.9);
+    final len = w * .2;
+    const threads = 15;
+    final fan = Path()
+      ..moveTo(from.dx - r * .5, from.dy)
+      ..lineTo(from.dx + r * .5, from.dy)
+      ..lineTo(from.dx + r * 2.6, from.dy + len)
+      ..lineTo(from.dx - r * 2.6, from.dy + len)
+      ..close();
+    canvas.drawPath(
+      fan,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF8A5A2C),
+            const Color(0xFF6A3E1C).withValues(alpha: .9),
+          ],
+        ).createShader(fan.getBounds()),
+    );
+    for (var i = 0; i < threads; i++) {
+      final t = i / (threads - 1) * 2 - 1;
+      final top = from + Offset(t * r * .4, 0);
+      final bot = from + Offset(t * r * 2.6 - r * .3, len);
+      canvas.drawPath(
+        Path()
+          ..moveTo(top.dx, top.dy)
+          ..quadraticBezierTo(
+            top.dx + t * r * 1.2,
+            from.dy + len * .5,
+            bot.dx,
+            bot.dy,
+          ),
+        Paint()
+          ..color = (i.isEven ? _cord : const Color(0xFF5A3216)).withValues(
+            alpha: .95,
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * .0035
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    // رباط العنق.
+    final neck = Rect.fromCenter(
+      center: from + Offset(0, r * .5),
+      width: r * 1.9,
+      height: r * 1.1,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(neck, Radius.circular(r * .4)),
+      Paint()..color = const Color(0xFFB07A42),
+    );
+
+    // الخيط الذي يجمع الحبّات، يظهر بينها خفيفًا.
+    final apex = rightX + r * 1.2 + rad + r * 1.4;
+    canvas.drawPath(
+      Path()
+        ..moveTo(imam.dx, imam.dy)
+        ..lineTo(leftX, yT)
+        ..lineTo(rightX, yT)
+        ..quadraticBezierTo(apex, yT, apex, yM)
+        ..quadraticBezierTo(apex, yB, rightX, yB)
+        ..lineTo(leftX, yB)
+        ..lineTo(imam.dx, imam.dy),
+      Paint()
+        ..color = _cord.withValues(alpha: .8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * .35,
+    );
+    // الشاهد ووصلة الصفّين به.
+    for (final y in [yT, yB]) {
+      _bead(
+        canvas,
+        Offset.lerp(Offset(leftX, y), imam, .36)!,
+        r,
+        y == yT ? 61 : 62,
+      );
+    }
+    _long(canvas, imam, r * 5.6, r * 2.3, ang, 2);
+
+    for (var row = 0; row < 2; row++) {
+      final y = row == 0 ? yT : yB;
+      for (var i = 0; i < n; i++) {
+        final p = Offset(leftX + i * step, y);
+        if (i == sep) {
+          _long(canvas, p, r * 2.6, r * 1.8, math.pi / 2, 0, light: true);
+        } else {
+          _bead(canvas, p, r, 11 + row * 37 + i);
+        }
+      }
+    }
+    // العروة: حبّتان على جانبيها، والفاصلة الثالثة في رأسها تقسم السبحة نصفين.
+    final c = Offset(rightX + r * 1.2, yM);
+    for (final a in [-.9, .9]) {
+      _bead(
+        canvas,
+        c + Offset(math.cos(a), math.sin(a)) * rad * 1.1,
+        r,
+        a < 0 ? 90 : 91,
+      );
+    }
+    _long(
+      canvas,
+      c + Offset(rad + r * 1.4, 0),
+      r * 2.6,
+      r * 1.8,
+      math.pi / 2,
+      0,
+      light: true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SubhaPainter old) => false;
 }
 
 /// حبّة السبحة الخشبية.
