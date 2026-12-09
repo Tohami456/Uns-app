@@ -7,7 +7,7 @@ import '../ui/theme.dart';
 import 'awrad.dart';
 import 'more.dart';
 
-/// الوصايا مجموعةً بأسماء المشايخ؛ المرفقة مع التطبيق ثم ما يُنشر بعدها.
+/// الوصايا قائمةً واحدة: المرفقة مع التطبيق ثم ما يُنشر بعدها.
 class WasayaScreen extends StatefulWidget {
   const WasayaScreen({super.key});
   @override
@@ -26,10 +26,6 @@ class _WasayaScreenState extends State<WasayaScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final bySheikh = <String, List<Wasiyya>>{};
-    for (final w in app.wasaya) {
-      bySheikh.putIfAbsent(w.sheikh, () => []).add(w);
-    }
     return Scaffold(
       body: Column(
         children: [
@@ -41,19 +37,17 @@ class _WasayaScreenState extends State<WasayaScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                 children: [
-                  for (final g in bySheikh.entries) ...[
-                    SecTitle(g.key),
-                    for (final w in g.value)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: IconRow(
-                          icon: Ic.dua,
-                          title: w.title,
-                          subtitle: w.source.isEmpty ? null : w.source,
-                          onTap: () => push(context, WasiyyaScreen(item: w)),
-                        ),
+                  // قائمة واحدة متسلسلة: عنوان الوصية ثم اسم صاحبها.
+                  for (final w in app.wasaya)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: IconRow(
+                        icon: Ic.dua,
+                        title: w.title,
+                        subtitle: w.sheikh,
+                        onTap: () => push(context, WasiyyaScreen(item: w)),
                       ),
-                  ],
+                    ),
                 ],
               ),
             ),
