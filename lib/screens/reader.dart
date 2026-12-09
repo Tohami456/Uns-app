@@ -127,7 +127,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(app.num(s.title), style: const TextStyle(fontSize: 17)),
+        flexibleSpace: const HeaderBackground(),
+        title: Text(
+          app.num(s.title),
+          style: TextStyle(fontSize: 17, color: c.lite),
+        ),
         actions: [
           IconButton(
             tooltip: 'المفضلة',
@@ -235,7 +239,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 ..clearSnackBars()
                                 ..showSnackBar(
                                   SnackBar(
-                                    content: Text('تقبّل الله منك · ${s.title}'),
+                                    content: Text(
+                                      'تقبّل الله منك · ${s.title}',
+                                    ),
                                   ),
                                 );
                             },
@@ -250,11 +256,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             padding: const EdgeInsets.only(top: 12),
                             child: Center(
                               child: OutlinedButton(
-                                onPressed: () => Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute(
-                                    builder: (_) => ReaderScreen(section: next),
-                                  ),
-                                ),
+                                onPressed: () => Navigator.of(context)
+                                    .pushReplacement(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            ReaderScreen(section: next),
+                                      ),
+                                    ),
                                 child: Text(
                                   'التالي: ${app.num(next.title)}',
                                   style: const TextStyle(
@@ -312,34 +320,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
     int ii,
     double fs,
   ) {
-    final c = context.c;
     final it = s.items[ii];
     switch (it.type) {
       case ItemType.subheading:
         return Padding(
           padding: const EdgeInsets.fromLTRB(0, 22, 0, 6),
-          child: Row(
-            children: [
-              Expanded(child: Container(height: 1, color: c.line)),
-              Flexible(
-                flex: 4,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    app.num(it.heading ?? ''),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: fDisplay,
-                      fontSize: fs * .95,
-                      fontWeight: FontWeight.w700,
-                      color: c.gold,
-                      height: 1.7,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(child: Container(height: 1, color: c.line)),
-            ],
+          child: ReadingSubheading(
+            app.num(it.heading ?? ''),
+            fontSize: fs * .95,
           ),
         );
       case ItemType.poem:

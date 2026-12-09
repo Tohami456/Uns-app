@@ -44,19 +44,19 @@ class OnsColors extends ThemeExtension<OnsColors> {
   });
 
   static const light = OnsColors(
-    bg: Color(0xFFF4F7F4),
-    surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFE5EEE8),
+    bg: Color(0xFFF7F3E8),
+    surface: Color(0xFFFFFCF4),
+    surface2: Color(0xFFEDE7D6),
     ink: Color(0xFF14251D),
-    muted: Color(0xFF4F6158),
-    line: Color(0xFFE3EAE5),
+    muted: Color(0xFF55605A),
+    line: Color(0xFFE6DDC8),
     green: Color(0xFF007A48),
     greenInk: Color(0xFFFFFFFF),
     greenSoft: Color(0xFFE5F2EB),
     gold: Color(0xFF7A5200),
     goldSoft: Color(0xFFFBF0D5),
-    greenDeep: Color(0xFF00573A),
-    greenText: Color(0xFF007A48),
+    greenDeep: Color(0xFF00402A),
+    greenText: Color(0xFF00603C),
     accent: Color(0xFFE3B23C),
     lite: Color(0xFFFFE08A),
     quran: Color(0xFF007A48),
@@ -102,10 +102,67 @@ extension OnsThemeX on BuildContext {
   OnsColors get c => Theme.of(this).extension<OnsColors>()!;
 }
 
+/// تدرّج الرؤوس والبطاقة البارزة: أخضر غامق جدًا من اليمين يلين نحو اليسار
+/// مع اتجاه القراءة، من درجة الأخضر نفسها، ليبقى الذهبي فوقه مقروءًا.
+LinearGradient headerGradient(OnsColors c) => LinearGradient(
+  begin: Alignment.centerRight,
+  end: Alignment.centerLeft,
+  colors: [
+    c.greenDeep,
+    identical(c, OnsColors.dark) ? c.green : const Color(0xFF006C35),
+  ],
+);
+
+/// خلفية الرؤوس: التدرج ونقش الخاتم بشفافية خفيفة جدًا.
+class HeaderBackground extends StatelessWidget {
+  final Widget? child;
+  final BorderRadius? radius;
+  final List<BoxShadow>? shadow;
+  const HeaderBackground({super.key, this.child, this.radius, this.shadow});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      clipBehavior: radius == null ? Clip.none : Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: headerGradient(c),
+        borderRadius: radius,
+        boxShadow: shadow,
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: KhatamPainter(c.lite.withValues(alpha: .05)),
+            ),
+          ),
+          ?child,
+        ],
+      ),
+    );
+  }
+}
+
+/// البطاقة البارزة (الورد الحاضر): تدرّج الرأس نفسه.
+class FeatureCard extends StatelessWidget {
+  final Widget child;
+  const FeatureCard({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => HeaderBackground(
+    radius: BorderRadius.circular(18),
+    shadow: const [
+      BoxShadow(color: Color(0x33004020), blurRadius: 10, offset: Offset(0, 3)),
+    ],
+    child: child,
+  );
+}
+
 const fText = 'Amiri';
 const fQuran = 'AmiriQuran';
+
 /// خط المصحف (مجمع الملك فهد)، لا يصلح إلا لنصه.
 const fMushaf = 'Hafs';
+
 /// خط النسخ للعناوين والواجهة.
 const fDisplay = 'Naskh';
 const fUi = 'Naskh';
@@ -271,87 +328,137 @@ class ArchHeader extends StatelessWidget {
     final c = context.c;
     return ClipPath(
       clipper: MihrabClipper(),
-      child: Container(
-        color: c.green,
-        padding: const EdgeInsets.fromLTRB(20, 44, 20, 22),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: KhatamPainter(c.lite.withValues(alpha: .14)),
-              ),
-            ),
-            SizedBox(
-              width: double.infinity,
-              child: Column(
-                children: [
-                  if (over != null)
-                    Text(
-                      over!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: c.lite, fontSize: 13),
-                    ),
-                  const SizedBox(height: 6),
+      child: HeaderBackground(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 44, 20, 22),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                if (over != null)
                   Text(
-                    title,
+                    over!,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: fDisplay,
-                      fontSize: 30,
-                      color: c.greenInk,
-                      height: 1.5,
+                      color: c.greenInk.withValues(alpha: .85),
+                      fontSize: 13,
                     ),
                   ),
-                  if (under != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        under!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: c.greenInk.withValues(alpha: .8),
-                          fontSize: 13,
-                        ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: fDisplay,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    color: c.lite,
+                    height: 1.5,
+                  ),
+                ),
+                if (under != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      under!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: c.greenInk.withValues(alpha: .8),
+                        fontSize: 13,
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// عنوان فرعي: شريط ذهبي رفيع في أوله، وخلفية خضراء فاتحة تتلاشى مع اتجاه القراءة.
 class SecTitle extends StatelessWidget {
   final String text;
   const SecTitle(this.text, {super.key});
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 22, 0, 10),
-    child: Row(
-      children: [
-        const StarMark(),
-        const SizedBox(width: 8),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.sizeOf(context).width * .72,
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 10),
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 4),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.centerRight,
+            end: Alignment.centerLeft,
+            colors: [c.greenSoft, c.greenSoft.withValues(alpha: 0)],
           ),
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontFamily: fDisplay,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
+          border: BorderDirectional(
+            start: BorderSide(color: c.accent, width: 4),
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(child: Container(height: 1, color: context.c.line)),
-      ],
-    ),
-  );
+        child: Text(
+          text,
+          style: TextStyle(
+            fontFamily: fDisplay,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: c.greenText,
+            height: 1.6,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// عنوان فرعي داخل نص الورد: في الوسط، بشريط أخضر فاتح يتلاشى من جانبيه.
+class ReadingSubheading extends StatelessWidget {
+  final String text;
+  final double fontSize;
+  const ReadingSubheading(this.text, {super.key, required this.fontSize});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final soft = c.greenSoft;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            soft.withValues(alpha: 0),
+            soft,
+            soft,
+            soft.withValues(alpha: 0),
+          ],
+          stops: const [0, .25, .75, 1],
+        ),
+      ),
+      child: Row(
+        children: [
+          StarMark(size: 10, color: c.accent),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: fDisplay,
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w700,
+                  color: c.greenText,
+                  height: 1.7,
+                ),
+              ),
+            ),
+          ),
+          StarMark(size: 10, color: c.accent),
+        ],
+      ),
+    );
+  }
 }
 
 /// حلقة تقدّم دائرية.
@@ -424,6 +531,7 @@ class GreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final back = Navigator.of(context).canPop();
+    final c = context.c;
     return GreenPanel(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 8, 16, 14),
@@ -439,11 +547,11 @@ class GreenHeader extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: fDisplay,
                       fontSize: 21,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: c.lite,
                       height: 1.6,
                     ),
                   ),
@@ -472,20 +580,14 @@ class GreenPanel extends StatelessWidget {
   const GreenPanel({super.key, required this.child});
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: Container(
+      child: SizedBox(
         width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -.6),
-            radius: 1.2,
-            colors: [c.green, c.greenDeep],
-          ),
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        child: HeaderBackground(
+          radius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+          child: SafeArea(bottom: false, child: child),
         ),
-        child: SafeArea(bottom: false, child: child),
       ),
     );
   }
