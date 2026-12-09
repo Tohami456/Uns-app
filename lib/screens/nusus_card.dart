@@ -95,12 +95,16 @@ class _NassView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final v in n.verses)
-            for (final (i, half) in [v.$1, v.$2].indexed)
-              Text(
-                half,
-                textAlign: i == 0 ? TextAlign.start : TextAlign.end,
-                style: style,
-              ),
+            if (v.$2.isEmpty)
+              // شطر منفرد (خامس التخميس) يُكتب في الوسط.
+              Text(v.$1, textAlign: TextAlign.center, style: style)
+            else
+              for (final (i, half) in [v.$1, v.$2].indexed)
+                Text(
+                  half,
+                  textAlign: i == 0 ? TextAlign.start : TextAlign.end,
+                  style: style,
+                ),
         ],
       );
     } else if (n.isQuran) {

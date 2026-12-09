@@ -31,8 +31,8 @@ for _l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tashkee
 def S(n, a, b=None, fix=()):
     p = POEMS[n]; b = b or a
     vs = [v for v in p['verses'] if a <= v['n'] <= b]
-    assert vs and all(v.get('sadr') for v in vs), (n, a, b)
-    verses = [[v['sadr'], v['ajz']] for v in vs]
+    assert vs and all(v.get('sadr') or f'{n}:{v["n"]}' in TASHKEEL for v in vs), (n, a, b)
+    verses = [[v.get('sadr', ''), v.get('ajz', '')] for v in vs]
     for old, new in fix:  # تصحيحات المراجع (٢٠٢٦-١٢-٠٨)
         hits = [(i, j) for i, l in enumerate(verses) for j, h in enumerate(l) if old in h]
         assert len(hits) == 1, (n, old)
@@ -56,7 +56,7 @@ group('sahar', 'السَّحَر', {'slots': ['sahar']},
   H('«أفضل الصلاة بعد الفريضة صلاة الليل»', 'رواه مسلم'),
   S(540, 1, 2), S(282, 1, 4, fix=[('شاهدوه وأعبدوا', 'شاهدوه واعبدوا')]),
   S(247, 13, 14, fix=[('بحضور ثم قصد صالح', 'بحضورٍ ثم قصدٍ صالحٍ'), ('بعدها لمنى إذا لم تسكر', 'بعدها لُمني إذا لم تَسكرِ')]),
-  S(540, 112), S(540, 136, fix=[('وأسأل وقل ربى فقيرك فارحم', 'واسأل وقل ربي فقيرك فارحم')]), S(242, 4, 5), S(18, 5), S(181, 9, 10),
+  S(540, 112), S(540, 136, fix=[('وأسأل وقل ربى فقيرك فارحم', 'واسأل وقل ربي فقيرك فارحم')]), S(242, 4, 6), S(18, 5), S(181, 9, 10),
 )
 group('fajr', 'الفجر والصبح', {'slots': ['qabl_subh', 'subh']},
   Q(17, 78),
