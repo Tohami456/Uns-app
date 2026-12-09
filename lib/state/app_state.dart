@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/content.dart';
+import '../data/day_cycle.dart';
 import '../data/models.dart';
 import '../data/quran.dart';
 import '../services/notifications.dart';
@@ -189,6 +190,15 @@ class AppState extends ChangeNotifier {
   ({int done, int total}) slotStat(String slot) {
     final l = book.bySlot(slot);
     return (done: l.where(isDone).length, total: l.length);
+  }
+
+  /// نسبة إتمام ورد من أوراد اليوم والليلة (متوسط أقسامه) لليوم الحالي.
+  /// التقدم محفوظ بتاريخ اليوم، فيبدأ من الصفر تلقائيًا عند منتصف الليل.
+  double cyclePct(CycleWird w) {
+    final l = w.sections(book);
+    if (l.isEmpty) return 0;
+    return l.map((s) => isDone(s) ? 1.0 : pct(s)).reduce((a, b) => a + b) /
+        l.length;
   }
 
   void saveProgressNow() => _saveProgress();

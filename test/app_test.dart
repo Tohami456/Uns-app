@@ -346,6 +346,9 @@ void main() {
           .every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
+    // المكتبة تُفتح من صفحة الأوراد بعد أن صار رأس الرئيسية شريط أوراد اليوم.
+    await tester.tap(find.text('الأوراد').last);
+    await settle(tester);
     await tester.tap(find.text('المكتبة').first);
     await settle(tester);
     await settle(tester);
@@ -365,6 +368,9 @@ void main() {
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
+    // المكتبة تُفتح من صفحة الأوراد بعد أن صار رأس الرئيسية شريط أوراد اليوم.
+    await tester.tap(find.text('الأوراد').last);
+    await settle(tester);
     await tester.tap(find.text('المكتبة').first);
     await settle(tester);
     await settle(tester);

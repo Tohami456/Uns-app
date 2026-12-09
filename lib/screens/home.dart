@@ -2,14 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../data/categories.dart';
+import '../data/day_cycle.dart';
 import '../data/models.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
-import '../state/stats.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
-import 'awrad.dart';
 import 'calendar.dart';
 import 'media.dart';
 import 'more.dart';
@@ -141,42 +139,8 @@ class _Header extends StatelessWidget {
     final c = context.c;
     final np = app.times.nextPrayer(now);
     final occ = occasionsOf(hijriOf(now, app.prefs.hijriAdjust));
-    final done = slotOrder.where((k) {
-      final s = app.slotStat(k);
-      return s.total > 0 && s.done >= s.total;
-    }).length;
+    final done = dayCycle.where((w) => app.cyclePct(w) >= 1).length;
     const soft = Color(0xFFE4F3EB);
-
-    Widget shortcut(String icon, String label, Widget page) => Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => push(context, page),
-        child: Column(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              alignment: Alignment.center,
-              child: LineIcon(icon, size: 26, color: c.lite),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
 
     return GreenPanel(
       child: Padding(
@@ -204,27 +168,7 @@ class _Header extends StatelessWidget {
             const SizedBox(height: 10),
             NextOccasionChip(now: now),
             const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                shortcut(
-                  Ic.sunrise,
-                  'أذكار الصباح',
-                  CategoryScreen(category: wirdCategories[3]),
-                ),
-                shortcut(
-                  Ic.moon,
-                  'أذكار المساء',
-                  CategoryScreen(category: wirdCategories[1]),
-                ),
-                shortcut(
-                  Ic.heart,
-                  'الصلاة على النبي ﷺ',
-                  CategoryScreen(category: wirdCategories[4]),
-                ),
-                shortcut(Ic.book, 'المكتبة', const LibraryScreen()),
-              ],
-            ),
+            _CycleStrip(now: now),
             Divider(color: Colors.white.withValues(alpha: .2), height: 26),
             if (np != null)
               Row(
@@ -266,7 +210,7 @@ class _Header extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (var i = 0; i < slotOrder.length; i++)
+                    for (var i = 0; i < dayCycle.length; i++)
                       Container(
                         width: 14,
                         height: 14,
@@ -282,13 +226,138 @@ class _Header extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  'وردي اليوم: ${app.num(done)} من ${app.num(slotOrder.length)}',
+                  'وردي اليوم: ${app.num(done)} من ${app.num(dayCycle.length)}',
                   style: TextStyle(color: c.lite, fontSize: 13),
                 ),
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// شريط أوراد اليوم والليلة: يبدأ من الظهر، يتحرك يمينًا ويسارًا،
+/// ويُظهر الورد الذي حان وقته عند فتح الصفحة بوقت أكبر وبلون ذهبي.
+/// حول كل وقت دائرة يمتلئ لونها بنسبة إتمامه.
+class _CycleStrip extends StatefulWidget {
+  final DateTime now;
+  const _CycleStrip({required this.now});
+  @override
+  State<_CycleStrip> createState() => _CycleStripState();
+}
+
+class _CycleStripState extends State<_CycleStrip> {
+  static const _w = 84.0, _gap = 6.0;
+  final _ctl = ScrollController();
+  bool _placed = false;
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  void _showCurrent(int i) {
+    if (_placed) return;
+    _placed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_ctl.hasClients) return;
+      final p = _ctl.position;
+      final x = i * (_w + _gap) - (p.viewportDimension - _w) / 2;
+      _ctl.jumpTo(x.clamp(p.minScrollExtent, p.maxScrollExtent));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final times = app.times.forDay(widget.now).slots;
+    final cur = currentCycleWird(
+      app.times.currentSlot(widget.now),
+      (w) => app.cyclePct(w) >= 1,
+    );
+    final ci = dayCycle.indexOf(cur);
+    _showCurrent(ci);
+
+    return SizedBox(
+      height: 118,
+      child: ListView.separated(
+        controller: _ctl,
+        scrollDirection: Axis.horizontal,
+        itemCount: dayCycle.length,
+        separatorBuilder: (_, _) => const SizedBox(width: _gap),
+        itemBuilder: (context, i) {
+          final w = dayCycle[i];
+          final pct = app.cyclePct(w);
+          final isCur = i == ci;
+          final full = pct >= 1;
+          return SizedBox(
+            width: _w,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () {
+                final secs = w.sections(app.book);
+                if (secs.isEmpty) return;
+                openReader(
+                  context,
+                  secs.firstWhere(
+                    (s) => !app.isDone(s),
+                    orElse: () => secs.first,
+                  ),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: 62,
+                      height: 62,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox.expand(
+                            child: CircularProgressIndicator(
+                              value: pct,
+                              strokeWidth: 4.5,
+                              strokeCap: StrokeCap.round,
+                              color: full ? const Color(0xFF8FE3B0) : c.lite,
+                              backgroundColor: Colors.white.withValues(
+                                alpha: .18,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            app.fmtTime(times[w.slot]!).split(' ').first,
+                            style: TextStyle(
+                              color: isCur ? c.lite : Colors.white,
+                              fontSize: isCur ? 17 : 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      w.label,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
