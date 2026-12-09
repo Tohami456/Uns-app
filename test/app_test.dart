@@ -79,7 +79,10 @@ void main() {
         for (final e in c.entries) ...e.ids,
     };
     expect(
-      inCategories.length + bookExtras(book).length + hiddenSections.length,
+      inCategories.length +
+          bookExtras(book).length +
+          hiddenSections.length +
+          maghribOnly.length,
       book.sections.length,
     );
   });
@@ -293,10 +296,15 @@ void main() {
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
     expect(app.wasaya.length, 7);
-    expect(app.wasaya.first.sheikh, 'سيدي الشيخ قريب الله رضي الله عنه');
+    expect(
+      app.wasaya.take(5).every(
+        (w) => w.sheikh == 'الشيخ قريب الله ابن أبي صالح الطيبي',
+      ),
+      isTrue,
+    );
     expect(
       app.wasaya
-          .skip(1)
+          .skip(5)
           .every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
@@ -308,8 +316,8 @@ void main() {
     await tester.tap(find.text('وصايا'));
     await settle(tester);
     await settle(tester);
-    expect(find.text('البروفيسور الشيخ الفاتح الحبر'), findsOneWidget);
-    await tester.tap(find.text('في علوّ الهمّة ونبذ الفتور'));
+    expect(find.text('البروفيسور الشيخ الفاتح الحبر'), findsNWidgets(2));
+    await tester.tap(find.text('مقدمة كتاب مختصر مجموع الأوراد'));
     await settle(tester);
     await settle(tester);
     expect(tester.takeException(), isNull);
