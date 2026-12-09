@@ -722,7 +722,7 @@ class _SubhaPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size s) {
-    final w = s.width, h = s.height;
+    final w = s.width;
     final r = w * .017;
     final yT = r * 1.6, yB = yT + r * 3.4, yM = (yT + yB) / 2;
     final rad = (yB - yT) / 2;
@@ -737,22 +737,60 @@ class _SubhaPainter extends CustomPainter {
     // الخيط الواحد المتدلي من الشاهد، سميك وواضح.
     final imam = Offset(leftX - r * 4.6, yM + r * 1.6);
     const ang = -1.0;
-    // الخيط المتدلي من الشاهد بطرفيه، كما في التصميم الأول.
-    final from = imam + Offset(-r * 1.6, r * 2.2);
-    final bend = Offset(w * .045, h * .5);
-    final hang = Paint()
-      ..color = _cord
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * .011
-      ..strokeCap = StrokeCap.round;
-    for (final end in [Offset(w * .03, h * .82), Offset(w * .1, h * .78)]) {
+    // الشرّابة كما في شعار التطبيق: عنق قصير ثم خيوط كثيفة تنفرج نحو الأسفل.
+    final from = imam + Offset(-r * 1.4, r * 1.9);
+    final len = w * .2;
+    const threads = 15;
+    final fan = Path()
+      ..moveTo(from.dx - r * .5, from.dy)
+      ..lineTo(from.dx + r * .5, from.dy)
+      ..lineTo(from.dx + r * 2.6, from.dy + len)
+      ..lineTo(from.dx - r * 2.6, from.dy + len)
+      ..close();
+    canvas.drawPath(
+      fan,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF8A5A2C),
+            const Color(0xFF6A3E1C).withValues(alpha: .9),
+          ],
+        ).createShader(fan.getBounds()),
+    );
+    for (var i = 0; i < threads; i++) {
+      final t = i / (threads - 1) * 2 - 1;
+      final top = from + Offset(t * r * .4, 0);
+      final bot = from + Offset(t * r * 2.6 - r * .3, len);
       canvas.drawPath(
         Path()
-          ..moveTo(from.dx, from.dy)
-          ..quadraticBezierTo(bend.dx, bend.dy, end.dx, end.dy),
-        hang,
+          ..moveTo(top.dx, top.dy)
+          ..quadraticBezierTo(
+            top.dx + t * r * 1.2,
+            from.dy + len * .5,
+            bot.dx,
+            bot.dy,
+          ),
+        Paint()
+          ..color = (i.isEven ? _cord : const Color(0xFF5A3216)).withValues(
+            alpha: .95,
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * .0035
+          ..strokeCap = StrokeCap.round,
       );
     }
+    // رباط العنق.
+    final neck = Rect.fromCenter(
+      center: from + Offset(0, r * .5),
+      width: r * 1.9,
+      height: r * 1.1,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(neck, Radius.circular(r * .4)),
+      Paint()..color = const Color(0xFFB07A42),
+    );
 
     // الخيط الذي يجمع الحبّات، يظهر بينها خفيفًا.
     final apex = rightX + r * 1.2 + rad + r * 1.4;
