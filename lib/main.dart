@@ -63,34 +63,20 @@ class Splash extends StatelessWidget {
   const Splash({super.key});
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     return Scaffold(
-      backgroundColor: c.green,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: KhatamPainter(c.lite.withValues(alpha: .15)),
-            ),
-          ),
-          Center(
+      body: HeaderBackground(
+        child: SizedBox.expand(
+          child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(40),
-                  child: Image.asset(
-                    'assets/images/icon.png',
-                    width: 168,
-                    height: 168,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const AppName(size: 72),
+                const WordLogo(height: 190),
+                const SizedBox(height: 8),
+                const SubhaMark(width: 230),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
