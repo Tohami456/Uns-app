@@ -243,6 +243,8 @@ void main() {
     final n = app.subhaCount(0);
     await tester.pump(const Duration(seconds: 3));
     expect(app.subhaCount(0), n);
+    await tester.tap(find.byKey(const Key('nav-1')));
+    await settle(tester);
     await tester.tap(find.text('أوراد المساء'));
     await settle(tester);
     expect(find.text('راتب السعادة'), findsOneWidget);
@@ -256,6 +258,21 @@ void main() {
       await settle(tester);
       expect(tester.takeException(), isNull, reason: 'tab $i');
     }
+  });
+
+  testWidgets('home calendar opens to the whole month and back', (
+    tester,
+  ) async {
+    await start(tester, size: const Size(390, 3600));
+    expect(find.text('الشهر كاملًا'), findsOneWidget);
+    expect(find.text('الشروق'), findsWidgets);
+    await tester.tap(find.byKey(const Key('cal-toggle')));
+    await settle(tester);
+    expect(find.text('عرض الأسبوع'), findsOneWidget);
+    await tester.tap(find.byTooltip('الشهر التالي'));
+    await settle(tester);
+    expect(find.text('اليوم'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('home shows a renewing text with its source', (tester) async {
@@ -300,7 +317,7 @@ void main() {
           .every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
-    await tester.tap(find.text('المكتبة').first);
+    await tester.tap(find.byKey(const Key('nav-4')));
     await settle(tester);
     await settle(tester);
     expect(find.text('المقدمة'), findsNothing);
@@ -319,7 +336,7 @@ void main() {
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
-    await tester.tap(find.text('المكتبة').first);
+    await tester.tap(find.byKey(const Key('nav-4')));
     await settle(tester);
     await settle(tester);
     await tester.tap(find.text('وصايا'));
