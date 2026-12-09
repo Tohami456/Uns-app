@@ -22,6 +22,12 @@ def Q(s, a, b=None, part=None):
 def H(text, source):
     return {'kind': 'hadith', 'text': text, 'source': source}
 
+TASHKEEL = {}
+for _l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tashkeel.txt')):
+    if _l[:1].isdigit():
+        _k, _s, _a, *_ = [x.strip() for x in _l.split('|')]
+        TASHKEEL[_k] = (_s, _a)
+
 def S(n, a, b=None, fix=()):
     p = POEMS[n]; b = b or a
     vs = [v for v in p['verses'] if a <= v['n'] <= b]
@@ -31,6 +37,8 @@ def S(n, a, b=None, fix=()):
         hits = [(i, j) for i, l in enumerate(verses) for j, h in enumerate(l) if old in h]
         assert len(hits) == 1, (n, old)
         i, j = hits[0]; verses[i][j] = verses[i][j].replace(old, new)
+    # التشكيل المعتمد يحل محل نص الديوان غير المشكول
+    verses = [list(TASHKEEL.get(f'{n}:{v["n"]}', verses[i])) for i, v in enumerate(vs)]
     return {'kind': 'shiir', 'verses': verses,
             'source': f'رشفات المدام، القصيدة {n}، البيت {a}' + (f'–{b}' if b != a else '') + f' (ص {p["page"]})',
             'poem': n, 'lines': [a, b]}
