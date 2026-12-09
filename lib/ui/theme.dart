@@ -495,33 +495,6 @@ class Ring extends StatelessWidget {
   );
 }
 
-/// اسم التطبيق «أُنْس» بالذهبي.
-/// لا يتوفر خط ثلث مجاني، فنستعمل أميري العريض (نسخ كلاسيكي) أقرب المتاح إليه.
-class AppName extends StatelessWidget {
-  final double size;
-  const AppName({super.key, this.size = 34});
-  @override
-  Widget build(BuildContext context) => ShaderMask(
-    blendMode: BlendMode.srcIn,
-    shaderCallback: (r) => const LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [Color(0xFFF6E27A), Color(0xFFD4AF37), Color(0xFFA67C1B)],
-    ).createShader(r),
-    child: Text(
-      'أُنْس',
-      style: TextStyle(
-        fontFamily: fText,
-        fontWeight: FontWeight.w700,
-        fontSize: size,
-        height: 1.6,
-        color: Colors.white,
-        shadows: const [Shadow(color: Color(0x55000000), blurRadius: 6)],
-      ),
-    ),
-  );
-}
-
 /// الرأس الأخضر الموحّد: عنوان بخط النسخ، وشعار «أُنْس».
 class GreenHeader extends StatelessWidget {
   final String title;
@@ -641,6 +614,106 @@ class TariqaLogo extends StatelessWidget {
       ),
     );
   }
+}
+
+/// سبحة خشبية ممدودة تحت اسم التطبيق: حبّات متدرجة، وفاصلتان، وشاهد وشرّابة.
+class SubhaMark extends StatelessWidget {
+  final double width;
+  final Color color;
+  const SubhaMark({super.key, required this.width, required this.color});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: width * .3,
+    child: CustomPaint(painter: _SubhaPainter(color)),
+  );
+}
+
+class _SubhaPainter extends CustomPainter {
+  final Color gold;
+  _SubhaPainter(this.gold);
+  @override
+  void paint(Canvas canvas, Size s) {
+    const n = 25;
+    final r = s.width / (n * 2 + 6);
+    final y0 = r * 1.6;
+    // الخيط: قوس خفيف يتدلّى في الوسط.
+    Offset at(double t) => Offset(
+      s.width - r * 3 - t * (s.width - r * 6),
+      y0 + math.sin(t * math.pi) * r * 1.2,
+    );
+    final string = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i <= 40; i++) {
+      final p = at(i / 40);
+      string.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(
+      string,
+      Paint()
+        ..color = gold.withValues(alpha: .7)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    for (var i = 0; i < n; i++) {
+      final p = at(i / (n - 1));
+      final sep = i == 8 || i == 16;
+      final rr = sep ? r * .75 : r * .92;
+      final rect = Rect.fromCircle(center: p, radius: rr);
+      canvas.drawCircle(
+        p,
+        rr,
+        Paint()
+          ..shader =
+              (sep
+                      ? RadialGradient(
+                          center: const Alignment(-.3, -.4),
+                          colors: [Color.lerp(gold, Colors.white, .5)!, gold],
+                        )
+                      : beadGradient)
+                  .createShader(rect),
+      );
+    }
+    // الشاهد والشرّابة في طرف اليسار.
+    final end = at(1);
+    final imam = Rect.fromCenter(
+      center: end + Offset(-r * 1.6, r * .6),
+      width: r * 1.3,
+      height: r * 2.4,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(imam, Radius.circular(r * .6)),
+      Paint()..shader = beadGradient.createShader(imam),
+    );
+    final top = Offset(imam.center.dx, imam.bottom);
+    final tassel = Path()
+      ..moveTo(top.dx - r * .35, top.dy)
+      ..lineTo(top.dx + r * .35, top.dy)
+      ..lineTo(top.dx + r * 1.1, top.dy + r * 5)
+      ..lineTo(top.dx - r * 1.1, top.dy + r * 5)
+      ..close();
+    canvas.drawPath(
+      tassel,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [gold, Color.lerp(gold, Colors.black, .35)!],
+        ).createShader(tassel.getBounds()),
+    );
+    final thread = Paint()
+      ..color = Color.lerp(gold, Colors.black, .45)!
+      ..strokeWidth = .8;
+    for (var k = -2; k <= 2; k++) {
+      canvas.drawLine(
+        top + Offset(k * r * .12, r * .4),
+        top + Offset(k * r * .4, r * 5),
+        thread,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SubhaPainter old) => old.gold != gold;
 }
 
 /// حبّة السبحة الخشبية.
