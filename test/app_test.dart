@@ -199,6 +199,11 @@ void main() {
     expect(c.lessons.length, 1);
     expect(c.news.first.title, 'new');
     expect(() => Content.parse('[]'), throwsFormatException);
+    final ch = Content.parse(
+      '{"channels":[{"title":"t","url":"https://t.me/s/abc"},{"title":"x","url":"t.me/y"}]}',
+    ).channels;
+    expect(ch.length, 1);
+    expect(ch.first.telegramName, 'abc');
   });
 
   testWidgets('the five tabs and the more page open', (tester) async {
