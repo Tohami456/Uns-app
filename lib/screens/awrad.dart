@@ -10,6 +10,7 @@ import '../ui/theme.dart';
 import 'diwan.dart';
 import 'more.dart';
 import 'reader.dart';
+import 'sanad.dart';
 import 'wasaya.dart';
 
 const _filters = {
@@ -360,7 +361,7 @@ class SectionListScreen extends StatelessWidget {
   );
 }
 
-/// المكتبة: الدواوين، وأقسام الكتاب خارج تصنيفات الأوراد.
+/// المكتبة: الدواوين والوصايا وسند الطريقة، والمنظومات والأدعية خارج التصنيفات.
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
   @override
@@ -371,7 +372,7 @@ class LibraryScreen extends StatelessWidget {
         children: [
           const GreenHeader(
             title: 'المكتبة',
-            subtitle: 'الدواوين والوصايا ومتن الكتاب',
+            subtitle: 'الدواوين والوصايا والمنظومات والسند',
           ),
           Expanded(
             child: ListView(
@@ -393,7 +394,14 @@ class LibraryScreen extends StatelessWidget {
                   subtitle: 'وصايا مشايخ الطريقة',
                   onTap: () => push(context, const WasayaScreen()),
                 ),
-                const SecTitle('من الكتاب'),
+                const SizedBox(height: 8),
+                IconRow(
+                  icon: Ic.tree,
+                  title: 'سند الطريقة',
+                  subtitle: 'السمانية الإمامية القريبية',
+                  onTap: () => push(context, const SanadScreen()),
+                ),
+                const SecTitle('منظومات وأدعية'),
                 for (final s in bookExtras(app.book))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -458,11 +466,6 @@ class SectionTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: c.muted, fontSize: 12),
-                      ),
-                    if (s.counters.isNotEmpty)
-                      Text(
-                        '${app.num(s.counters.length)} ذكرًا معدودًا',
-                        style: TextStyle(color: c.gold, fontSize: 12),
                       ),
                   ],
                 ),

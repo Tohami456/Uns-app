@@ -79,6 +79,7 @@ flutter:
     - assets/images/icon.png
     - assets/images/word.png
     - assets/images/tariqa.png
+    - assets/images/sanad.jpg
     - content/content.json
   fonts:
     - family: Amiri
