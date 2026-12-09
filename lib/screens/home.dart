@@ -188,7 +188,7 @@ class _Header extends StatelessWidget {
               children: [
                 const WordLogo(height: 76),
                 const Spacer(),
-                const TariqaName(height: 64),
+                const TariqaName(width: 170),
               ],
             ),
             const SizedBox(height: 6),

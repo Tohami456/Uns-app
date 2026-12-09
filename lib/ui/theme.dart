@@ -604,14 +604,14 @@ class WordLogo extends StatelessWidget {
   );
 }
 
-/// اسم الطريقة بخط الثلث، بسطرين وبلون عاجي، في رأس الصفحة الرئيسية.
+/// اسم الطريقة بخط الثلث، بسطر واحد وبلون ذهبي، في رأس الصفحة الرئيسية.
 class TariqaName extends StatelessWidget {
-  final double height;
-  const TariqaName({super.key, required this.height});
+  final double width;
+  const TariqaName({super.key, required this.width});
   @override
   Widget build(BuildContext context) => Image.asset(
     'assets/images/tariqa_name.png',
-    height: height,
+    width: width,
     semanticLabel: 'الطريقة السمانية الإمامية القريبية',
   );
 }
