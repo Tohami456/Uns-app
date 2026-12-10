@@ -169,82 +169,29 @@ class _UpdateDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           HeaderBackground(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-              child: Column(
-                children: [
-                  Icon(Icons.system_update_rounded, color: c.lite, size: 40),
-                  const SizedBox(height: 8),
-                  Text(
-                    'يوجد تحديث جديد',
-                    style: TextStyle(
-                      fontFamily: fText,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 24,
-                      color: c.lite,
-                    ),
-                  ),
-                  if (u.version.isNotEmpty)
-                    Text(
-                      'النسخة ${u.version}',
-                      style: const TextStyle(color: Colors.white70, fontSize: 14),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (u.notes.isEmpty)
-                    const Text(
-                      'نزّل النسخة الجديدة لتحصل على آخر التحسينات.',
-                      style: TextStyle(fontSize: 15, height: 1.7),
-                    ),
-                  if (u.notes.isNotEmpty) ...[
-                    Text(
-                      'ما الجديد',
-                      style: TextStyle(
-                        color: c.greenText,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    for (final n in u.notes)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 9, left: 8),
-                              child: Icon(Icons.circle, size: 6, color: c.gold),
-                            ),
-                            Expanded(
-                              child: Text(
-                                n,
-                                style: const TextStyle(fontSize: 15, height: 1.7),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ],
+            child: Container(
+              width: double.infinity,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+              child: Text(
+                'تحديث جديد',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: fText,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 26,
+                  color: c.lite,
+                ),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 Expanded(
                   flex: 3,
-                  child: FilledButton.icon(
+                  child: FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: c.green,
                       foregroundColor: Colors.white,
@@ -257,8 +204,7 @@ class _UpdateDialog extends StatelessWidget {
                         mode: LaunchMode.externalApplication,
                       );
                     },
-                    icon: const Icon(Icons.download_rounded),
-                    label: const Text('تحميل التحديث'),
+                    child: const Text('تحميل التحديث'),
                   ),
                 ),
                 const SizedBox(width: 10),
