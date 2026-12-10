@@ -12,6 +12,7 @@ import 'mawlid.dart';
 import 'more.dart';
 import 'reader.dart';
 import 'sanad.dart';
+import 'videos.dart';
 import 'wasaya.dart';
 
 const _filters = {
@@ -136,7 +137,7 @@ class _AwradScreenState extends State<AwradScreen> {
           IconRow(
             icon: Ic.book,
             title: 'المكتبة',
-            subtitle: 'الدواوين وكتب المولد والوصايا والسند',
+            subtitle: 'الدواوين وكتب المولد والوصايا والسند والفيديوهات',
             onTap: () => push(context, const LibraryScreen()),
           ),
         ];
@@ -380,49 +381,48 @@ class LibraryScreen extends StatelessWidget {
         children: [
           const GreenHeader(
             title: 'المكتبة',
-            subtitle: 'الدواوين وكتب المولد والوصايا والسند',
+            subtitle: 'الدواوين وكتب المولد والوصايا والسند والفيديوهات',
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
               children: [
-                IconRow(
-                  icon: Ic.book,
-                  title: 'الدواوين الشعرية',
-                  subtitle: 'رشفات المدام',
-                  onTap: () => push(
-                    context,
-                    const BarePage('الدواوين الشعرية', DiwansScreen()),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                IconRow(
-                  icon: Ic.book,
-                  title: 'كتب المولد',
-                  subtitle: 'المولد البرزنجي والمولد العثماني',
-                  onTap: () => push(context, const MawalidScreen()),
-                ),
-                const SizedBox(height: 8),
-                IconRow(
-                  icon: Ic.dua,
-                  title: 'وصايا',
-                  subtitle: 'وصايا مشايخ الطريقة',
-                  onTap: () => push(context, const WasayaScreen()),
-                ),
-                const SizedBox(height: 8),
-                IconRow(
-                  icon: Ic.tree,
-                  title: 'سند الطريقة',
-                  subtitle: 'السمانية الإمامية القريبية',
-                  onTap: () => push(context, const SanadScreen()),
-                ),
-                const SizedBox(height: 8),
-                IconRow(
-                  icon: Ic.tree,
-                  leading: const TariqaLogo(size: 50),
-                  title: 'شعار الطريقة',
-                  subtitle: 'اضغط للتكبير',
-                  onTap: () => TariqaLogo.show(context),
+                _TileGrid(
+                  children: [
+                    LibraryTile(
+                      icon: Ic.book,
+                      title: 'دواوين شعرية',
+                      subtitle: 'مديح وقصائد',
+                      onTap: () => push(
+                        context,
+                        const BarePage('دواوين شعرية', DiwansScreen()),
+                      ),
+                    ),
+                    LibraryTile(
+                      icon: Ic.book,
+                      title: 'كتب المولد',
+                      subtitle: 'البرزنجي والعثماني',
+                      onTap: () => push(context, const MawalidScreen()),
+                    ),
+                    LibraryTile(
+                      icon: Ic.dua,
+                      title: 'وصايا',
+                      subtitle: 'نصح وإرشاد القوم',
+                      onTap: () => push(context, const WasayaScreen()),
+                    ),
+                    LibraryTile(
+                      icon: Ic.tree,
+                      title: 'سند الطريقة',
+                      subtitle: 'السمانية الإمامية القريبية',
+                      onTap: () => push(context, const SanadScreen()),
+                    ),
+                    LibraryTile(
+                      icon: Ic.video,
+                      title: 'فيديوهات',
+                      subtitle: 'قناة يوتيوب',
+                      onTap: () => push(context, const VideosScreen()),
+                    ),
+                  ],
                 ),
                 const SecTitle('منظومات وأدعية'),
                 for (final s in bookExtras(app.book))
@@ -434,6 +434,99 @@ class LibraryScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// شبكة من ثلاثة أعمدة يأخذ كل صف فيها ارتفاع أطول مربعاته.
+class _TileGrid extends StatelessWidget {
+  final List<Widget> children;
+  const _TileGrid({required this.children});
+  @override
+  Widget build(BuildContext context) {
+    const n = 3;
+    return Column(
+      children: [
+        for (var r = 0; r < children.length; r += n)
+          Padding(
+            padding: EdgeInsets.only(top: r == 0 ? 0 : 10),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = r; i < r + n; i++) ...[
+                    if (i > r) const SizedBox(width: 10),
+                    Expanded(
+                      child: i < children.length
+                          ? children[i]
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// مربع في شبكة المكتبة: أيقونة وعنوان عريض وتحته وصف صغير.
+class LibraryTile extends StatelessWidget {
+  final String icon, title, subtitle;
+  final VoidCallback onTap;
+  const LibraryTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
+          child: Column(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  gradient: headerGradient(c),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                alignment: Alignment.center,
+                child: LineIcon(icon, color: c.lite),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, height: 1.3, color: c.muted),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

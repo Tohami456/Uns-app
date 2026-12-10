@@ -46,6 +46,8 @@ Future<AppState> start(
     await loadFonts();
     await app.init();
   });
+  // الموقع محدد مسبقًا حتى لا تغطي نافذة اختيار المدينة الشاشة.
+  app.prefs.locationSet = true;
   // المصحف من ملفات المستودع بدل الشبكة.
   app.quran = QuranStore(
     cache: MemoryQuranCache(),
@@ -148,6 +150,44 @@ void main() {
     expect(back.target(2), 140);
   });
 
+  test('subha keeps counts per formula after the order changed', () {
+    // حفظ قديم بالترتيب السابق: كمالية، نورية، تهليل، الله، حسبلة، استغفار.
+    final old = {
+      'phrase': 5,
+      'wirdOn': [false, false, true, false, false, true],
+      'wird': [0, 0, 100, 0, 0, 33],
+      'log': {
+        '2026-12-03': [1, 2, 3, 4, 5, 6],
+      },
+    };
+    final s = SubhaState.fromJson(old);
+    int at(String id) => subhaList.indexWhere((f) => f.id == id);
+    expect(subhaList.length, 9);
+    expect(s.custom, '');
+    expect(s.phrase, at('istighfar'));
+    final c = s.countsOn('2026-12-03');
+    expect(c[at('kamaliya')], 1);
+    expect(c[at('tahlil')], 3);
+    expect(c[at('allah')], 4);
+    expect(c[at('hasbala')], 5);
+    expect(c[at('istighfar')], 6);
+    expect(c[at('unsiya')], 0);
+    expect(s.target(at('tahlil')), 100);
+    expect(s.target(at('istighfar')), 33);
+    final back = SubhaState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map);
+    expect(back.countsOn('2026-12-03'), c);
+    expect(back.phrase, s.phrase);
+  });
+
+  test('the user formula is kept with its own count', () {
+    final s = SubhaState(custom: 'سُبْحَانَ اللَّهِ');
+    s.setCount(customSubha, '2026-12-03', 9);
+    final back = SubhaState.fromJson(jsonDecode(jsonEncode(s.toJson())) as Map);
+    expect(back.text(customSubha), 'سُبْحَانَ اللَّهِ');
+    expect(back.countsOn('2026-12-03')[customSubha], 9);
+    expect(subhaList[customSubha - 1].id, 'allah');
+  });
+
   test('typed digits are accepted in either script', () {
     expect(asciiDigits('١٠0٠ تسبيحة'), '1000');
   });
@@ -161,6 +201,11 @@ void main() {
     expect(c.lessons.length, 1);
     expect(c.news.first.title, 'new');
     expect(() => Content.parse('[]'), throwsFormatException);
+    final ch = Content.parse(
+      '{"channels":[{"title":"t","url":"https://t.me/s/abc"},{"title":"x","url":"t.me/y"}]}',
+    ).channels;
+    expect(ch.length, 1);
+    expect(ch.first.telegramName, 'abc');
   });
 
   testWidgets('the five tabs and the more page open', (tester) async {
@@ -225,10 +270,10 @@ void main() {
     expect(find.text('اكتمل وردك'), findsOneWidget);
 
     // كل صيغة تحتفظ بعدّها.
-    await tester.tap(find.text('اللَّهُ'));
+    await tester.tap(find.text('الحسبلة'));
     await settle(tester);
     expect(app.subhaCount(app.subha.phrase), 0);
-    await tester.tap(find.text('عَدَدَ كَمَالِ اللَّهِ'));
+    await tester.tap(find.text('الصلاة الكمالية'));
     await settle(tester);
     expect(app.subhaCount(0), 6);
   });
@@ -246,6 +291,8 @@ void main() {
     final n = app.subhaCount(0);
     await tester.pump(const Duration(seconds: 3));
     expect(app.subhaCount(0), n);
+    await tester.tap(find.byKey(const Key('nav-1')));
+    await settle(tester);
     await tester.tap(find.text('أوراد المساء'));
     await settle(tester);
     expect(find.text('راتب السعادة'), findsOneWidget);
@@ -259,6 +306,21 @@ void main() {
       await settle(tester);
       expect(tester.takeException(), isNull, reason: 'tab $i');
     }
+  });
+
+  testWidgets('home calendar opens to the whole month and back', (
+    tester,
+  ) async {
+    await start(tester, size: const Size(390, 3600));
+    expect(find.text('الشهر كاملًا'), findsOneWidget);
+    expect(find.text('الشروق'), findsWidgets);
+    await tester.tap(find.byKey(const Key('cal-toggle')));
+    await settle(tester);
+    expect(find.text('عرض الأسبوع'), findsOneWidget);
+    await tester.tap(find.byTooltip('الشهر التالي'));
+    await settle(tester);
+    expect(find.text('اليوم'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('home shows a renewing text with its source', (tester) async {
@@ -286,6 +348,8 @@ void main() {
       before.any((s) => RegExp('^(سورة|رواه|رشفات المدام)').hasMatch(s)),
       isTrue,
     );
+    await tester.ensureVisible(find.byType(NususCard));
+    await settle(tester);
     await tester.tap(find.byType(NususCard));
     await settle(tester);
     expect(shown(), isNot(equals(before)));
@@ -308,7 +372,7 @@ void main() {
           .every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
-    await tester.tap(find.text('المكتبة').first);
+    await tester.tap(find.byKey(const Key('nav-4')));
     await settle(tester);
     await settle(tester);
     expect(find.text('المقدمة'), findsNothing);
@@ -327,7 +391,7 @@ void main() {
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
-    await tester.tap(find.text('المكتبة').first);
+    await tester.tap(find.byKey(const Key('nav-4')));
     await settle(tester);
     await settle(tester);
     await tester.tap(find.text('وصايا'));

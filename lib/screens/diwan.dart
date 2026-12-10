@@ -112,7 +112,7 @@ class Diwan {
   }
 }
 
-/// تبويب «الدواوين الشعرية»: قائمة الدواوين، وأولها رشفات المدام.
+/// تبويب «دواوين شعرية»: قائمة الدواوين، وأولها رشفات المدام.
 class DiwansScreen extends StatelessWidget {
   const DiwansScreen({super.key});
   @override

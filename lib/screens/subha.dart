@@ -147,9 +147,60 @@ class _SubhaScreenState extends State<SubhaScreen> with WidgetsBindingObserver {
   }
 
   void _pick(int k) {
+    if (k == customSubha && AppScope.read(context).subha.custom.isEmpty) {
+      _editCustom();
+      return;
+    }
     _cancel();
     _wirdFocus.unfocus();
     AppScope.read(context).updateSubha((s) => s.phrase = k);
+    setState(() {});
+  }
+
+  /// يكتب المستخدم صيغته أو يعدّلها؛ وحفظها فارغةً يحذفها.
+  Future<void> _editCustom() async {
+    final app = AppScope.read(context);
+    final field = TextEditingController(text: app.subha.custom);
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('أضف صيغة'),
+        content: TextField(
+          controller: field,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 6,
+          maxLength: 400,
+          textDirection: TextDirection.rtl,
+          style: const TextStyle(fontFamily: fText, fontSize: 20),
+          decoration: const InputDecoration(
+            hintText: 'اكتب الصيغة التي تريد التسبيح بها',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, field.text.trim()),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    field.dispose();
+    if (text == null || !mounted) return;
+    _cancel();
+    _wirdFocus.unfocus();
+    app.updateSubha((s) {
+      s.custom = text;
+      if (text.isNotEmpty) {
+        s.phrase = customSubha;
+      } else if (s.phrase == customSubha) {
+        s.phrase = 0;
+      }
+    });
     setState(() {});
   }
 
@@ -163,7 +214,7 @@ class _SubhaScreenState extends State<SubhaScreen> with WidgetsBindingObserver {
     final n = s.countsOn(today)[k];
     final jard = s.jard[k];
     final target = s.target(k);
-    final formula = subhaFormulas[k];
+    final formula = s.text(k);
 
     final wanted = s.wird[k] == 0 ? '' : app.num(s.wird[k]);
     if (asciiDigits(_wird.text) != asciiDigits(wanted) &&
@@ -183,13 +234,20 @@ class _SubhaScreenState extends State<SubhaScreen> with WidgetsBindingObserver {
             foregroundColor: i == k ? Colors.white : c.ink,
             side: BorderSide(color: i == k ? c.green : c.line),
           ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              subhaShort[i],
-              style: const TextStyle(fontFamily: fText, fontSize: 15),
-            ),
-          ),
+          child: i == customSubha
+              ? Text(
+                  s.custom.isEmpty ? '+ أضف صيغة' : s.custom,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontFamily: fText, fontSize: 15),
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    subhaShort[i],
+                    style: const TextStyle(fontFamily: fText, fontSize: 15),
+                  ),
+                ),
         ),
       ),
     );
@@ -228,8 +286,13 @@ class _SubhaScreenState extends State<SubhaScreen> with WidgetsBindingObserver {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
             children: [
-              Row(children: [chip(0), chip(1), chip(2)]),
-              Row(children: [chip(3), chip(4), chip(5)]),
+              for (var r = 0; r < subhaList.length; r += 3)
+                Row(
+                  children: [
+                    for (var i = r; i < r + 3; i++)
+                      i < subhaList.length ? chip(i) : const Spacer(),
+                  ],
+                ),
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 84),
                 child: Center(
@@ -253,6 +316,13 @@ class _SubhaScreenState extends State<SubhaScreen> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+              if (k == customSubha)
+                Center(
+                  child: TextButton(
+                    onPressed: _editCustom,
+                    child: const Text('تعديل الصيغة'),
+                  ),
+                ),
               Center(
                 child: _BeadRing(
                   filled: n % 33,

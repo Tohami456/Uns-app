@@ -45,6 +45,40 @@ class MediaItem {
   }
 }
 
+/// قناة دروس تُفتح في تليجرام أو غيره.
+class Channel {
+  final String id, title, about, url, speaker;
+  const Channel({
+    required this.id,
+    required this.title,
+    required this.url,
+    this.about = '',
+    this.speaker = '',
+  });
+
+  /// اسم القناة في تليجرام إن كان الرابط من t.me.
+  String? get telegramName {
+    final u = Uri.tryParse(url);
+    if (u == null || (u.host != 't.me' && u.host != 'telegram.me')) return null;
+    final seg = u.pathSegments.where((x) => x.isNotEmpty && x != 's').toList();
+    return seg.isEmpty ? null : seg.first;
+  }
+
+  static Channel? fromJson(Object? j) {
+    if (j is! Map) return null;
+    String f(String k) => j[k] is String ? (j[k] as String).trim() : '';
+    final url = f('url');
+    if (f('title').isEmpty || !url.startsWith('https://')) return null;
+    return Channel(
+      id: f('id').isEmpty ? url : f('id'),
+      title: f('title'),
+      url: url,
+      about: f('about'),
+      speaker: f('speaker'),
+    );
+  }
+}
+
 class NewsItem {
   final String id, title, body, category, date;
   const NewsItem({
@@ -104,6 +138,7 @@ class Wasiyya {
 class Content {
   final List<MediaItem> lessons, sama;
   final List<Wasiyya> wasaya;
+  final List<Channel> channels;
 
   /// الأحدث أولًا.
   final List<NewsItem> news;
@@ -112,6 +147,7 @@ class Content {
     this.sama = const [],
     this.news = const [],
     this.wasaya = const [],
+    this.channels = const [],
   });
 
   /// يرمي [FormatException] إن لم يكن النص ملف محتوى صالحًا.
@@ -126,6 +162,7 @@ class Content {
       lessons: list('lessons', MediaItem.fromJson),
       sama: list('sama', MediaItem.fromJson),
       wasaya: list('wasaya', Wasiyya.fromJson),
+      channels: list('channels', Channel.fromJson),
       news: list('news', NewsItem.fromJson)
         ..sort((a, b) => b.date.compareTo(a.date)),
     );

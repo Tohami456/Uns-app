@@ -122,6 +122,8 @@ abstract final class Ic {
       '${_dot(12, 4.5, 2.5)}M12 7v4M6 11h12M6 11v3M18 11v3${_dot(6, 17, 2.5)}${_dot(18, 17, 2.5)}';
   static const dua =
       'M11 20v-6L8 9.5V5.5a1.5 1.5 0 0 1 3 0V12M13 20v-6l3-4.5V5.5a1.5 1.5 0 0 0-3 0V12';
+  static const video =
+      'M5 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM17 10.5l4-2.5v8l-4-2.5M8.5 9.5v5l4-2.5z';
   static const bell = 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4';
 }
 

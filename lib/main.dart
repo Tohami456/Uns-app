@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/awrad.dart';
 import 'screens/home.dart';
+import 'screens/location_setup.dart';
 import 'screens/quran.dart';
 import 'screens/reader.dart';
 import 'screens/subha.dart';
-import 'screens/wafa.dart';
 import 'services/notifications.dart';
 import 'state/app_state.dart';
 import 'ui/nav_bar.dart';
@@ -96,7 +96,14 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) AppScope.read(context).refreshContent();
+      if (!mounted) return;
+      final app = AppScope.read(context);
+      app.refreshContent();
+      if (app.prefs.locationSet) {
+        app.refreshGpsSilently();
+      } else {
+        firstRunLocation(context, app);
+      }
     });
   }
 
@@ -107,7 +114,7 @@ class _ShellState extends State<Shell> {
       const AwradScreen(),
       SubhaScreen(active: tab == 2),
       const QuranScreen(),
-      const WafaScreen(),
+      const LibraryScreen(),
     ];
     return PopScope(
       canPop: tab == 0,

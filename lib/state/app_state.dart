@@ -5,8 +5,10 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/content.dart';
+import '../data/day_cycle.dart';
 import '../data/models.dart';
 import '../data/quran.dart';
+import '../services/location.dart';
 import '../services/notifications.dart';
 import '../services/times.dart';
 import 'prefs.dart';
@@ -102,6 +104,34 @@ class AppState extends ChangeNotifier {
     if (reschedule) rescheduleReminders();
   }
 
+  // ---------------- الموقع ----------------
+  /// يحدّد الموقع من إذن الموقع ويحفظه. [ask]: اطلب الإذن إن لم يُمنح.
+  Future<Located> locate({bool ask = true}) async {
+    final r = await LocationService.locate(ask: ask);
+    if (r.status == LocateStatus.ok) {
+      updatePrefs((p) {
+        p.cityId = 'gps';
+        p.lat = r.lat;
+        p.lng = r.lng;
+        p.placeName = r.name;
+        p.locationSet = true;
+      }, reschedule: true);
+    }
+    return r;
+  }
+
+  /// عند كل تشغيل: إن كان الموقع من الجهاز فحدّثه بصمت إن انتقل المستخدم (أكثر من ٥ كم).
+  Future<void> refreshGpsSilently() async {
+    if (prefs.cityId != 'gps') return;
+    final r = await LocationService.locate(ask: false);
+    if (r.status != LocateStatus.ok) return;
+    if (LocationService.distanceKm(prefs.lat, prefs.lng, r.lat, r.lng) < 5 &&
+        prefs.placeName != 'موقعي الحالي') {
+      return;
+    }
+    await locate(ask: false);
+  }
+
   Future<void> rescheduleReminders() async {
     try {
       await Notifications.instance.reschedule(this);
@@ -189,6 +219,15 @@ class AppState extends ChangeNotifier {
   ({int done, int total}) slotStat(String slot) {
     final l = book.bySlot(slot);
     return (done: l.where(isDone).length, total: l.length);
+  }
+
+  /// نسبة إتمام ورد من أوراد اليوم والليلة (متوسط أقسامه) لليوم الحالي.
+  /// التقدم محفوظ بتاريخ اليوم، فيبدأ من الصفر تلقائيًا عند منتصف الليل.
+  double cyclePct(CycleWird w) {
+    final l = w.sections(book);
+    if (l.isEmpty) return 0;
+    return l.map((s) => isDone(s) ? 1.0 : pct(s)).reduce((a, b) => a + b) /
+        l.length;
   }
 
   void saveProgressNow() => _saveProgress();

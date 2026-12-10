@@ -29,7 +29,7 @@ class _WasayaScreenState extends State<WasayaScreen> {
     return Scaffold(
       body: Column(
         children: [
-          const GreenHeader(title: 'وصايا', subtitle: 'من مشايخ الطريقة'),
+          const GreenHeader(title: 'وصايا', subtitle: 'نصح وإرشاد القوم'),
           Expanded(
             child: RefreshIndicator(
               onRefresh: app.refreshContent,
