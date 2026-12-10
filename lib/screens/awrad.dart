@@ -237,7 +237,8 @@ class IconRow extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontFamily: fTitle,
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -512,7 +513,8 @@ class LibraryTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontFamily: fTitle,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -572,7 +574,8 @@ class SectionTile extends StatelessWidget {
                     Text(
                       app.num(s.title),
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontFamily: fTitle,
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

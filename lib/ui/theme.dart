@@ -167,6 +167,10 @@ const fMushaf = 'Hafs';
 const fDisplay = 'Naskh';
 const fUi = 'Naskh';
 
+/// خط العناوين (عناوين البطاقات والأقسام والصفحات): أميري العريض، كعنوان نافذة التحديث،
+/// وهو يحسن رسم التشكيل في العناوين الطويلة المشكولة.
+const fTitle = 'Amiri';
+
 const fontSteps = [17.0, 19.0, 21.0, 24.0, 28.0];
 
 ThemeData buildTheme(Brightness b) {
@@ -192,8 +196,8 @@ ThemeData buildTheme(Brightness b) {
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
       titleTextStyle: const TextStyle(
-        fontFamily: fUi,
-        fontSize: 20,
+        fontFamily: fTitle,
+        fontSize: 22,
         fontWeight: FontWeight.w700,
         color: Colors.white,
       ),
@@ -401,8 +405,8 @@ class SecTitle extends StatelessWidget {
         child: Text(
           text,
           style: TextStyle(
-            fontFamily: fDisplay,
-            fontSize: 17,
+            fontFamily: fTitle,
+            fontSize: 19,
             fontWeight: FontWeight.w700,
             color: c.greenText,
             height: 1.6,
@@ -521,8 +525,8 @@ class GreenHeader extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontFamily: fDisplay,
-                      fontSize: 21,
+                      fontFamily: fTitle,
+                      fontSize: 24,
                       fontWeight: FontWeight.w700,
                       color: c.lite,
                       height: 1.6,
