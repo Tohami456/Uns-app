@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/notifications.dart';
 import '../services/times.dart';
+import '../services/update.dart';
 import '../state/app_state.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
@@ -512,6 +513,9 @@ class SettingsScreen extends StatelessWidget {
             },
             child: const Text('إعادة تعيين أوراد اليوم'),
           ),
+          const SizedBox(height: 18),
+          const SecTitle('عن التطبيق'),
+          const _VersionCard(),
         ],
       ),
     );
@@ -523,6 +527,65 @@ class SettingsScreen extends StatelessWidget {
     final r = await app.locate();
     m.hideCurrentSnackBar();
     m.showSnackBar(SnackBar(content: Text(locateMessage(r))));
+  }
+}
+
+/// رقم النسخة المثبّتة، وزرّ للتحقق من وجود تحديث.
+class _VersionCard extends StatelessWidget {
+  const _VersionCard();
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FutureBuilder<AppVersion>(
+              future: AppVersion.current(),
+              builder: (context, snap) {
+                final v = snap.data;
+                return Row(
+                  children: [
+                    const Expanded(
+                      child: Text('رقم النسخة', style: TextStyle(fontSize: 14)),
+                    ),
+                    if (v != null && v.name.isNotEmpty)
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: v.name,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: c.greenText,
+                                fontSize: 15,
+                              ),
+                            ),
+                            if (v.build > 0)
+                              TextSpan(
+                                text: '  (بناء ${app.num(v.build)})',
+                                style: TextStyle(color: c.muted, fontSize: 13),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => UpdateService.checkManually(context),
+              icon: const Icon(Icons.refresh_rounded, size: 20),
+              label: const Text('التحقق من التحديثات'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

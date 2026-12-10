@@ -7,6 +7,9 @@ on:
     paths-ignore: ['content/**']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -56,3 +59,15 @@ jobs:
         with:
           name: ons-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      # رابط تحميل ثابت لآخر نسخة، يفتحه زرّ «تحميل التحديث» في التطبيق:
+      # https://github.com/Tohami456/Uns-app/releases/download/apk/ons.apk
+      - name: Publish the APK at a fixed download link
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk ons.apk
+          gh release view apk > /dev/null 2>&1 \
+            || gh release create apk --title "أُنْس — آخر نسخة" --notes "آخر نسخة من تطبيق أُنْس." --latest
+          gh release upload apk ons.apk --clobber
+          echo "Build number: $((100 + ${{ github.run_number }}))" >> "$GITHUB_STEP_SUMMARY"
