@@ -7,6 +7,7 @@ import 'screens/quran.dart';
 import 'screens/reader.dart';
 import 'screens/subha.dart';
 import 'services/notifications.dart';
+import 'services/update.dart';
 import 'state/app_state.dart';
 import 'ui/nav_bar.dart';
 import 'ui/theme.dart';
@@ -101,6 +102,8 @@ class _ShellState extends State<Shell> {
       app.refreshContent();
       if (app.prefs.locationSet) {
         app.refreshGpsSilently();
+        // أول تشغيل مشغول بطلب الموقع؛ التنبيه بالتحديث من المرة التالية.
+        UpdateService.checkOnLaunch(context);
       } else {
         firstRunLocation(context, app);
       }
