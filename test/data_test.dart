@@ -71,6 +71,19 @@ void main() {
     }
   });
 
+  test('a prayer wird is current from the adhan until the next wird', () {
+    final ts = TimesService(Prefs());
+    final d = ts.forDay(DateTime(2026, 12, 2));
+    const m = Duration(minutes: 1);
+    expect(d.startOf('dhuhr'), d.prayers['dhuhr']);
+    expect(d.startOf('ghurub'), d.slots['ghurub']);
+    expect(ts.currentSlot(d.prayers['dhuhr']!.subtract(m)), 'duha');
+    expect(ts.currentSlot(d.prayers['dhuhr']!.add(m)), 'dhuhr');
+    expect(ts.currentSlot(d.prayers['asr']!.subtract(m)), 'dhuhr');
+    expect(ts.currentSlot(d.prayers['fajr']!.add(m)), 'qabl_subh');
+    expect(ts.currentSlot(d.slots['subh']!.add(m)), 'subh');
+  });
+
   test('offsets are configurable', () {
     final p = Prefs();
     final a = TimesService(p).forDay(DateTime(2026, 12, 2)).slots['ghurub']!;

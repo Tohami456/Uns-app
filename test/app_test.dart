@@ -244,6 +244,11 @@ void main() {
     expect(today, lessThan(realm));
   });
 
+  testWidgets('the wird of the time glows until it is done', (tester) async {
+    await start(tester);
+    expect(find.byKey(const Key('current-wird-glow')), findsOneWidget);
+  });
+
   testWidgets('empty sections stay hidden and show once published', (
     tester,
   ) async {

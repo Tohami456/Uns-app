@@ -88,10 +88,26 @@ const slotHint = {
   'isha': 'بعد صلاة العشاء',
 };
 
+/// أوراد تتبع صلاة مفروضة: يبدأ وقتها بدخول وقت الصلاة (الأذان)،
+/// ويبقى حتى يبدأ الورد التالي. أوراد الصبح تبدأ بعد ما قبل الصبح، فلها موعدها.
+const prayerOfSlot = {
+  'qabl_subh': 'fajr',
+  'dhuhr': 'dhuhr',
+  'asr': 'asr',
+  'maghrib': 'maghrib',
+  'isha': 'isha',
+};
+
 class DayTimes {
   final Map<String, DateTime> prayers;
   final Map<String, DateTime> slots;
   const DayTimes(this.prayers, this.slots);
+
+  /// بداية وقت الورد: الأذان لأوراد الصلوات، وموعد الورد لغيرها.
+  DateTime startOf(String slot) {
+    final pr = prayerOfSlot[slot];
+    return pr == null ? slots[slot]! : prayers[pr]!;
+  }
 }
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -147,11 +163,12 @@ class TimesService {
     });
   }
 
+  /// الورد الحالي: آخر ورد بدأ وقته (انظر [DayTimes.startOf]).
   String currentSlot(DateTime now) {
-    final st = forDay(now).slots;
+    final d = forDay(now);
     String? cur;
     for (final k in slotOrder) {
-      if (!st[k]!.isAfter(now)) cur = k;
+      if (!d.startOf(k).isAfter(now)) cur = k;
     }
     return cur ?? 'isha';
   }

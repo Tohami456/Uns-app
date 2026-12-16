@@ -255,13 +255,21 @@ class _CycleStrip extends StatefulWidget {
   State<_CycleStrip> createState() => _CycleStripState();
 }
 
-class _CycleStripState extends State<_CycleStrip> {
+class _CycleStripState extends State<_CycleStrip>
+    with SingleTickerProviderStateMixin {
   static const _w = 84.0, _gap = 6.0;
   final _ctl = ScrollController();
   bool _placed = false;
 
+  /// نبض ذهبي هادئ حول ورد الوقت ما دام لم يكتمل، يدعو إلى النقر للبدء.
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
   @override
   void dispose() {
+    _pulse.dispose();
     _ctl.dispose();
     super.dispose();
   }
@@ -281,13 +289,21 @@ class _CycleStripState extends State<_CycleStrip> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final c = context.c;
-    final times = app.times.forDay(widget.now).slots;
+    final day = app.times.forDay(widget.now);
     final cur = currentCycleWird(
       app.times.currentSlot(widget.now),
       (w) => app.cyclePct(w) >= 1,
     );
     final ci = dayCycle.indexOf(cur);
     _showCurrent(ci);
+    final pulse =
+        app.cyclePct(cur) < 1 && !MediaQuery.disableAnimationsOf(context);
+    if (pulse && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!pulse && _pulse.isAnimating) {
+      _pulse.stop();
+      _pulse.value = 0;
+    }
 
     return SizedBox(
       height: 118,
@@ -317,35 +333,40 @@ class _CycleStripState extends State<_CycleStrip> {
                 );
               },
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+                padding: const EdgeInsets.fromLTRB(4, 9, 4, 2),
                 child: Column(
                   children: [
-                    SizedBox(
-                      width: 62,
-                      height: 62,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox.expand(
-                            child: CircularProgressIndicator(
-                              value: pct,
-                              strokeWidth: 4.5,
-                              strokeCap: StrokeCap.round,
-                              color: full ? const Color(0xFF8FE3B0) : c.lite,
-                              backgroundColor: Colors.white.withValues(
-                                alpha: .18,
+                    _Glow(
+                      on: isCur && !full,
+                      anim: _pulse,
+                      color: c.accent,
+                      child: SizedBox(
+                        width: 62,
+                        height: 62,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            SizedBox.expand(
+                              child: CircularProgressIndicator(
+                                value: pct,
+                                strokeWidth: 4.5,
+                                strokeCap: StrokeCap.round,
+                                color: full ? const Color(0xFF8FE3B0) : c.lite,
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: .18,
+                                ),
                               ),
                             ),
-                          ),
-                          Text(
-                            app.fmtTime(times[w.slot]!).split(' ').first,
-                            style: TextStyle(
-                              color: isCur ? c.lite : Colors.white,
-                              fontSize: isCur ? 17 : 13,
-                              fontWeight: FontWeight.w700,
+                            Text(
+                              app.fmtTime(day.startOf(w.slot)).split(' ').first,
+                              style: TextStyle(
+                                color: isCur ? c.lite : Colors.white,
+                                fontSize: isCur ? 17 : 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -366,6 +387,50 @@ class _CycleStripState extends State<_CycleStrip> {
           );
         },
       ),
+    );
+  }
+}
+
+/// هالة ذهبية تنبض حول دائرة ورد الوقت.
+class _Glow extends StatelessWidget {
+  final bool on;
+  final Animation<double> anim;
+  final Color color;
+  final Widget child;
+  const _Glow({
+    required this.on,
+    required this.anim,
+    required this.color,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!on) return child;
+    return AnimatedBuilder(
+      animation: anim,
+      child: child,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(anim.value);
+        return DecoratedBox(
+          key: const Key('current-wird-glow'),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: color.withValues(alpha: .45 + .55 * t),
+              width: 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: .25 + .45 * t),
+                blurRadius: 3 + 5 * t,
+                spreadRadius: .5 + 1.5 * t,
+              ),
+            ],
+          ),
+          child: child,
+        );
+      },
     );
   }
 }
