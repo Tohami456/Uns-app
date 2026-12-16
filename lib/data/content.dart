@@ -205,3 +205,10 @@ abstract final class ContentStore {
     return null;
   }
 }
+
+/// في «الدروس» مادة أو قناة منشورة؟
+bool hasLessons(Content c) => c.lessons.isNotEmpty || c.channels.isNotEmpty;
+
+/// في «من رحاب المسيد» شيء منشور؟ وإلا لم يُعرض القسم.
+bool realmHasContent(Content c) =>
+    hasLessons(c) || c.sama.isNotEmpty || c.news.isNotEmpty;

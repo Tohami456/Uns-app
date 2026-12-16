@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/content.dart';
 import '../data/day_cycle.dart';
 import '../data/models.dart';
 import '../services/times.dart';
@@ -73,11 +74,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SecTitle('من رحاب المسيد'),
-                    const _Realm(),
-                    const SizedBox(height: 12),
-                    const _Services(),
-                    const SizedBox(height: 12),
+                    // الورد أولًا: هو غاية التطبيق، ثم ما يعين عليه، ثم أخبار المسيد.
+                    const SizedBox(height: 14),
                     _Continue(slot: cur),
                     const SizedBox(height: 12),
                     NususCard(now: now),
@@ -91,6 +89,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    const _Services(),
+                    if (realmHasContent(app.content)) ...[
+                      const SecTitle('من رحاب المسيد'),
+                      const _Realm(),
+                    ],
                     const SecTitle('التقويم'),
                     const HomeCalendar(),
                   ],
@@ -426,16 +430,23 @@ class _Realm extends StatelessWidget {
     Widget tile(String icon, String label, Widget page) => Expanded(
       child: _Tile(icon, label, () => push(context, page), filled: true),
     );
+    // لا يظهر قسم ليس فيه شيء منشور، ويظهر وحده عند أول نشر.
+    final tiles = [
+      if (hasLessons(app.content))
+        tile(Ic.mic, 'الدروس', const LessonsScreen()),
+      if (app.content.sama.isNotEmpty)
+        tile(Ic.wave, 'السماع', const SamaScreen()),
+      if (news.isNotEmpty) tile(Ic.news, 'أخبار المسيد', const NewsScreen()),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            tile(Ic.mic, 'الدروس', const LessonsScreen()),
-            const SizedBox(width: 10),
-            tile(Ic.wave, 'السماع', const SamaScreen()),
-            const SizedBox(width: 10),
-            tile(Ic.news, 'أخبار المسيد', const NewsScreen()),
+            for (var i = 0; i < tiles.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              tiles[i],
+            ],
           ],
         ),
         if (news.isNotEmpty) ...[

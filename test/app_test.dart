@@ -221,12 +221,69 @@ void main() {
     await tester.tap(find.byTooltip('الإعدادات والمزيد'));
     await settle(tester);
     await settle(tester);
+    // «المزيد» لما ليس له مكان غيره فقط.
+    expect(find.text('مواعيد الأوراد والتنبيه'), findsOneWidget);
+    expect(find.text('الإعدادات'), findsOneWidget);
+    expect(find.text('المكتبة'), findsNothing);
+    expect(find.text('السماع'), findsNothing);
+    await tester.tap(find.text('مواعيد الأوراد والتنبيه'));
+    await settle(tester);
+    await settle(tester);
+    // موعد الورد وتنبيهه في صفحة واحدة.
+    expect(find.text('الغروب قبل المغرب'), findsOneWidget);
+    expect(find.text('التنبيه لكل وِرد'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home leads with the wird of the time', (tester) async {
+    await start(tester, size: const Size(390, 3000));
+    final wird = tester.getTopLeft(find.textContaining('وِرد الوقت')).dy;
+    final realm = tester.getTopLeft(find.text('من رحاب المسيد')).dy;
+    final today = tester.getTopLeft(find.text('أوراد اليوم')).dy;
+    expect(wird, lessThan(today));
+    expect(today, lessThan(realm));
+  });
+
+  testWidgets('empty sections stay hidden and show once published', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 3000));
+    app.content = Content.parse('{}');
+    app.updatePrefs((_) {});
+    await settle(tester);
+    expect(find.text('من رحاب المسيد'), findsNothing);
+    await tester.tap(find.byKey(const Key('nav-4')));
+    await settle(tester);
+    expect(find.text('صوتيات ومرئيات'), findsOneWidget);
+    expect(find.text('السماع'), findsNothing);
+    expect(find.text('فيديوهات'), findsOneWidget);
+
+    app.content = Content.parse(
+      '{"sama":[{"title":"قصيدة","kind":"inshad","type":"audio",'
+      '"url":"https://example.com/a.mp3"}]}',
+    );
+    app.updatePrefs((_) {});
+    await settle(tester);
     expect(find.text('السماع'), findsOneWidget);
     await tester.tap(find.text('السماع'));
     await settle(tester);
     await settle(tester);
     expect(find.text('قوائم التشغيل'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the book poems and prayers sit with the awrad', (tester) async {
+    await start(tester, size: const Size(390, 2400));
+    await tester.tap(find.byKey(const Key('nav-4')));
+    await settle(tester);
+    expect(find.text('منظومات وأدعية'), findsNothing);
+    await tester.tap(find.byKey(const Key('nav-1')));
+    await settle(tester);
+    await tester.tap(find.text('منظومات وأدعية'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('السينية'), findsOneWidget);
+    expect(find.text('التوسل السماني'), findsOneWidget);
   });
 
   testWidgets('awrad categories lead to their awrad', (tester) async {
@@ -361,9 +418,9 @@ void main() {
     final app = await start(tester, size: const Size(390, 2400));
     expect(app.wasaya.length, 7);
     expect(
-      app.wasaya.take(5).every(
-        (w) => w.sheikh == 'الشيخ قريب الله ابن أبي صالح الطيبي',
-      ),
+      app.wasaya
+          .take(5)
+          .every((w) => w.sheikh == 'الشيخ قريب الله ابن أبي صالح الطيبي'),
       isTrue,
     );
     expect(

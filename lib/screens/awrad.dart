@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/categories.dart';
+import '../data/content.dart';
 import '../data/models.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
@@ -9,6 +10,7 @@ import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'diwan.dart';
 import 'mawlid.dart';
+import 'media.dart';
 import 'more.dart';
 import 'reader.dart';
 import 'sanad.dart';
@@ -134,12 +136,6 @@ class _AwradScreenState extends State<AwradScreen> {
                 onTap: () => push(context, CategoryScreen(category: cat)),
               ),
             ),
-          IconRow(
-            icon: Ic.book,
-            title: 'المكتبة',
-            subtitle: 'الدواوين وكتب المولد والوصايا والسند والفيديوهات',
-            onTap: () => push(context, const LibraryScreen()),
-          ),
         ];
     }
   }
@@ -371,7 +367,8 @@ class SectionListScreen extends StatelessWidget {
   );
 }
 
-/// المكتبة: الدواوين وكتب المولد والوصايا وسند الطريقة، والمنظومات والأدعية خارج التصنيفات.
+/// المكتبة: الكتب (الدواوين والمولد والوصايا والسند)، ثم الصوتيات والمرئيات.
+/// الدروس والسماع لا تظهر حتى يُنشر فيها شيء.
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
   @override
@@ -382,12 +379,13 @@ class LibraryScreen extends StatelessWidget {
         children: [
           const GreenHeader(
             title: 'المكتبة',
-            subtitle: 'الدواوين وكتب المولد والوصايا والسند والفيديوهات',
+            subtitle: 'الكتب والدواوين والصوتيات والمرئيات',
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
+                const SecTitle('الكتب'),
                 _TileGrid(
                   children: [
                     LibraryTile(
@@ -417,6 +415,25 @@ class LibraryScreen extends StatelessWidget {
                       subtitle: 'السمانية الإمامية القريبية',
                       onTap: () => push(context, const SanadScreen()),
                     ),
+                  ],
+                ),
+                const SecTitle('صوتيات ومرئيات'),
+                _TileGrid(
+                  children: [
+                    if (hasLessons(app.content))
+                      LibraryTile(
+                        icon: Ic.mic,
+                        title: 'الدروس',
+                        subtitle: 'محاضرات وقنوات',
+                        onTap: () => push(context, const LessonsScreen()),
+                      ),
+                    if (app.content.sama.isNotEmpty)
+                      LibraryTile(
+                        icon: Ic.wave,
+                        title: 'السماع',
+                        subtitle: 'إنشاد ومدائح',
+                        onTap: () => push(context, const SamaScreen()),
+                      ),
                     LibraryTile(
                       icon: Ic.video,
                       title: 'فيديوهات',
@@ -425,12 +442,6 @@ class LibraryScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SecTitle('منظومات وأدعية'),
-                for (final s in bookExtras(app.book))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: SectionTile(section: s),
-                  ),
               ],
             ),
           ),

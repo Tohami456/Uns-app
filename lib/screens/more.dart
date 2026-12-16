@@ -10,8 +10,6 @@ import '../ui/theme.dart';
 import 'awrad.dart';
 import 'calendar.dart';
 import 'location_setup.dart';
-import 'media.dart';
-import 'times.dart';
 
 void push(BuildContext context, Widget w) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
@@ -22,32 +20,22 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = <(String, String, String, Widget)>[
       (
-        Ic.compass,
-        'المواقيت والقبلة',
-        'مواقيت الصلاة والأوراد واتجاه القبلة',
-        const BarePage('المواقيت والقبلة', TimesScreen()),
+        Ic.bell,
+        'مواعيد الأوراد والتنبيه',
+        'موعد كل وِرد وتنبيهه عند الموعد أو قبله',
+        const RemindersScreen(),
+      ),
+      (
+        Ic.awrad,
+        'الإعدادات',
+        'الموقع وحساب المواقيت والقراءة والمظهر',
+        const SettingsScreen(),
       ),
       (
         Ic.calendar,
         'التقويم',
         'التاريخ الهجري والمناسبات',
         const BarePage('التقويم', CalendarScreen()),
-      ),
-      (Ic.book, 'المكتبة', 'الدواوين وكتب المولد والوصايا والسند والفيديوهات', const LibraryScreen()),
-      (Ic.mic, 'الدروس والمحاضرات', 'صوتي ومرئي وروابط', const LessonsScreen()),
-      (Ic.wave, 'السماع', 'إنشاد ومدائح', const SamaScreen()),
-      (Ic.news, 'أخبار المسيد', 'الشيخ والمريدون والطريقة', const NewsScreen()),
-      (
-        Ic.bell,
-        'التنبيهات',
-        'تنبيه لكل وِرد عند الموعد أو قبله',
-        const RemindersScreen(),
-      ),
-      (
-        Ic.awrad,
-        'الإعدادات',
-        'المدينة والحساب والمظهر ومواعيد الأوراد',
-        const SettingsScreen(),
       ),
       (Ic.heart, 'عن أُنْس', 'الطريقة والوقف', const AboutScreen()),
     ];
@@ -84,8 +72,10 @@ class BarePage extends StatelessWidget {
   final Widget child;
   const BarePage(this.title, this.child, {super.key});
   @override
-  Widget build(BuildContext context) =>
-      Scaffold(appBar: AppBar(title: Text(title)), body: child);
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: child,
+  );
 }
 
 // ---------------- التنبيهات ----------------
@@ -98,7 +88,7 @@ class RemindersScreen extends StatelessWidget {
     final c = context.c;
     final st = app.times.forDay(DateTime.now()).slots;
     return Scaffold(
-      appBar: AppBar(title: const Text('التنبيهات')),
+      appBar: AppBar(title: const Text('مواعيد الأوراد والتنبيه')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -132,7 +122,9 @@ class RemindersScreen extends StatelessWidget {
             icon: const Icon(Icons.notifications_active_outlined),
             label: const Text('السماح بالتنبيهات وجدولتها'),
           ),
-          const SizedBox(height: 12),
+          const SecTitle('مواعيد الأوراد'),
+          const WirdTimesCard(),
+          const SecTitle('التنبيه لكل وِرد'),
           for (final k in slotOrder)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -217,10 +209,9 @@ class RemindersScreen extends StatelessWidget {
   }
 }
 
-// ---------------- الإعدادات ----------------
-
-class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+/// مواعيد الأوراد العشرة بالنسبة إلى مواقيت الصلاة، وتُضبط مع تنبيهاتها في صفحة واحدة.
+class WirdTimesCard extends StatelessWidget {
+  const WirdTimesCard({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -297,6 +288,93 @@ class SettingsScreen extends StatelessWidget {
         ),
       );
     }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'هذه تقديرات حتى تُعتمد، فاضبطها بما يوافق عمل المسيد.',
+              style: TextStyle(color: c.gold, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            offset(
+              'after_prayer',
+              'أوراد الظهر والعصر والمغرب والعشاء بعد الأذان',
+              max: 60,
+            ),
+            offset('qabl_subh', 'ما قبل صلاة الصبح بعد أذان الفجر', max: 60),
+            offset('subh', 'أوراد الصبح بعد أذان الفجر', max: 90),
+            offset('ishraq', 'الإشراق بعد الشروق', max: 60),
+            offset('duha', 'الضحى بعد الشروق', min: 20, max: 300, step: 10),
+            offset('ghurub', 'الغروب قبل المغرب', max: 120),
+            const Divider(),
+            seg(
+              'السحر',
+              [
+                ('last_third', 'أول الثلث الأخير من الليل'),
+                ('before_fajr', 'قبل الفجر بمدة'),
+              ],
+              p.saharMode,
+              (v) => app.updatePrefs((p) => p.saharMode = v, reschedule: true),
+            ),
+            if (p.saharMode == 'before_fajr')
+              offset(
+                'sahar_before_fajr',
+                'السحر قبل الفجر',
+                min: 15,
+                max: 240,
+                step: 15,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------- الإعدادات ----------------
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final p = app.prefs;
+
+    Widget seg<T>(
+      String label,
+      List<(T, String)> opts,
+      T value,
+      void Function(T) on,
+    ) => Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(color: c.muted, fontSize: 13)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final o in opts)
+                ChoiceChip(
+                  label: Text(o.$2),
+                  selected: o.$1 == value,
+                  showCheckmark: false,
+                  selectedColor: c.goldSoft,
+                  onSelected: (_) => on(o.$1),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('الإعدادات')),
@@ -386,61 +464,11 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SecTitle('مواعيد الأوراد'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'هذه تقديرات حتى تُعتمد، فاضبطها بما يوافق عمل المسيد.',
-                    style: TextStyle(color: c.gold, fontSize: 12),
-                  ),
-                  const SizedBox(height: 8),
-                  offset(
-                    'after_prayer',
-                    'أوراد الظهر والعصر والمغرب والعشاء بعد الأذان',
-                    max: 60,
-                  ),
-                  offset(
-                    'qabl_subh',
-                    'ما قبل صلاة الصبح بعد أذان الفجر',
-                    max: 60,
-                  ),
-                  offset('subh', 'أوراد الصبح بعد أذان الفجر', max: 90),
-                  offset('ishraq', 'الإشراق بعد الشروق', max: 60),
-                  offset(
-                    'duha',
-                    'الضحى بعد الشروق',
-                    min: 20,
-                    max: 300,
-                    step: 10,
-                  ),
-                  offset('ghurub', 'الغروب قبل المغرب', max: 120),
-                  const Divider(),
-                  seg(
-                    'السحر',
-                    [
-                      ('last_third', 'أول الثلث الأخير من الليل'),
-                      ('before_fajr', 'قبل الفجر بمدة'),
-                    ],
-                    p.saharMode,
-                    (v) => app.updatePrefs(
-                      (p) => p.saharMode = v,
-                      reschedule: true,
-                    ),
-                  ),
-                  if (p.saharMode == 'before_fajr')
-                    offset(
-                      'sahar_before_fajr',
-                      'السحر قبل الفجر',
-                      min: 15,
-                      max: 240,
-                      step: 15,
-                    ),
-                ],
-              ),
-            ),
+          IconRow(
+            icon: Ic.bell,
+            title: 'مواعيد الأوراد والتنبيه',
+            subtitle: 'متى يُقرأ كل وِرد، ومتى يُنبَّه له',
+            onTap: () => push(context, const RemindersScreen()),
           ),
           const SecTitle('القراءة والمظهر'),
           Card(
