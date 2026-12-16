@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'data/day_cycle.dart';
 import 'screens/awrad.dart';
 import 'screens/home.dart';
 import 'screens/location_setup.dart';
@@ -19,13 +20,21 @@ void main() async {
   final state = AppState();
   runApp(OnsApp(state: state));
   await state.init();
+  // التنبيه يفتح أول ما لم يكتمل من مجموعة ذلك الوقت.
   Notifications.instance.onOpenSlot = (slot) {
-    final secs = state.book.bySlot(slot);
-    if (secs.isNotEmpty) {
-      navKey.currentState?.push(
-        MaterialPageRoute(builder: (_) => ReaderScreen(section: secs.first)),
-      );
-    }
+    final w = groupOfSlot(slot);
+    if (w == null) return;
+    final secs = w.sections(state.book);
+    if (secs.isEmpty) return;
+    final s = secs.firstWhere(
+      (s) => !state.isDone(s),
+      orElse: () => secs.first,
+    );
+    navKey.currentState?.push(
+      MaterialPageRoute(
+        builder: (_) => ReaderScreen(section: s, group: w),
+      ),
+    );
   };
 }
 

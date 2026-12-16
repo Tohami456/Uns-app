@@ -104,10 +104,11 @@ class _AwradScreenState extends State<AwradScreen> {
     switch (filter) {
       case 'daily':
         return [
-          for (final k in slotOrder) ...[
-            SecTitle('${app.book.slotName(k)} · ${slotHint[k]}'),
-            for (final s in app.book.bySlot(k)) tile(s),
-          ],
+          for (final k in slotOrder)
+            if (app.book.bySlot(k).isNotEmpty) ...[
+              SecTitle('${app.book.slotName(k)} · ${slotHint[k]}'),
+              for (final s in app.book.bySlot(k)) tile(s),
+            ],
         ];
       case 'fav' || 'saved':
         final ids = filter == 'fav' ? app.favorites : app.saved;

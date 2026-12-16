@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ons/data/categories.dart';
 import 'package:ons/data/content.dart';
+import 'package:ons/data/day_cycle.dart';
 import 'package:ons/data/models.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
@@ -246,6 +247,26 @@ void main() {
     final today = tester.getTopLeft(find.text('أوراد اليوم')).dy;
     expect(glow, lessThan(today));
     expect(today, lessThan(realm));
+  });
+
+  testWidgets('today\'s groups open to their awrad, each counted alone', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 3200));
+    expect(find.text('أوراد الصَّباح'), findsOneWidget);
+    expect(find.text('حزب الأمان'), findsNothing);
+    await tester.tap(find.byKey(const Key('group-sabah')));
+    await settle(tester);
+    expect(find.text('حزب الأمان'), findsOneWidget);
+    expect(find.text('راتب السعادة'), findsOneWidget);
+
+    final sabah = dayCycle.firstWhere((w) => w.key == 'sabah');
+    final masa = dayCycle.firstWhere((w) => w.key == 'masa');
+    app.markDone(sabah.sections(app.book).first);
+    expect(app.isDone(sabah.sections(app.book).first), isTrue);
+    expect(app.isDone(masa.sections(app.book)[3]), isFalse);
+    expect(app.groupStat(sabah).done, 1);
+    expect(app.groupStat(masa).done, 0);
   });
 
   testWidgets('the wird of the time glows until it is done', (tester) async {

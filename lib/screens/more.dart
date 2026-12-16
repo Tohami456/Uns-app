@@ -310,6 +310,14 @@ class WirdTimesCard extends StatelessWidget {
             offset('ishraq', 'الإشراق بعد الشروق', max: 60),
             offset('duha', 'الضحى بعد الشروق', min: 20, max: 300, step: 10),
             offset('ghurub', 'الغروب قبل المغرب', max: 120),
+            offset('bayn', 'ما بين العشائين بعد أذان المغرب', min: 15, max: 90),
+            offset(
+              'nabi',
+              'تنبيه الصلاة على النبي ﷺ بعد أذان العشاء',
+              min: 15,
+              max: 240,
+              step: 15,
+            ),
             const Divider(),
             seg(
               'السحر',

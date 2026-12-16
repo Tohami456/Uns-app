@@ -58,8 +58,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final cur = app.times.currentSlot(now);
-    final st = app.times.forDay(now).slots;
+    final day = app.times.forDay(now);
+    final cur = currentCycleWird(
+      app.times.currentSlot(now),
+      (w) => app.cyclePct(w) >= 1,
+    );
 
     return Stack(
       children: [
@@ -73,28 +76,32 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // الورد أولًا: هو غاية التطبيق، ثم ما يعين عليه، ثم أخبار المسيد.
                     // ورد الوقت يُفتح من دائرته المتوهجة في الترويسة، فلا بطاقة له هنا.
+                    // الترتيب كما اختاره المستخدم: النص، التقويم، الخدمات، أوراد اليوم، المسيد.
                     const SizedBox(height: 14),
                     NususCard(now: now),
+                    const SecTitle('التقويم'),
+                    const HomeCalendar(),
+                    const SizedBox(height: 14),
+                    const _Services(),
                     const SecTitle('أوراد اليوم'),
                     Card(
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
-                          for (final k in slotOrder)
-                            _SlotRow(slot: k, time: st[k]!, current: k == cur),
+                          for (final w in dayList)
+                            _GroupTile(
+                              group: w,
+                              time: day.startOf(w.slot),
+                              current: w == cur,
+                            ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    const _Services(),
                     if (realmHasContent(app.content)) ...[
                       const SecTitle('من رحاب المسيد'),
                       const _Realm(),
                     ],
-                    const SecTitle('التقويم'),
-                    const HomeCalendar(),
                   ],
                 ),
               ),
@@ -329,6 +336,7 @@ class _CycleStripState extends State<_CycleStrip>
                     (s) => !app.isDone(s),
                     orElse: () => secs.first,
                   ),
+                  group: w,
                 );
               },
               child: Padding(
@@ -357,7 +365,12 @@ class _CycleStripState extends State<_CycleStrip>
                               ),
                             ),
                             Text(
-                              app.fmtTime(day.startOf(w.slot)).split(' ').first,
+                              w.open
+                                  ? 'مفتوح'
+                                  : app
+                                        .fmtTime(day.startOf(w.slot))
+                                        .split(' ')
+                                        .first,
                               style: TextStyle(
                                 color: isCur ? c.lite : Colors.white,
                                 fontSize: isCur ? 17 : 13,
@@ -595,64 +608,156 @@ class _Services extends StatelessWidget {
   }
 }
 
-class _SlotRow extends StatelessWidget {
-  final String slot;
+/// مجموعة في «أوراد اليوم»: عنوانها ووقتها وما اكتمل منها، وبالنقر تنسدل أورادها.
+class _GroupTile extends StatefulWidget {
+  final CycleWird group;
   final DateTime time;
   final bool current;
-  const _SlotRow({
-    required this.slot,
+  const _GroupTile({
+    required this.group,
     required this.time,
     required this.current,
   });
   @override
+  State<_GroupTile> createState() => _GroupTileState();
+}
+
+class _GroupTileState extends State<_GroupTile> {
+  bool open = false;
+
+  @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final c = context.c;
-    final stat = app.slotStat(slot);
+    final w = widget.group, current = widget.current;
+    final stat = app.groupStat(w);
     final done = stat.total > 0 && stat.done >= stat.total;
-    return InkWell(
-      onTap: () {
-        final secs = app.book.bySlot(slot);
-        if (secs.isEmpty) return;
-        openReader(
-          context,
-          secs.firstWhere((s) => !app.isDone(s), orElse: () => secs.first),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: current ? c.goldSoft.withValues(alpha: .6) : null,
-          border: Border(
-            bottom: BorderSide(color: c.line.withValues(alpha: .6)),
+    final single = w.entries.length == 1;
+    return Container(
+      decoration: BoxDecoration(
+        color: current ? c.goldSoft.withValues(alpha: .6) : null,
+        border: Border(bottom: BorderSide(color: c.line.withValues(alpha: .6))),
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            key: Key('group-${w.key}'),
+            // مجموعة من ورد واحد تُفتح مباشرة، وغيرها تنسدل أورادها.
+            onTap: single
+                ? () {
+                    final secs = w.sections(app.book);
+                    if (secs.isEmpty) return;
+                    openReader(context, secs.first, group: w);
+                  }
+                : () => setState(() => open = !open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    done ? Icons.check_circle : Icons.circle_outlined,
+                    size: 20,
+                    color: done ? c.done : (current ? c.accent : c.muted),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      w.title,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: current ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${app.num(stat.done)}/${app.num(stat.total)}',
+                    style: TextStyle(color: c.muted, fontSize: 12),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    w.open ? 'بعد العشاء' : app.fmtTime(widget.time),
+                    style: TextStyle(color: c.muted, fontSize: 13),
+                  ),
+                  Icon(
+                    single
+                        ? Icons.chevron_left
+                        : open
+                        ? Icons.expand_less
+                        : Icons.expand_more,
+                    color: c.muted,
+                    size: 22,
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            alignment: Alignment.topCenter,
+            child: !open || single
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(30, 0, 8, 8),
+                    child: Column(
+                      children: [
+                        for (final e in w.entries)
+                          _EntryRow(group: w, entry: e),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ورد داخل مجموعة: يُفتح أول ما لم يكتمل من أقسامه.
+class _EntryRow extends StatelessWidget {
+  final CycleWird group;
+  final CycleEntry entry;
+  const _EntryRow({required this.group, required this.entry});
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final secs = group.entrySections(app.book, entry);
+    final done = secs.isNotEmpty && secs.every(app.isDone);
+    final pct = secs.isEmpty
+        ? 0.0
+        : secs
+                  .map((s) => app.isDone(s) ? 1.0 : app.pct(s))
+                  .reduce((a, b) => a + b) /
+              secs.length;
+    return InkWell(
+      key: Key('entry-${group.key}-${entry.label}'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: secs.isEmpty
+          ? null
+          : () => openReader(
+              context,
+              secs.firstWhere((s) => !app.isDone(s), orElse: () => secs.first),
+              group: group,
+            ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
         child: Row(
           children: [
             Icon(
-              done ? Icons.check_circle : Icons.circle_outlined,
-              size: 20,
-              color: done ? c.done : (current ? c.accent : c.muted),
+              done ? Icons.check_circle : Icons.radio_button_unchecked,
+              size: 16,
+              color: done ? c.done : c.muted,
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                app.book.slotName(slot),
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: current ? FontWeight.w700 : FontWeight.w400,
-                ),
+              child: Text(entry.label, style: const TextStyle(fontSize: 14.5)),
+            ),
+            if (!done && pct > 0)
+              Text(
+                '${app.num((pct * 100).round())}٪',
+                style: TextStyle(color: c.muted, fontSize: 12),
               ),
-            ),
-            Text(
-              '${app.num(stat.done)}/${app.num(stat.total)}',
-              style: TextStyle(color: c.muted, fontSize: 12),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              app.fmtTime(time),
-              style: TextStyle(color: c.muted, fontSize: 13),
-            ),
+            Icon(Icons.chevron_left, color: c.muted, size: 20),
           ],
         ),
       ),

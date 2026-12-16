@@ -72,7 +72,9 @@ const slotOrder = [
   'asr',
   'ghurub',
   'maghrib',
+  'bayn',
   'isha',
+  'nabi',
 ];
 
 const slotHint = {
@@ -85,7 +87,9 @@ const slotHint = {
   'asr': 'بعد صلاة العصر',
   'ghurub': 'قبيل المغرب',
   'maghrib': 'بعد صلاة المغرب',
+  'bayn': 'بين المغرب والعشاء',
   'isha': 'بعد صلاة العشاء',
+  'nabi': 'بعد العشاء، إن لم تُقرأ',
 };
 
 /// أوراد تتبع صلاة مفروضة: يبدأ وقتها بدخول وقت الصلاة (الأذان)،
@@ -159,7 +163,9 @@ class TimesService {
       'asr': t['asr']!.add(m(o['after_prayer']!)),
       'ghurub': t['maghrib']!.subtract(m(o['ghurub']!)),
       'maghrib': t['maghrib']!.add(m(o['after_prayer']!)),
+      'bayn': t['maghrib']!.add(m(o['bayn']!)),
       'isha': t['isha']!.add(m(o['after_prayer']!)),
+      'nabi': t['isha']!.add(m(o['nabi']!)),
     });
   }
 

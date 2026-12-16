@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -44,7 +45,10 @@ class AppState extends ChangeNotifier {
   /// المرفقة مع التطبيق، ثم ما نُشر بعدها دون أن يحلّ محلّها.
   List<Wasiyya> get wasaya {
     final ids = {for (final w in _baseWasaya) w.id};
-    return [..._baseWasaya, ...content.wasaya.where((w) => !ids.contains(w.id))];
+    return [
+      ..._baseWasaya,
+      ...content.wasaya.where((w) => !ids.contains(w.id)),
+    ];
   }
 
   /// آخر ورد فُتح، لزر «تابع من حيث توقفت».
@@ -161,7 +165,20 @@ class AppState extends ChangeNotifier {
 
   SecProgress progressOf(Section s, [String? day]) {
     final m = _progress.putIfAbsent(day ?? dayKey(), () => {});
-    return m.putIfAbsent(s.id, () => SecProgress());
+    return m.putIfAbsent(s.progressKey, () => SecProgress());
+  }
+
+  /// قسم مكرر فُتح من خارج «أوراد اليوم»: يُقاس بأي قراءة من قراءاته.
+  Iterable<Section> _readings(Section s) =>
+      s.scope == null && repeatedIds.contains(s.id)
+      ? [for (final g in groupsOf(s.id)) s.inGroup(g.key)]
+      : [s];
+
+  /// يحدد لقسم مكرر المجموعة التي تُحسب لها قراءته الآن.
+  Section scoped(Section s, [DateTime? now]) {
+    if (s.scope != null || !repeatedIds.contains(s.id)) return s;
+    final t = now ?? DateTime.now();
+    return s.inGroup(scopeFor(s.id, times.forDay(t), t));
   }
 
   int countOf(Section s, String key) => progressOf(s).counts[key] ?? 0;
@@ -198,6 +215,9 @@ class AppState extends ChangeNotifier {
   }
 
   bool isDone(Section s) {
+    if (s.scope == null && repeatedIds.contains(s.id)) {
+      return _readings(s).any(isDone);
+    }
     final p = progressOf(s);
     if (p.done) return true;
     if (s.counters.isEmpty) return false;
@@ -208,7 +228,10 @@ class AppState extends ChangeNotifier {
 
   /// نسبة ورد في يوم بعينه، دون إنشاء سجل لذلك اليوم.
   double pctOn(Section s, String day) {
-    final p = _progress[day]?[s.id];
+    if (s.scope == null && repeatedIds.contains(s.id)) {
+      return _readings(s).map((r) => pctOn(r, day)).reduce(math.max);
+    }
+    final p = _progress[day]?[s.progressKey];
     if (p == null) return 0;
     if (p.done) return 1;
     if (s.counters.isEmpty) return 0;
@@ -216,9 +239,12 @@ class AppState extends ChangeNotifier {
     return n.length / s.counters.length;
   }
 
-  ({int done, int total}) slotStat(String slot) {
-    final l = book.bySlot(slot);
-    return (done: l.where(isDone).length, total: l.length);
+  /// بنود مجموعة: كم اكتمل منها.
+  ({int done, int total}) groupStat(CycleWird w) {
+    final done = w.entries
+        .where((e) => w.entrySections(book, e).every(isDone))
+        .length;
+    return (done: done, total: w.entries.length);
   }
 
   /// نسبة إتمام ورد من أوراد اليوم والليلة (متوسط أقسامه) لليوم الحالي.
@@ -232,7 +258,17 @@ class AppState extends ChangeNotifier {
 
   void saveProgressNow() => _saveProgress();
 
+  /// تنبيه الصلاة على النبي ﷺ لا يأتي إن قُرئت، فيُعاد الجدول عند تمامها.
+  bool? _nabiDone;
+  void _checkNabi() {
+    final w = dayCycle.firstWhere((w) => w.key == 'nabi');
+    final d = cyclePct(w) >= 1;
+    if (_nabiDone != null && d != _nabiDone) rescheduleReminders();
+    _nabiDone = d;
+  }
+
   void _saveProgress() {
+    if (ready) _checkNabi();
     final keys = _progress.keys.toList()..sort();
     while (keys.length > 14) {
       _progress.remove(keys.removeAt(0));

@@ -4,6 +4,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../data/day_cycle.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 
@@ -95,6 +96,10 @@ class Notifications {
       for (final slot in slotOrder) {
         final r = app.prefs.reminders[slot];
         if (r == null || !r.on) continue;
+        // الصلاة على النبي ﷺ: لا تنبيه إن قُرئت اليوم.
+        if (slot == 'nabi' && d == 0 && app.cyclePct(groupOfSlot(slot)!) >= 1) {
+          continue;
+        }
         final at = st[slot]!.subtract(Duration(minutes: r.before));
         if (!at.isAfter(now)) continue;
         final name = app.book.slotName(slot);
@@ -103,7 +108,9 @@ class Notifications {
           scheduledDate: tz.TZDateTime.from(at, tz.local),
           notificationDetails: _details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          title: r.before > 0
+          title: slot == 'nabi'
+              ? 'لم تُقرأ الصلاة على النبي ﷺ بعد'
+              : r.before > 0
               ? 'بعد ${app.num(r.before)} دقيقة: وِرد $name'
               : 'حان وِرد $name',
           body: slotHint[slot] ?? '',

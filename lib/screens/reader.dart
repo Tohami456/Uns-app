@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/categories.dart';
+import '../data/day_cycle.dart';
 import '../data/models.dart';
 import '../services/speech.dart';
 import '../services/times.dart';
@@ -18,14 +19,24 @@ const fastThreshold = 150;
 Duration autoCountDuration(double remaining) =>
     Duration(milliseconds: (4000 + 18500 * remaining).round());
 
-void openReader(BuildContext context, Section s) {
-  Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => ReaderScreen(section: s)));
+/// يفتح قسمًا. من «أوراد اليوم» تُمرَّر [group] فيُحسب الإنجاز لها ويتنقل «التالي» داخلها؛
+/// والقسم المكرر المفتوح من غيرها يُحسب للمجموعة التي حان وقتها.
+void openReader(BuildContext context, Section s, {CycleWird? group}) {
+  final app = AppScope.read(context);
+  final sec = group == null ? app.scoped(s) : s;
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => ReaderScreen(section: sec, group: group),
+    ),
+  );
 }
 
 class ReaderScreen extends StatefulWidget {
   final Section section;
-  const ReaderScreen({super.key, required this.section});
+
+  /// المجموعة التي فُتح منها القسم في «أوراد اليوم»، إن وُجدت.
+  final CycleWird? group;
+  const ReaderScreen({super.key, required this.section, this.group});
   @override
   State<ReaderScreen> createState() => _ReaderScreenState();
 }
@@ -119,12 +130,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
     // كل ورد يمكن إتمامه، ولو لم يرتبط بوقت من أوقات اليوم.
     final isWird = s.kind == 'wird';
     final done = isWird && app.isDone(s);
-    final next = s.slot == null
-        ? null
-        : app.book.sections
-              .skip(s.index + 1)
-              .where((x) => x.slot != null)
-              .firstOrNull;
+    final g = widget.group;
+    final Section? next;
+    if (g != null) {
+      final l = g.sections(app.book);
+      final i = l.indexWhere((x) => x.id == s.id);
+      next = i >= 0 && i + 1 < l.length ? l[i + 1] : null;
+    } else {
+      next = s.slot == null
+          ? null
+          : app.book.sections
+                .skip(s.index + 1)
+                .where((x) => x.slot != null)
+                .map(app.scoped)
+                .firstOrNull;
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -260,8 +280,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 onPressed: () => Navigator.of(context)
                                     .pushReplacement(
                                       MaterialPageRoute(
-                                        builder: (_) =>
-                                            ReaderScreen(section: next),
+                                        builder: (_) => ReaderScreen(
+                                          section: next!,
+                                          group: g,
+                                        ),
                                       ),
                                     ),
                                 child: Text(

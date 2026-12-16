@@ -11,22 +11,57 @@ void main() {
         as Map<String, dynamic>,
   );
 
-  test('the day strip starts at dhuhr and holds every timed wird once', () {
+  test('ten groups: the strip starts at dhuhr, the list at sahar', () {
+    expect(dayCycle.length, 10);
     expect(dayCycle.first.key, 'dhuhr');
-    expect(dayCycle.last.key, 'duha');
-    final ids = [for (final w in dayCycle) ...w.ids];
-    expect(ids.toSet().length, ids.length);
-    final timed = book.sections.where((s) => s.slot != null).map((s) => s.id);
-    expect(ids.toSet(), timed.toSet());
+    expect(dayList.first.key, 'sahar');
+    expect(dayList.last.key, 'nabi');
+    expect(dayList.toSet(), dayCycle.toSet());
     for (final w in dayCycle) {
       expect(w.sections(book).length, w.ids.length, reason: w.key);
     }
   });
 
-  test('the wird whose time has come is the first one not finished', () {
+  test('ratib al-sa\'ada runs from the Fatiha to the siniyya', () {
+    final bayn = dayCycle.firstWhere((w) => w.key == 'bayn');
+    final ratib = bayn.entries.firstWhere((e) => e.label == 'راتب السعادة');
+    expect(ratib.ids.first, 'ratib_saada');
+    expect(ratib.ids.last, 'siniyya');
+    final nabi = dayCycle.firstWhere((w) => w.key == 'nabi');
+    expect(nabi.entries[1].ids.length, 8);
+  });
+
+  test('a wird read twice a day is kept apart for each group', () {
+    expect(
+      repeatedIds,
+      containsAll([
+        'musabbaat_khadriyya',
+        'hizb_aman',
+        'ratib_saada',
+        'dua_wa_salawat_mathura',
+      ]),
+    );
+    final sabah = dayCycle.firstWhere((w) => w.key == 'sabah');
+    final masa = dayCycle.firstWhere((w) => w.key == 'masa');
+    final a = sabah.sections(book).first, b = masa.sections(book)[3];
+    expect(a.id, b.id);
+    expect(a.progressKey, isNot(b.progressKey));
+    expect(
+      dayCycle
+          .firstWhere((w) => w.key == 'dhuhr')
+          .sections(book)
+          .first
+          .progressKey,
+      'awrad_dhuhr',
+    );
+  });
+
+  test('the wird whose time has come; the open one follows when done', () {
     expect(currentCycleWird('maghrib', (_) => false).key, 'maghrib');
-    expect(currentCycleWird('maghrib', (w) => w.key == 'maghrib').key, 'ratib');
+    expect(currentCycleWird('bayn', (_) => false).key, 'bayn');
+    expect(currentCycleWird('isha', (_) => false).key, 'isha');
     expect(currentCycleWird('isha', (w) => w.key == 'isha').key, 'nabi');
     expect(currentCycleWird('subh', (_) => false).key, 'subh');
+    expect(currentCycleWird('duha', (_) => false).key, 'sabah');
   });
 }
