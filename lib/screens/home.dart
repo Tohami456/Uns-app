@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/content.dart';
 import '../data/day_cycle.dart';
-import '../data/models.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/line_icon.dart';
@@ -75,9 +74,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // الورد أولًا: هو غاية التطبيق، ثم ما يعين عليه، ثم أخبار المسيد.
+                    // ورد الوقت يُفتح من دائرته المتوهجة في الترويسة، فلا بطاقة له هنا.
                     const SizedBox(height: 14),
-                    _Continue(slot: cur),
-                    const SizedBox(height: 12),
                     NususCard(now: now),
                     const SecTitle('أوراد اليوم'),
                     Card(
@@ -176,6 +174,38 @@ class _Header extends StatelessWidget {
             NextOccasionChip(now: now),
             const SizedBox(height: 14),
             _CycleStrip(now: now),
+            // ملخص الدوائر تحتها مباشرة، ثم الصلاة القادمة.
+            const SizedBox(height: 4),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 6,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < dayCycle.length; i++)
+                      Container(
+                        width: 14,
+                        height: 14,
+                        margin: const EdgeInsets.only(left: 4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i < done
+                              ? null
+                              : Colors.white.withValues(alpha: .22),
+                          gradient: i < done ? beadGradient : null,
+                        ),
+                      ),
+                  ],
+                ),
+                Text(
+                  'وردي اليوم: ${app.num(done)} من ${app.num(dayCycle.length)}',
+                  style: TextStyle(color: c.lite, fontSize: 13),
+                ),
+              ],
+            ),
             Divider(color: Colors.white.withValues(alpha: .2), height: 26),
             if (np != null)
               Row(
@@ -207,37 +237,6 @@ class _Header extends StatelessWidget {
                   ),
                 ],
               ),
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 6,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < dayCycle.length; i++)
-                      Container(
-                        width: 14,
-                        height: 14,
-                        margin: const EdgeInsets.only(left: 4),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: i < done
-                              ? null
-                              : Colors.white.withValues(alpha: .22),
-                          gradient: i < done ? beadGradient : null,
-                        ),
-                      ),
-                  ],
-                ),
-                Text(
-                  'وردي اليوم: ${app.num(done)} من ${app.num(dayCycle.length)}',
-                  style: TextStyle(color: c.lite, fontSize: 13),
-                ),
-              ],
-            ),
           ],
         ),
       ),
@@ -592,80 +591,6 @@ class _Services extends StatelessWidget {
           () => push(context, const Scaffold(body: WafaScreen())),
         ),
       ],
-    );
-  }
-}
-
-/// «تابع من حيث توقفت»: آخر ورد فُتح ولم يكتمل، وإلا ورد الوقت.
-class _Continue extends StatelessWidget {
-  final String slot;
-  const _Continue({required this.slot});
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final c = context.c;
-    final Section? last = app.book.sections
-        .where((s) => s.id == app.lastRead && s.slot != null)
-        .firstOrNull;
-    final resume = last != null && !app.isDone(last) ? last : null;
-    final now = app.book.bySlot(slot);
-    final s =
-        resume ??
-        now.firstWhere((s) => !app.isDone(s), orElse: () => now.first);
-    return FeatureCard(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    resume != null
-                        ? 'تابع من حيث توقفت'
-                        : 'وِرد الوقت · ${app.book.slotName(slot)}',
-                    style: TextStyle(
-                      color: c.greenInk.withValues(alpha: .85),
-                      fontSize: 12,
-                    ),
-                  ),
-                  Text(
-                    s.title,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: c.lite,
-                      height: 1.6,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: app.pct(s),
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(3),
-                    color: c.accent,
-                    backgroundColor: Colors.white.withValues(alpha: .18),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 14),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: c.accent,
-                foregroundColor: const Color(0xFF2E1E00),
-                textStyle: const TextStyle(
-                  fontFamily: fUi,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              onPressed: () => openReader(context, s),
-              child: Text(resume != null ? 'متابعة' : 'ابدأ'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

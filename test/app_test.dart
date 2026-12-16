@@ -237,10 +237,14 @@ void main() {
 
   testWidgets('home leads with the wird of the time', (tester) async {
     await start(tester, size: const Size(390, 3000));
-    final wird = tester.getTopLeft(find.textContaining('وِرد الوقت')).dy;
+    // ورد الوقت يُفتح من دائرته في الترويسة، بلا بطاقة مكررة.
+    expect(find.textContaining('وِرد الوقت'), findsNothing);
+    final glow = tester
+        .getTopLeft(find.byKey(const Key('current-wird-glow')))
+        .dy;
     final realm = tester.getTopLeft(find.text('من رحاب المسيد')).dy;
     final today = tester.getTopLeft(find.text('أوراد اليوم')).dy;
-    expect(wird, lessThan(today));
+    expect(glow, lessThan(today));
     expect(today, lessThan(realm));
   });
 
