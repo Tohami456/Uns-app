@@ -25,8 +25,8 @@ String fmtCountdown(AppState app, Duration d) {
 
 String dateLine(AppState app, DateTime now) {
   final h = hijriOf(now, app.prefs.hijriAdjust);
-  return '${weekdays[now.weekday - 1]} · ${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ · '
-      '${app.num(now.day)} ${gregMonths[now.month - 1]}';
+  return '${weekdays[now.weekday - 1]}، ${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ، '
+      '${app.num(now.day)} ${gregMonths[now.month - 1]} ${app.num(now.year)}م';
 }
 
 class HomeScreen extends StatefulWidget {
@@ -169,7 +169,7 @@ class _Header extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '${app.prefs.placeName} · ${dateLine(app, now)}',
+              '${app.prefs.placeName}، ${dateLine(app, now)}',
               style: const TextStyle(color: soft, fontSize: 12),
             ),
             if (occ.isNotEmpty)
