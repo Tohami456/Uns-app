@@ -253,6 +253,26 @@ HDate hijriOf(DateTime day, int adjust) {
   return HDate(h.hDay, h.hMonth, h.hYear);
 }
 
+/// أيام الشهر الهجري (على أم القرى).
+int hijriMonthLength(int y, int m) => HijriCalendar().getDaysInMonth(y, m);
+
+/// اليوم الميلادي لتاريخ هجري، بتعديل الرؤية نفسه الذي يستعمله [hijriOf].
+DateTime gregOfHijri(int y, int m, int d, int adjust) {
+  final base = dateOnly(
+    HijriCalendar().hijriToGregorian(y, m, d),
+  ).subtract(Duration(days: adjust));
+  for (final k in [0, -1, 1, -2, 2]) {
+    final g = base.add(Duration(days: k));
+    final h = hijriOf(g, adjust);
+    if (h.y == y && h.m == m && h.d == d) return g;
+  }
+  return base;
+}
+
+/// حدود جدول أم القرى في مكتبة التقويم.
+const hijriMinYear = 1357, hijriMaxYear = 1499;
+final gregMin = DateTime(1938), gregMax = DateTime(2076, 12, 31);
+
 class Occasion {
   final int m, d;
   final String name;

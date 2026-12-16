@@ -8,6 +8,18 @@ import 'package:ons/services/times.dart';
 import 'package:ons/state/prefs.dart';
 
 void main() {
+  test('hijri to gregorian converter round-trips with the adjustment', () {
+    expect(gregOfHijri(1448, 7, 7, 0), DateTime(2026, 12, 16));
+    for (final adj in [-2, -1, 0, 1, 2]) {
+      for (var d = DateTime(1940, 1, 1);
+          d.isBefore(DateTime(2076));
+          d = d.add(const Duration(days: 97))) {
+        final h = hijriOf(d, adj);
+        expect(gregOfHijri(h.y, h.m, h.d, adj), d, reason: '$d $adj');
+      }
+    }
+  });
+
   final book = AwradBook.fromJson(
     jsonDecode(File('assets/data/awrad.min.json').readAsStringSync())
         as Map<String, dynamic>,

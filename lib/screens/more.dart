@@ -10,6 +10,7 @@ import '../ui/theme.dart';
 import 'awrad.dart';
 import 'calendar.dart';
 import 'location_setup.dart';
+import 'wafa.dart';
 
 void push(BuildContext context, Widget w) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
@@ -36,6 +37,12 @@ class MoreScreen extends StatelessWidget {
         'التقويم',
         'التاريخ الهجري والمناسبات',
         const BarePage('التقويم', CalendarScreen()),
+      ),
+      (
+        Ic.wafa,
+        'وفائي',
+        'متابعة أورادك وإنجازك',
+        const Scaffold(body: WafaScreen()),
       ),
       (Ic.heart, 'عن أُنْس', 'الطريقة والوقف', const AboutScreen()),
     ];

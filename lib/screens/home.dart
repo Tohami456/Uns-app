@@ -8,6 +8,7 @@ import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
+import 'calendar.dart';
 import 'home_calendar.dart';
 import 'media.dart';
 import 'more.dart';
@@ -15,7 +16,6 @@ import 'nusus_card.dart';
 import 'occasions.dart';
 import 'reader.dart';
 import 'times.dart';
-import 'wafa.dart';
 
 String fmtCountdown(AppState app, Duration d) {
   final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
@@ -482,15 +482,17 @@ class _Tile extends StatelessWidget {
               else
                 LineIcon(icon, size: 26, color: c.greenText),
               const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: fTitle,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: fTitle,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -590,23 +592,25 @@ class _Services extends StatelessWidget {
         tile(
           Ic.compass,
           'القبلة',
-          () =>
-              push(context, const BarePage('القبلة والمواقيت', TimesScreen())),
+          () => push(context, const BarePage('القبلة', QiblaScreen())),
         ),
         const SizedBox(width: 10),
         tile(
           Ic.calendar,
-          'المناسبات',
-          () => push(context, const OccasionsScreen()),
+          'التقويم',
+          () => push(context, const BarePage('التقويم', CalendarScreen())),
         ),
-        const SizedBox(width: 10),
-        tile(Ic.bell, 'التذكير', () => push(context, const RemindersScreen())),
         const SizedBox(width: 10),
         tile(
-          Ic.wafa,
-          'وفائي',
-          () => push(context, const Scaffold(body: WafaScreen())),
+          Ic.clock,
+          'مواقيت الصلاة',
+          () => push(
+            context,
+            const BarePage('مواقيت الصلاة', PrayerTimesScreen()),
+          ),
         ),
+        const SizedBox(width: 10),
+        tile(Ic.mosque, 'المساجد', () => openNearbyMosques(context)),
       ],
     );
   }

@@ -202,6 +202,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ),
               ),
           ],
+          const SecTitle('محوّل التاريخ'),
+          const DateConverterCard(),
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
@@ -260,7 +262,182 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     app.num(d.day),
                     style: TextStyle(
                       fontSize: 10,
-                      color: isToday ? c.gold : c.muted,
+                      color: isToday ? c.lite : c.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// تحويل تاريخ من الميلادي إلى الهجري وبالعكس، لأي يوم ماضٍ أو قادم.
+class DateConverterCard extends StatefulWidget {
+  const DateConverterCard({super.key});
+  @override
+  State<DateConverterCard> createState() => _DateConverterCardState();
+}
+
+class _DateConverterCardState extends State<DateConverterCard> {
+  bool fromHijri = false;
+  DateTime greg = dateOnly(DateTime.now());
+  int? hd, hm, hy;
+
+  void _initHijri(int adj) {
+    if (hy != null) return;
+    final h = hijriOf(greg, adj);
+    hd = h.d;
+    hm = h.m;
+    hy = h.y;
+  }
+
+  Future<void> _pickGreg() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: greg,
+      firstDate: gregMin,
+      lastDate: gregMax,
+      helpText: 'اختر التاريخ الميلادي',
+      cancelText: 'إلغاء',
+      confirmText: 'تحويل',
+    );
+    if (d != null) setState(() => greg = dateOnly(d));
+  }
+
+  Widget _drop<T>(
+    String label,
+    T value,
+    List<(T, String)> items,
+    ValueChanged<T> on, {
+    Key? key,
+  }) => Expanded(
+    child: DropdownButtonFormField<T>(
+      key: key,
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: label,
+        isDense: true,
+        border: const OutlineInputBorder(),
+      ),
+      items: [
+        for (final it in items)
+          DropdownMenuItem(value: it.$1, child: Text(it.$2)),
+      ],
+      onChanged: (v) {
+        if (v != null) on(v);
+      },
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final adj = app.prefs.hijriAdjust;
+    _initHijri(adj);
+    final maxD = hijriMonthLength(hy!, hm!);
+    if (hd! > maxD) hd = maxD;
+
+    late final String big, small;
+    if (fromHijri) {
+      final g = gregOfHijri(hy!, hm!, hd!, adj);
+      big = '${app.num(g.day)} ${gregMonths[g.month - 1]} ${app.num(g.year)}م';
+      small = weekdays[g.weekday - 1];
+    } else {
+      final h = hijriOf(greg, adj);
+      big = '${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ';
+      small = weekdays[greg.weekday - 1];
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, label: Text('من الميلادي')),
+                ButtonSegment(value: true, label: Text('من الهجري')),
+              ],
+              selected: {fromHijri},
+              onSelectionChanged: (v) => setState(() => fromHijri = v.first),
+            ),
+            const SizedBox(height: 14),
+            if (!fromHijri)
+              OutlinedButton.icon(
+                key: const Key('conv-greg'),
+                onPressed: _pickGreg,
+                icon: const Icon(Icons.calendar_month),
+                label: Text(
+                  '${app.num(greg.day)} ${gregMonths[greg.month - 1]} ${app.num(greg.year)}م',
+                ),
+              )
+            else
+              Row(
+                children: [
+                  _drop<int>(
+                    'اليوم',
+                    hd!,
+                    [for (var i = 1; i <= maxD; i++) (i, app.num(i))],
+                    (v) => setState(() => hd = v),
+                    key: const Key('conv-hd'),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: Row(
+                      children: [
+                        _drop<int>(
+                          'الشهر',
+                          hm!,
+                          [for (var i = 1; i <= 12; i++) (i, hijriMonths[i - 1])],
+                          (v) => setState(() => hm = v),
+                          key: const Key('conv-hm'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _drop<int>(
+                    'السنة',
+                    hy!,
+                    [
+                      for (var i = hijriMinYear; i <= hijriMaxYear; i++)
+                        (i, app.num(i)),
+                    ],
+                    (v) => setState(() => hy = v),
+                    key: const Key('conv-hy'),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+              decoration: BoxDecoration(
+                color: c.goldSoft.withValues(alpha: .6),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    small,
+                    style: TextStyle(color: c.muted, fontSize: 13),
+                  ),
+                  Text(
+                    big,
+                    key: const Key('conv-result'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: fTitle,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],

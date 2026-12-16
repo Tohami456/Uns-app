@@ -9,6 +9,7 @@ import 'package:ons/data/categories.dart';
 import 'package:ons/data/content.dart';
 import 'package:ons/data/day_cycle.dart';
 import 'package:ons/data/models.dart';
+import 'package:ons/services/times.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
 import 'package:ons/screens/nusus_card.dart';
@@ -224,6 +225,7 @@ void main() {
     await settle(tester);
     // «المزيد» لما ليس له مكان غيره فقط.
     expect(find.text('مواعيد الأوراد والتنبيه'), findsOneWidget);
+    expect(find.text('وفائي'), findsOneWidget);
     expect(find.text('الإعدادات'), findsOneWidget);
     expect(find.text('المكتبة'), findsNothing);
     expect(find.text('السماع'), findsNothing);
@@ -233,6 +235,44 @@ void main() {
     // موعد الورد وتنبيهه في صفحة واحدة.
     expect(find.text('الغروب قبل المغرب'), findsOneWidget);
     expect(find.text('التنبيه لكل وِرد'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home services: qibla, calendar, prayer times, mosques', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 3000));
+    for (final t in ['القبلة', 'التقويم', 'مواقيت الصلاة', 'المساجد']) {
+      expect(find.text(t), findsWidgets, reason: t);
+    }
+    expect(find.text('التذكير'), findsNothing);
+    // المواقيت: الخمس المفروضة فقط، مع التنقل بين الأيام.
+    await tester.tap(find.text('مواقيت الصلاة'));
+    await settle(tester);
+    await settle(tester);
+    for (final k in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) {
+      expect(find.text(k), findsOneWidget, reason: k);
+    }
+    expect(find.text('الشروق'), findsNothing);
+    final tomorrow = dateOnly(DateTime.now()).add(const Duration(days: 1));
+    await tester.tap(find.byKey(const Key('times-next')));
+    await settle(tester);
+    expect(
+      find.textContaining('${app.num(tomorrow.day)} ${gregMonths[tomorrow.month - 1]}'),
+      findsOneWidget,
+    );
+    expect(find.text('العودة إلى اليوم'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await settle(tester);
+    // التقويم وفيه محوّل التاريخ.
+    await tester.tap(find.text('التقويم').last);
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('محوّل التاريخ'), findsOneWidget);
+    await tester.tap(find.text('من الهجري'));
+    await settle(tester);
+    expect(find.byKey(const Key('conv-hy')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
