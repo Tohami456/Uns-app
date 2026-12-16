@@ -364,19 +364,23 @@ class _CycleStripState extends State<_CycleStrip>
                                 ),
                               ),
                             ),
-                            Text(
-                              w.open
-                                  ? 'مفتوح'
-                                  : app
-                                        .fmtTime(day.startOf(w.slot))
-                                        .split(' ')
-                                        .first,
-                              style: TextStyle(
-                                color: isCur ? c.lite : Colors.white,
-                                fontSize: isCur ? 17 : 13,
-                                fontWeight: FontWeight.w700,
+                            if (w.open)
+                              const CustomPaint(
+                                size: Size(38, 38),
+                                painter: GreenDomePainter(),
+                              )
+                            else
+                              Text(
+                                app
+                                    .fmtTime(day.startOf(w.slot))
+                                    .split(' ')
+                                    .first,
+                                style: TextStyle(
+                                  color: isCur ? c.lite : Colors.white,
+                                  fontSize: isCur ? 17 : 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
                           ],
                         ),
                       ),
@@ -763,4 +767,74 @@ class _EntryRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// القبة الخضراء (المسجد النبوي) رمزًا مختصرًا لدائرة الصلاة على النبي ﷺ.
+class GreenDomePainter extends CustomPainter {
+  const GreenDomePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    const gold = Color(0xFFE8C46A);
+    // الرقبة المثمنة بنوافذ مقوسة
+    final drum = Rect.fromLTWH(w * .27, h * .6, w * .46, h * .22);
+    canvas.drawRect(drum, Paint()..color = const Color(0xFF1F7A45));
+    final win = Paint()..color = const Color(0xFFBFE8CF);
+    for (final x in [.36, .5, .64]) {
+      final r = Rect.fromLTWH(w * (x - .035), h * .65, w * .07, h * .12);
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          r,
+          topLeft: Radius.circular(w * .035),
+          topRight: Radius.circular(w * .035),
+        ),
+        win,
+      );
+    }
+    // إفريز
+    canvas.drawRect(
+      Rect.fromLTWH(w * .22, h * .57, w * .56, h * .045),
+      Paint()..color = const Color(0xFF2E9E5B),
+    );
+    // القبة المدببة
+    final dome = Path()
+      ..moveTo(w * .25, h * .58)
+      ..cubicTo(w * .12, h * .4, w * .36, h * .3, w * .5, h * .2)
+      ..cubicTo(w * .64, h * .3, w * .88, h * .4, w * .75, h * .58)
+      ..close();
+    canvas.drawPath(
+      dome,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFF5FD08C), Color(0xFF2E9E5B), Color(0xFF1B6E3E)],
+          stops: [0, .45, 1],
+        ).createShader(Rect.fromLTWH(w * .2, h * .2, w * .6, h * .4)),
+    );
+    // القاعدة
+    canvas.drawRect(
+      Rect.fromLTWH(w * .18, h * .82, w * .64, h * .06),
+      Paint()..color = Colors.white.withValues(alpha: .85),
+    );
+    // السارية والهلال
+    final g = Paint()
+      ..color = gold
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(w * .5, h * .21), Offset(w * .5, h * .1), g);
+    canvas.drawCircle(Offset(w * .5, h * .15), w * .03, g);
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(w * .5, h * .06), radius: w * .05),
+      .3,
+      3.14 - .6,
+      false,
+      Paint()
+        ..color = gold
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant GreenDomePainter old) => false;
 }
