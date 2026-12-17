@@ -502,7 +502,7 @@ class _Realm extends StatelessWidget {
     final news = app.content.news;
     // الأيقونات كلها ظاهرة؛ ما لا محتوى فيه يفتح «قريبًا بإذن الله».
     final tiles = [
-      ...bookTiles(context),
+      ...bookTiles(context, withSanad: false),
       ...mediaTiles(context, app),
       LibraryTile(
         icon: Ic.news,
@@ -515,6 +515,7 @@ class _Realm extends StatelessWidget {
               : const ComingSoonScreen('أخبار المسيد'),
         ),
       ),
+      sanadTile(context),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -884,9 +885,8 @@ class GreenDomePainter extends CustomPainter {
   bool shouldRepaint(covariant GreenDomePainter old) => false;
 }
 
-/// بيتان ختاميان في نهاية الرئيسية، على خلفية الرأس الخضراء ذاتها.
-/// التصميم الافتراضي أربعة أسطر متوسطة؛ و`DUA=b` يضع كل شطر في جهة.
-const _duaLayout = String.fromEnvironment('DUA', defaultValue: 'a');
+/// بيتان ختاميان في نهاية الرئيسية، على خلفية الرأس الخضراء ذاتها:
+/// الشطر الأول على اليمين والثاني على اليسار، بلا فاصل.
 const _gold = Color(0xFFFFC62B);
 
 class _ClosingDua extends StatelessWidget {
@@ -894,89 +894,59 @@ class _ClosingDua extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const white = Color(0xFFFFFFFF);
-    final b = _duaLayout == 'b';
-    final base = TextStyle(
+    const base = TextStyle(
       fontFamily: fText,
-      fontSize: b ? 20 : 21,
+      fontSize: 20,
       height: 1.95,
-      color: white,
+      color: Color(0xFFFFFFFF),
     );
-    // «أُنسًا» بلا سكون على النون، وبالوزن نفسه والخط نفسه، بذهبي ناصع.
-    final first = [
-      const TextSpan(text: 'وَاجْعَلْ لَنَا '),
-      const TextSpan(
-        text: 'أُنسًا',
-        style: TextStyle(color: _gold),
-      ),
-      const TextSpan(text: ' بِكُمْ لَا يَنْقَضِي'),
-    ];
-    Widget line(List<InlineSpan> spans, [TextAlign a = TextAlign.center]) =>
-        Text.rich(
-          TextSpan(style: base, children: spans),
-          textAlign: a,
+    Widget half(List<InlineSpan> spans, AlignmentGeometry at, TextAlign a) =>
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: at,
+            child: Text.rich(
+              TextSpan(style: base, children: spans),
+              textAlign: a,
+            ),
+          ),
         );
-    Widget plain(String t) => line([TextSpan(text: t)]);
     Widget bayt(List<InlineSpan> r, List<InlineSpan> l) => Row(
       children: [
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: line(r, TextAlign.start),
-          ),
-        ),
+        half(r, AlignmentDirectional.centerStart, TextAlign.start),
         const SizedBox(width: 10),
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerEnd,
-            child: line(l, TextAlign.end),
-          ),
-        ),
+        half(l, AlignmentDirectional.centerEnd, TextAlign.end),
       ],
     );
     return HeaderBackground(
       radius: BorderRadius.circular(24),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(b ? 12 : 16, 20, b ? 12 : 16, 20),
-        child: b
-            ? Column(
-                children: [
-                  bayt(
-                    const [
-                      TextSpan(
-                        text: 'وَأَدِمْ لَنَا الْأَوْرَادَ فِي أَوْقَاتِهَا',
-                      ),
-                    ],
-                    const [
-                      TextSpan(
-                        text: 'فَلَكَمْ بِفَضْلِكَ دَامَتِ الْأَوْرَادُ',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  bayt(first, const [
-                    TextSpan(text: 'حَتَّى يَجِيءَ الْوَقْتُ وَالْمِيعَادُ'),
-                  ]),
-                ],
-              )
-            : Column(
-                children: [
-                  plain('وَأَدِمْ لَنَا الْأَوْرَادَ فِي أَوْقَاتِهَا'),
-                  plain('فَلَكَمْ بِفَضْلِكَ دَامَتِ الْأَوْرَادُ'),
-                  Container(
-                    height: 1,
-                    margin: const EdgeInsets.symmetric(
-                      vertical: 8,
-                      horizontal: 48,
-                    ),
-                    color: _gold.withValues(alpha: .35),
-                  ),
-                  line(first),
-                  plain('حَتَّى يَجِيءَ الْوَقْتُ وَالْمِيعَادُ'),
-                ],
-              ),
+        padding: const EdgeInsets.fromLTRB(12, 20, 12, 20),
+        child: Column(
+          children: [
+            bayt(
+              const [
+                TextSpan(text: 'وَأَدِمْ لَنَا الْأَوْرَادَ فِي أَوْقَاتِهَا'),
+              ],
+              const [
+                TextSpan(text: 'فَلَكَمْ بِفَضْلِكَ دَامَتِ الْأَوْرَادُ'),
+              ],
+            ),
+            const SizedBox(height: 6),
+            bayt(
+              const [
+                TextSpan(text: 'وَاجْعَلْ لَنَا '),
+                // «أُنسًا» بلا سكون على النون، بوزن النص نفسه، بذهبي ناصع.
+                TextSpan(
+                  text: 'أُنسًا',
+                  style: TextStyle(color: _gold),
+                ),
+                TextSpan(text: ' بِكُمْ لَا يَنْقَضِي'),
+              ],
+              const [TextSpan(text: 'حَتَّى يَجِيءَ الْوَقْتُ وَالْمِيعَادُ')],
+            ),
+          ],
+        ),
       ),
     );
   }

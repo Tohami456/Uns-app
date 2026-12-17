@@ -371,7 +371,7 @@ class SectionListScreen extends StatelessWidget {
 /// المكتبة: الكتب (الدواوين والمولد والوصايا والسند)، ثم الصوتيات والمرئيات.
 /// الدروس والسماع لا تظهر حتى يُنشر فيها شيء.
 /// مربعات «الكتب» في المكتبة، وهي نفسها تظهر في آخر الرئيسية.
-List<Widget> bookTiles(BuildContext context) => [
+List<Widget> bookTiles(BuildContext context, {bool withSanad = true}) => [
   LibraryTile(
     icon: Ic.book,
     title: 'دواوين شعرية',
@@ -390,13 +390,15 @@ List<Widget> bookTiles(BuildContext context) => [
     subtitle: 'نصح وإرشاد القوم',
     onTap: () => push(context, const WasayaScreen()),
   ),
-  LibraryTile(
-    icon: Ic.tree,
-    title: 'سند الطريقة',
-    subtitle: 'السمانية الإمامية القريبية',
-    onTap: () => push(context, const SanadScreen()),
-  ),
+  if (withSanad) sanadTile(context),
 ];
+
+LibraryTile sanadTile(BuildContext context) => LibraryTile(
+  icon: Ic.tree,
+  title: 'سند الطريقة',
+  subtitle: 'السمانية الإمامية القريبية',
+  onTap: () => push(context, const SanadScreen()),
+);
 
 /// مربعات «صوتيات ومرئيات»؛ ما ليس فيه شيء منشور يفتح شاشة «قريبًا».
 List<Widget> mediaTiles(BuildContext context, AppState app) => [
