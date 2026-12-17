@@ -14,6 +14,7 @@ import '../services/notifications.dart';
 import '../services/times.dart';
 import 'prefs.dart';
 import 'subha.dart';
+import 'tasks.dart';
 
 /// تقدّم ورد واحد في يوم واحد.
 class SecProgress {
@@ -37,6 +38,7 @@ class AppState extends ChangeNotifier {
   Prefs prefs = Prefs();
   late TimesService times;
   SubhaState subha = SubhaState();
+  TaskList tasks = TaskList();
   Content content = const Content();
   List<Wasiyya> _baseWasaya = const [];
   QuranIndex quranIndex = const QuranIndex();
@@ -83,6 +85,9 @@ class AppState extends ChangeNotifier {
       subha = SubhaState.fromJson(
         jsonDecode(_sp.getString('subha') ?? '{}') as Map,
       );
+    } catch (_) {}
+    try {
+      tasks = TaskList.fromJson(jsonDecode(_sp.getString('tasks') ?? '[]'));
     } catch (_) {}
     lastRead = _sp.getString('lastRead');
     favorites = {...?_sp.getStringList('favorites')};
@@ -303,6 +308,46 @@ class AppState extends ChangeNotifier {
 
   void saveSubha() {
     _sp.setString('subha', jsonEncode(subha.toJson()));
+    notifyListeners();
+  }
+
+  // ---------------- مهامي ----------------
+  void addTask(String title, String day) {
+    tasks.items.add(
+      OnsTask(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title,
+        day: day,
+      ),
+    );
+    _saveTasks();
+  }
+
+  void toggleTask(OnsTask t) {
+    t.doneOn = t.done ? null : dayKey();
+    _saveTasks();
+  }
+
+  void updateTask(OnsTask t, String title, String day) {
+    t
+      ..title = title
+      ..day = day;
+    _saveTasks();
+  }
+
+  void restoreTask(OnsTask t, int at) {
+    tasks.items.insert(at.clamp(0, tasks.items.length), t);
+    _saveTasks();
+  }
+
+  void deleteTask(OnsTask t) {
+    tasks.items.remove(t);
+    _saveTasks();
+  }
+
+  void _saveTasks() {
+    tasks.prune(dayKey(DateTime.now().subtract(const Duration(days: 30))));
+    _sp.setString('tasks', jsonEncode(tasks.toJson()));
     notifyListeners();
   }
 

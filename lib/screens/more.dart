@@ -10,6 +10,7 @@ import '../ui/theme.dart';
 import 'awrad.dart';
 import 'calendar.dart';
 import 'location_setup.dart';
+import 'tasks.dart';
 import 'wafa.dart';
 
 void push(BuildContext context, Widget w) =>
@@ -20,6 +21,12 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(String, String, String, Widget)>[
+      (
+        Ic.tasks,
+        'مهامي',
+        'قائمة مهامك اليومية، تضيفها وتشطب ما أنجزت',
+        const TasksScreen(),
+      ),
       (
         Ic.bell,
         'مواعيد الأوراد والتنبيه',

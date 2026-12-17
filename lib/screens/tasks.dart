@@ -1,0 +1,413 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../services/times.dart';
+import '../state/app_state.dart';
+import '../state/tasks.dart';
+import '../ui/theme.dart';
+
+/// «مهامي»: قائمة مهام اليوم، بشريط أيام الأسبوع القادم.
+class TasksScreen extends StatefulWidget {
+  const TasksScreen({super.key});
+  @override
+  State<TasksScreen> createState() => _TasksScreenState();
+}
+
+class _TasksScreenState extends State<TasksScreen> {
+  /// اليوم المختار: صفر لليوم، وما بعده للأيام التالية.
+  int offset = 0;
+
+  DateTime get _today => dateOnly(DateTime.now());
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final today = app.dayKey();
+    final day = _today.add(Duration(days: offset));
+    final key = app.dayKey(day);
+    final h = hijriOf(day, app.prefs.hijriAdjust);
+    final list = app.tasks.forDay(key, today);
+    final open = list.where((t) => !t.done).toList();
+    final done = list.where((t) => t.done).toList();
+
+    return Scaffold(
+      body: Column(
+        children: [
+          GreenHeader(
+            title: 'مهامي',
+            subtitle:
+                '${weekdays[day.weekday - 1]} ${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ · ${app.num(day.day)} ${gregMonths[day.month - 1]}',
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+              children: [
+                _DayStrip(
+                  selected: offset,
+                  onTap: (i) => setState(() => offset = i),
+                ),
+                if (list.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 48),
+                    child: Text(
+                      offset == 0
+                          ? 'لا مهام اليوم.\nأضف ما تريد أن تتذكّره بزر «مهمة».'
+                          : 'لا مهام في هذا اليوم.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.muted, height: 1.9),
+                    ),
+                  ),
+                if (open.isNotEmpty) ...[
+                  const SecTitle('لم تُنجز'),
+                  _Group([for (final t in open) _TaskRow(t, today)]),
+                ],
+                if (done.isNotEmpty) ...[
+                  const SecTitle('أُنجزت'),
+                  _Group([for (final t in done) _TaskRow(t, today)]),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('task-add'),
+        backgroundColor: c.green,
+        foregroundColor: c.greenInk,
+        onPressed: () => _edit(context, day: day),
+        icon: const Icon(Icons.add),
+        label: const Text('مهمة'),
+      ),
+    );
+  }
+}
+
+/// أيام الأسبوع القادم بدءًا من اليوم، بنقطة ذهبية تحت يوم فيه مهام.
+class _DayStrip extends StatelessWidget {
+  final int selected;
+  final ValueChanged<int> onTap;
+  const _DayStrip({required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final today = app.dayKey();
+    final start = dateOnly(DateTime.now());
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Row(
+          children: [
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: Builder(
+                  builder: (context) {
+                    final d = start.add(Duration(days: i));
+                    final on = i == selected;
+                    final dot = app.tasks.hasOpen(app.dayKey(d), today);
+                    final h = hijriOf(d, app.prefs.hijriAdjust);
+                    final fg = on ? c.greenInk : c.ink;
+                    return InkWell(
+                      key: Key('task-day-$i'),
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => onTap(i),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        decoration: BoxDecoration(
+                          color: on ? c.green : null,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              i == 0
+                                  ? 'اليوم'
+                                  : weekdays[d.weekday - 1].substring(2),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: on ? c.greenInk : c.muted,
+                              ),
+                            ),
+                            Text(
+                              app.num(h.d),
+                              style: TextStyle(
+                                fontFamily: fTitle,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w700,
+                                color: fg,
+                                height: 1.4,
+                              ),
+                            ),
+                            Text(
+                              app.num(d.day),
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: on ? c.greenInk : c.muted,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: dot
+                                    ? (on ? c.greenInk : c.accent)
+                                    : Colors.transparent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  final List<Widget> rows;
+  const _Group(this.rows);
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: c.line),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskRow extends StatelessWidget {
+  final OnsTask t;
+  final String today;
+  const _TaskRow(this.t, this.today);
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    return InkWell(
+      onTap: () => app.toggleTask(t),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(6, 2, 0, 2),
+        child: Row(
+          children: [
+            Checkbox(
+              value: t.done,
+              activeColor: c.done,
+              onChanged: (_) => app.toggleTask(t),
+            ),
+            Expanded(
+              child: Text(
+                t.title,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: t.done ? c.muted : c.ink,
+                  decoration: t.done ? TextDecoration.lineThrough : null,
+                ),
+              ),
+            ),
+            if (TaskList.postponed(t, today))
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: c.goldSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'مؤجلة',
+                  style: TextStyle(fontSize: 11, color: c.gold),
+                ),
+              ),
+            PopupMenuButton<String>(
+              icon: Icon(Icons.more_vert, color: c.muted, size: 20),
+              onSelected: (v) {
+                if (v == 'edit') _edit(context, task: t);
+                if (v == 'del') _delete(context, t);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('تعديل')),
+                PopupMenuItem(value: 'del', child: Text('حذف')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void _delete(BuildContext context, OnsTask t) {
+  final app = AppScope.of(context);
+  final i = app.tasks.items.indexOf(t);
+  app.deleteTask(t);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('حُذفت «${t.title}»'),
+        action: SnackBarAction(
+          label: 'تراجع',
+          onPressed: () => app.restoreTask(t, i),
+        ),
+      ),
+    );
+}
+
+/// نافذة إضافة مهمة أو تعديلها: العنوان واليوم.
+Future<void> _edit(BuildContext context, {OnsTask? task, DateTime? day}) {
+  return showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => _TaskSheet(task: task, day: day),
+  );
+}
+
+class _TaskSheet extends StatefulWidget {
+  final OnsTask? task;
+  final DateTime? day;
+  const _TaskSheet({this.task, this.day});
+  @override
+  State<_TaskSheet> createState() => _TaskSheetState();
+}
+
+class _TaskSheetState extends State<_TaskSheet> {
+  late final title = TextEditingController(text: widget.task?.title ?? '');
+  late DateTime day;
+
+  @override
+  void initState() {
+    super.initState();
+    final t = widget.task;
+    day = t != null
+        ? (DateTime.tryParse(t.day) ?? dateOnly(DateTime.now()))
+        : (widget.day ?? dateOnly(DateTime.now()));
+  }
+
+  @override
+  void dispose() {
+    title.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final app = AppScope.of(context);
+    final text = title.text.trim();
+    if (text.isEmpty) return;
+    final t = widget.task;
+    if (t == null) {
+      app.addTask(text, app.dayKey(day));
+    } else {
+      app.updateTask(t, text, app.dayKey(day));
+    }
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final today = dateOnly(DateTime.now());
+    final tomorrow = today.add(const Duration(days: 1));
+    final other = day != today && day != tomorrow;
+    final h = hijriOf(day, app.prefs.hijriAdjust);
+    Widget chip(String label, bool on, VoidCallback tap) => ChoiceChip(
+      label: Text(label),
+      selected: on,
+      showCheckmark: false,
+      selectedColor: c.green,
+      labelStyle: TextStyle(color: on ? c.greenInk : c.ink),
+      onSelected: (_) => tap(),
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.task == null ? 'مهمة جديدة' : 'تعديل المهمة',
+            style: TextStyle(
+              fontFamily: fTitle,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: c.greenText,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('task-title'),
+            controller: title,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: const InputDecoration(
+              hintText: 'ما الذي تريد أن تتذكّره؟',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text('اليوم', style: TextStyle(fontSize: 13, color: c.muted)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              chip('اليوم', day == today, () => setState(() => day = today)),
+              chip(
+                'غدًا',
+                day == tomorrow,
+                () => setState(() => day = tomorrow),
+              ),
+              chip(
+                other
+                    ? '${weekdays[day.weekday - 1]} ${app.num(h.d)} ${h.monthName}'
+                    : 'من التقويم',
+                other,
+                () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: day.isBefore(today) ? today : day,
+                    firstDate: today,
+                    lastDate: today.add(const Duration(days: 365)),
+                  );
+                  if (d != null) setState(() => day = dateOnly(d));
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const Key('task-save'),
+            style: FilledButton.styleFrom(
+              backgroundColor: c.green,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            onPressed: _save,
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+  }
+}

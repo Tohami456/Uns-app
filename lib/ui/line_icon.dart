@@ -125,6 +125,7 @@ abstract final class Ic {
   static const video =
       'M5 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM17 10.5l4-2.5v8l-4-2.5M8.5 9.5v5l4-2.5z';
   static final clock = '${_dot(12, 12, 9)}M12 7v5l3.5 2';
+  static const tasks = 'M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9';
   static const bell = 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4';
 }
 
