@@ -183,8 +183,9 @@ class VideoTile extends StatelessWidget {
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontFamily: fTitle,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
                         height: 1.5,
                       ),
                     ),

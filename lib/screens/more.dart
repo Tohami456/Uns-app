@@ -701,7 +701,11 @@ class AboutScreen extends StatelessWidget {
           ListView(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
             children: [
-              ArchHeader(over: b.tariqa, title: 'أُنْس', under: b.editor),
+              ArchHeader(
+                over: b.tariqa,
+                title: 'أُنْس',
+                under: 'وقف لروح الشهيد الطبيب عثمان الشيخ الفاتح الحبر',
+              ),
               const SizedBox(height: 16),
               for (final para in app.aboutBody.split(RegExp(r'\n\s*\n')))
                 if (para.trim().isNotEmpty)
@@ -718,13 +722,6 @@ class AboutScreen extends StatelessWidget {
                 app.aboutSheikh,
                 textAlign: TextAlign.end,
                 style: TextStyle(color: c.gold, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'أُنْس رفيقك في أوراد الطريقة: يذكّرك بكل ورد في وقته، ويعدّ معك ما يُكرَّر، '
-                'ويعرض مواقيت الصلاة والتقويم الهجري.\n\n${b.waqf}',
-                textAlign: TextAlign.justify,
-                style: TextStyle(color: c.muted, fontSize: 14, height: 1.9),
               ),
             ],
           ),

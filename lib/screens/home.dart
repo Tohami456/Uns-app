@@ -654,9 +654,10 @@ class _GroupTileState extends State<_GroupTile> {
                   Expanded(
                     child: Text(
                       w.title,
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: current ? FontWeight.w700 : FontWeight.w500,
+                      style: const TextStyle(
+                        fontFamily: fTitle,
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -786,7 +787,11 @@ class _EntryRow extends StatelessWidget {
                     ],
                   ],
                 ),
-                style: const TextStyle(fontSize: 14.5),
+                style: const TextStyle(
+                  fontFamily: fTitle,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             if (!done && pct > 0)
