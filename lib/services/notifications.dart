@@ -154,7 +154,7 @@ class Notifications {
     if (g == null || g.slot != slot) return hint;
     final l = [
       for (final e in g.entriesOn(day))
-        if (e.when != null) e.label,
+        if (e.when != null && !e.when!.untilDone) e.label,
     ];
     if (l.isEmpty) return hint;
     final extra = 'ومعه الليلة: ${l.join('، ')}';

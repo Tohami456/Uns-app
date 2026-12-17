@@ -69,6 +69,7 @@ class AppState extends ChangeNotifier {
     times = TimesService(prefs);
     final raw = await rootBundle.loadString('assets/data/awrad.min.json');
     book = AwradBook.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    CycleWird.doneEarlier = _doneEarlierThisWeek;
     try {
       final p = jsonDecode(_sp.getString('progress') ?? '{}') as Map;
       _progress = p.map(
@@ -253,6 +254,26 @@ class AppState extends ChangeNotifier {
   ({int done, int total}) groupStat(CycleWird w) {
     final l = w.entriesOn();
     return (done: l.where((e) => entryDone(w, e)).length, total: l.length);
+  }
+
+  /// ورد أسبوعي أُدّي في يوم سابق من أسبوعه (من بدايته حتى أمس).
+  bool _doneEarlierThisWeek(CycleEntry e, DateTime day) {
+    final w = e.when;
+    if (w == null || !w.untilDone) return false;
+    final from = w.weekStartOf(day),
+        today = DateTime(day.year, day.month, day.day);
+    for (
+      var d = from;
+      d.isBefore(today);
+      d = DateTime(d.year, d.month, d.day + 1)
+    ) {
+      final k = dayKey(d);
+      final secs = [
+        for (final id in e.ids) ...book.sections.where((s) => s.id == id),
+      ];
+      if (secs.isNotEmpty && secs.every((s) => pctOn(s, k) >= 1)) return true;
+    }
+    return false;
   }
 
   /// هل اكتمل بند من بنود مجموعة اليوم.

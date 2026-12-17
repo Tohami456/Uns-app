@@ -353,6 +353,54 @@ class _ReaderScreenState extends State<ReaderScreen> {
             fontSize: fs * .95,
           ),
         );
+      case ItemType.table:
+        final c = context.c;
+        return _Block(
+          instruction: true,
+          children: [
+            if (it.heading != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  app.num(it.heading!),
+                  style: TextStyle(
+                    fontFamily: fUi,
+                    fontSize: fs * .85,
+                    fontWeight: FontWeight.w700,
+                    color: c.gold,
+                  ),
+                ),
+              ),
+            for (final r in it.rows)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: c.line.withValues(alpha: .6)),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        app.num(r.$1),
+                        style: TextStyle(fontFamily: fText, fontSize: fs * .9),
+                      ),
+                    ),
+                    Text(
+                      app.num('${r.$2}'),
+                      style: TextStyle(
+                        fontFamily: fUi,
+                        fontSize: fs * .9,
+                        fontWeight: FontWeight.w700,
+                        color: c.rep,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
       case ItemType.poem:
         return _Block(
           listen: _ListenButton(id: '${s.id}/$ii', text: it.speakText),

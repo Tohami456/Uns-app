@@ -29,9 +29,22 @@ class CycleEntry {
 class When {
   final Set<int> weekdays;
   final String tag;
-  const When.weekdays(this.weekdays, this.tag);
 
-  bool on(DateTime d) => weekdays.contains(d.weekday);
+  /// يظهر كل يوم من بداية الأسبوع حتى يُؤدّى، ثم يغيب إلى الأسبوع التالي.
+  final int? weekStart;
+
+  const When.weekdays(this.weekdays, this.tag) : weekStart = null;
+  const When.weeklyUntilDone(this.weekStart, this.tag) : weekdays = const {};
+
+  bool get untilDone => weekStart != null;
+
+  bool on(DateTime d) => untilDone || weekdays.contains(d.weekday);
+
+  /// أول يوم من أسبوع [d] (الأسبوع يبدأ من [weekStart]).
+  DateTime weekStartOf(DateTime d) {
+    final day = DateTime(d.year, d.month, d.day);
+    return day.subtract(Duration(days: (day.weekday - weekStart! + 7) % 7));
+  }
 }
 
 /// مجموعة من أوراد اليوم والليلة كما تظهر في الترويسة وفي «أوراد اليوم».
@@ -56,12 +69,17 @@ class CycleWird {
 
   List<String> get ids => [for (final e in entries) ...e.ids];
 
+  /// يحدد التطبيق به البنود الأسبوعية التي أُدّيت قبل اليوم في أسبوعها فتغيب عنه.
+  static bool Function(CycleEntry e, DateTime day)? doneEarlier;
+
   /// بنود المجموعة التي تظهر في يوم [d] (اليوم إن لم يُحدد).
   List<CycleEntry> entriesOn([DateTime? d]) {
     final t = d ?? DateTime.now();
     return [
       for (final e in entries)
-        if (e.on(t)) e,
+        if (e.on(t) &&
+            !(e.when?.untilDone == true && (doneEarlier?.call(e, t) ?? false)))
+          e,
     ];
   }
 
@@ -131,6 +149,10 @@ const dayCycle = <CycleWird>[
       CycleEntry('منظومة الحروف', ['manzumat_huruf']),
       _musabbaat,
       _aman,
+      // من السبت حتى تُصلّى، ثم تغيب إلى السبت التالي.
+      CycleEntry('صلاة التسابيح', [
+        'salat_tasabih',
+      ], when: When.weeklyUntilDone(DateTime.saturday, 'هذا الأسبوع')),
       _muhasaba,
     ],
   ),

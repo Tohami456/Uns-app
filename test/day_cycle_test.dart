@@ -82,4 +82,21 @@ void main() {
       expect(w.entriesOn(fri).last.manual, isTrue);
     }
   });
+
+  test('تسابيح: من السبت حتى تُصلّى ثم تغيب إلى السبت التالي', () {
+    final masa = dayCycle.firstWhere((w) => w.key == 'masa');
+    final e = masa.entries.firstWhere((e) => e.label == 'صلاة التسابيح');
+    final sat = DateTime(2026, 12, 19);
+    bool shown(DateTime d) => masa.entriesOn(d).contains(e);
+    CycleWird.doneEarlier = null;
+    expect(shown(sat), isTrue);
+    expect(shown(DateTime(2026, 12, 25)), isTrue);
+    // أُدّيت يوم الاثنين: تظهر الاثنين لتُعلَّم، وتغيب بعده حتى السبت.
+    CycleWird.doneEarlier = (x, d) => d.isAfter(DateTime(2026, 12, 21));
+    expect(shown(DateTime(2026, 12, 21)), isTrue);
+    expect(shown(DateTime(2026, 12, 22)), isFalse);
+    expect(e.when!.weekStartOf(DateTime(2026, 12, 25)), sat);
+    expect(e.when!.weekStartOf(sat), sat);
+    CycleWird.doneEarlier = null;
+  });
 }

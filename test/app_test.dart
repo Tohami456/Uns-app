@@ -258,7 +258,9 @@ void main() {
     await tester.tap(find.byKey(const Key('times-next')));
     await settle(tester);
     expect(
-      find.textContaining('${app.num(tomorrow.day)} ${gregMonths[tomorrow.month - 1]}'),
+      find.textContaining(
+        '${app.num(tomorrow.day)} ${gregMonths[tomorrow.month - 1]}',
+      ),
       findsOneWidget,
     );
     expect(find.text('العودة إلى اليوم'), findsOneWidget);
@@ -395,7 +397,11 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     expect(app.subhaCount(0), 6);
     // ألف عدّة في الدقيقة.
-    expect((const Duration(minutes: 1).inMilliseconds / jardInterval.inMilliseconds).round(), 1000);
+    expect(
+      (const Duration(minutes: 1).inMilliseconds / jardInterval.inMilliseconds)
+          .round(),
+      1000,
+    );
     expect(find.text('اكتمل وردك'), findsOneWidget);
 
     // كل صيغة تحتفظ بعدّها.
@@ -608,5 +614,22 @@ void main() {
     expect(await app.quran.saved(), {1});
     expect(find.textContaining('ٱلۡحَمۡدُ'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tasabih: done on Monday hides until next Saturday', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    final masa = dayCycle.firstWhere((w) => w.key == 'masa');
+    final e = masa.entries.firstWhere((e) => e.label == 'صلاة التسابيح');
+    final sec = app.book.sections.firstWhere((s) => s.id == 'salat_tasabih');
+    final mon = DateTime(2026, 12, 21);
+    app.progressOf(sec, app.dayKey(mon)).done = true;
+    bool shown(DateTime d) => masa.entriesOn(d).contains(e);
+    expect(shown(DateTime(2026, 12, 20)), isTrue); // الأحد: لم تُصلَّ بعد
+    expect(shown(mon), isTrue); // يوم أدائها تظهر معلَّمة
+    expect(shown(DateTime(2026, 12, 22)), isFalse);
+    expect(shown(DateTime(2026, 12, 25)), isFalse); // الجمعة
+    expect(shown(DateTime(2026, 12, 26)), isTrue); // السبت التالي
   });
 }
