@@ -525,10 +525,13 @@ void main() {
     await settle(tester);
     expect(find.byKey(const Key('about-watermark')), findsOneWidget);
     expect(
-      find.textContaining('هَذَا (التَّطْبِيقِ الْمُبَارَكِ لِلْأَوْرَادِ)'),
+      find.textContaining('فِي إِصْدَارِ هَذَا التَّطْبِيقِ'),
       findsOneWidget,
     );
-    expect(find.textContaining('الْمَجْمُوعِ'), findsNothing);
+    expect(
+      find.textContaining('(الْمَجْمُوعِ الْمُبَارَكِ لِلْأَوْرَادِ)'),
+      findsNothing,
+    );
     expect(app.aboutBody.contains('هَذَا الْكِتَابِ'), isFalse);
     expect(tester.takeException(), isNull);
   });
