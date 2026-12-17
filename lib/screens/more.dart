@@ -134,6 +134,18 @@ class RemindersScreen extends StatelessWidget {
           const SecTitle('مواعيد الأوراد'),
           const WirdTimesCard(),
           const SecTitle('التنبيه لكل وِرد'),
+          Card(
+            child: SwitchListTile(
+              title: const Text('تنبيه الصيام المستحب'),
+              subtitle: const Text(
+                'مساء الليلة السابقة: الاثنين والخميس والأيام البيض وعرفة وعاشوراء',
+              ),
+              value: app.prefs.fastRemind,
+              onChanged: (v) =>
+                  app.updatePrefs((p) => p.fastRemind = v, reschedule: true),
+            ),
+          ),
+          const SizedBox(height: 8),
           for (final k in slotOrder)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),

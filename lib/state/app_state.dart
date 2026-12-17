@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/content.dart';
 import '../data/day_cycle.dart';
+import '../data/fasting.dart';
 import '../data/models.dart';
 import '../data/quran.dart';
 import '../services/location.dart';
@@ -69,6 +70,8 @@ class AppState extends ChangeNotifier {
     times = TimesService(prefs);
     final raw = await rootBundle.loadString('assets/data/awrad.min.json');
     book = AwradBook.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    CycleWird.doneEarlier = _doneEarlierThisWeek;
+    fastingAdjust = prefs.hijriAdjust;
     try {
       final p = jsonDecode(_sp.getString('progress') ?? '{}') as Map;
       _progress = p.map(
@@ -113,6 +116,7 @@ class AppState extends ChangeNotifier {
   // ---------------- prefs ----------------
   void updatePrefs(void Function(Prefs p) f, {bool reschedule = false}) {
     f(prefs);
+    fastingAdjust = prefs.hijriAdjust;
     _sp.setString('prefs', prefs.encode());
     notifyListeners();
     if (reschedule) rescheduleReminders();
@@ -251,19 +255,66 @@ class AppState extends ChangeNotifier {
 
   /// بنود مجموعة: كم اكتمل منها.
   ({int done, int total}) groupStat(CycleWird w) {
-    final done = w.entries
-        .where((e) => w.entrySections(book, e).every(isDone))
-        .length;
-    return (done: done, total: w.entries.length);
+    final l = [
+      for (final e in w.entriesOn())
+        if (!e.extra) e,
+    ];
+    return (done: l.where((e) => entryDone(w, e)).length, total: l.length);
   }
 
-  /// نسبة إتمام ورد من أوراد اليوم والليلة (متوسط أقسامه) لليوم الحالي.
+  /// ورد أسبوعي أُدّي في يوم سابق من أسبوعه (من بدايته حتى أمس).
+  bool _doneEarlierThisWeek(CycleEntry e, DateTime day) {
+    final w = e.when;
+    if (w == null || !w.untilDone) return false;
+    final from = w.weekStartOf(day),
+        today = DateTime(day.year, day.month, day.day);
+    for (
+      var d = from;
+      d.isBefore(today);
+      d = DateTime(d.year, d.month, d.day + 1)
+    ) {
+      final k = dayKey(d);
+      final secs = [
+        for (final id in e.ids) ...book.sections.where((s) => s.id == id),
+      ];
+      if (secs.isNotEmpty && secs.every((s) => pctOn(s, k) >= 1)) return true;
+    }
+    return false;
+  }
+
+  /// هل اكتمل بند من بنود مجموعة اليوم.
+  bool entryDone(CycleWird w, CycleEntry e) {
+    if (!e.manual) return w.entrySections(book, e).every(isDone);
+    final p = _progress[dayKey()]?['x/${w.key}/${e.key}'];
+    return p?.done ?? false;
+  }
+
+  /// يضع علامة الإنجاز على بند بلا نص (محاسبة النفس، المولد) أو يرفعها.
+  void toggleEntry(CycleWird w, CycleEntry e) {
+    final m = _progress.putIfAbsent(dayKey(), () => {});
+    final p = m.putIfAbsent('x/${w.key}/${e.key}', () => SecProgress());
+    p.done = !p.done;
+    _saveProgress();
+    notifyListeners();
+  }
+
+  /// نسبة إتمام ورد من أوراد اليوم والليلة لليوم الحالي: متوسط أقسامه
+  /// مع البنود اليدوية الظاهرة اليوم.
   /// التقدم محفوظ بتاريخ اليوم، فيبدأ من الصفر تلقائيًا عند منتصف الليل.
   double cyclePct(CycleWird w) {
-    final l = w.sections(book);
+    // الأوراد الإضافية في أيامها (المولد، التسابيح، الصيام) لا تدخل في الاكتمال.
+    final es = [
+      for (final e in w.entriesOn())
+        if (!e.extra) e,
+    ];
+    final l = [
+      for (final e in es)
+        for (final s in w.entrySections(book, e)) isDone(s) ? 1.0 : pct(s),
+      for (final e in es)
+        if (e.manual) entryDone(w, e) ? 1.0 : 0.0,
+    ];
     if (l.isEmpty) return 0;
-    return l.map((s) => isDone(s) ? 1.0 : pct(s)).reduce((a, b) => a + b) /
-        l.length;
+    return l.reduce((a, b) => a + b) / l.length;
   }
 
   void saveProgressNow() => _saveProgress();

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ons/data/day_cycle.dart';
+import 'package:ons/data/fasting.dart';
 import 'package:ons/data/models.dart';
 
 void main() {
@@ -63,5 +64,65 @@ void main() {
     expect(currentCycleWird('isha', (w) => w.key == 'isha').key, 'nabi');
     expect(currentCycleWird('subh', (_) => false).key, 'subh');
     expect(currentCycleWird('duha', (_) => false).key, 'sabah');
+  });
+
+  test('day-specific awrad show only on their day', () {
+    final maghrib = dayCycle.firstWhere((w) => w.key == 'maghrib');
+    final thu = DateTime(2026, 12, 17), fri = DateTime(2026, 12, 18);
+    expect(
+      maghrib.entriesOn(thu).map((e) => e.label),
+      contains('المولد البرزنجي'),
+    );
+    expect(
+      maghrib.entriesOn(fri).map((e) => e.label),
+      isNot(contains('المولد البرزنجي')),
+    );
+    for (final k in ['sabah', 'masa']) {
+      final w = dayCycle.firstWhere((w) => w.key == k);
+      expect(w.entriesOn(fri).last.label, 'محاسبة النفس');
+      expect(w.entriesOn(fri).last.manual, isTrue);
+    }
+  });
+
+  test('تسابيح: من السبت حتى تُصلّى ثم تغيب إلى السبت التالي', () {
+    final masa = dayCycle.firstWhere((w) => w.key == 'masa');
+    final e = masa.entries.firstWhere((e) => e.label == 'صلاة التسابيح');
+    final sat = DateTime(2026, 12, 19);
+    bool shown(DateTime d) => masa.entriesOn(d).contains(e);
+    CycleWird.doneEarlier = null;
+    expect(shown(sat), isTrue);
+    expect(shown(DateTime(2026, 12, 25)), isTrue);
+    // أُدّيت يوم الاثنين: تظهر الاثنين لتُعلَّم، وتغيب بعده حتى السبت.
+    CycleWird.doneEarlier = (x, d) => d.isAfter(DateTime(2026, 12, 21));
+    expect(shown(DateTime(2026, 12, 21)), isTrue);
+    expect(shown(DateTime(2026, 12, 22)), isFalse);
+    expect(e.when!.weekStartOf(DateTime(2026, 12, 25)), sat);
+    expect(e.when!.weekStartOf(sat), sat);
+    CycleWird.doneEarlier = null;
+  });
+
+  test('fasting and mawlid show in their days and the calendar list', () {
+    fastingAdjust = 0;
+    final sahar = dayCycle.firstWhere((w) => w.key == 'sahar');
+    final mon = DateTime(2026, 12, 21);
+    // أول ثلاثاء ليس فيه صيام (قد يوافق الأيام البيض).
+    var tue = DateTime(2026, 12, 22);
+    while (sunnahFast(tue, 0) != null) {
+      tue = tue.add(const Duration(days: 7));
+    }
+    expect(sahar.entriesOn(mon).any((e) => e.when?.fast == true), isTrue);
+    expect(sahar.entriesOn(tue).any((e) => e.when?.fast == true), isFalse);
+    expect(specialOn(mon), contains('صيام الاثنين'));
+    expect(specialOn(DateTime(2026, 12, 17)), contains('صيام الخميس'));
+    expect(
+      specialOn(DateTime(2026, 12, 17)).join(),
+      contains('المولد البرزنجي'),
+    );
+    expect(specialOn(tue), isEmpty);
+    // الأسبوعي (التسابيح) لا يُعدّ يومًا خاصًا في التقويم.
+    expect(
+      specialOn(DateTime(2026, 12, 19)).join(),
+      isNot(contains('التسابيح')),
+    );
   });
 }

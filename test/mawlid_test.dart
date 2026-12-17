@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ons/screens/mawlid.dart';
+import 'package:ons/screens/mawlid_scan.dart';
 
 void main() {
   test('كتب المولد: البرزنجي والعثماني بنص مشكول', () {
@@ -18,5 +19,15 @@ void main() {
       expect(marks / letters, greaterThan(.6));
     }
     expect(books.last.chapters.length, greaterThan(10));
+  });
+
+  test('مولد السمان: صور الصفحات كلها موجودة', () {
+    for (var i = 1; i <= sammanPages; i++) {
+      final f = File(
+        'assets/mawalid/samman/${i.toString().padLeft(2, '0')}.jpg',
+      );
+      expect(f.existsSync(), isTrue, reason: '$i');
+    }
+    expect(Directory('assets/mawalid/samman').listSync().length, sammanPages);
   });
 }

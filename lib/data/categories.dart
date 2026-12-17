@@ -40,6 +40,7 @@ final wirdCategories = <WirdCategory>[
     WirdEntry('ورد الغروب', ['wird_ghurub'], Ic.sunset),
     WirdEntry('حزب النووي', ['hizb_nawawi'], Ic.shield),
     WirdEntry('راتب السعادة', ['ratib_saada'], Ic.moon),
+    WirdEntry('صلاة التسابيح', ['salat_tasabih'], Ic.moon),
   ]),
   const WirdCategory('أوراد السَّحَر', Ic.sahar, 0xFF1F5FBF, [
     WirdEntry('ورد السحر', ['wird_sahar'], Ic.sahar),

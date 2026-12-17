@@ -58,7 +58,7 @@ class Verse {
   bool get counted => count > 1;
 }
 
-enum ItemType { subheading, text, instruction, poem, intro }
+enum ItemType { subheading, text, instruction, poem, intro, table }
 
 class WirdItem {
   final ItemType type;
@@ -66,11 +66,15 @@ class WirdItem {
   final List<WirdPart> parts;
   final List<Verse> verses;
 
+  /// صفوف جدول (البيان، العدد) لنوع [ItemType.table]؛ صف عدده 0 عنوان فرعي.
+  final List<(String, int)> rows;
+
   const WirdItem({
     required this.type,
     this.heading,
     this.parts = const [],
     this.verses = const [],
+    this.rows = const [],
   });
 
   factory WirdItem.fromJson(Map<String, dynamic> j) {
@@ -78,6 +82,15 @@ class WirdItem {
     switch (t) {
       case 's':
         return WirdItem(type: ItemType.subheading, heading: j['x'] as String?);
+      case 'g':
+        return WirdItem(
+          type: ItemType.table,
+          heading: j['x'] as String?,
+          rows: [
+            for (final r in (j['r'] as List))
+              ((r as List)[0] as String, (r[1] as num).toInt()),
+          ],
+        );
       case 'p':
         return WirdItem(
           type: ItemType.poem,

@@ -12,6 +12,7 @@ import 'package:ons/data/models.dart';
 import 'package:ons/services/times.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
+import 'package:ons/screens/mawlid_scan.dart';
 import 'package:ons/screens/nusus_card.dart';
 import 'package:ons/screens/subha.dart';
 import 'package:ons/state/app_state.dart';
@@ -258,7 +259,9 @@ void main() {
     await tester.tap(find.byKey(const Key('times-next')));
     await settle(tester);
     expect(
-      find.textContaining('${app.num(tomorrow.day)} ${gregMonths[tomorrow.month - 1]}'),
+      find.textContaining(
+        '${app.num(tomorrow.day)} ${gregMonths[tomorrow.month - 1]}',
+      ),
       findsOneWidget,
     );
     expect(find.text('العودة إلى اليوم'), findsOneWidget);
@@ -395,7 +398,11 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     expect(app.subhaCount(0), 6);
     // ألف عدّة في الدقيقة.
-    expect((const Duration(minutes: 1).inMilliseconds / jardInterval.inMilliseconds).round(), 1000);
+    expect(
+      (const Duration(minutes: 1).inMilliseconds / jardInterval.inMilliseconds)
+          .round(),
+      1000,
+    );
     expect(find.text('اكتمل وردك'), findsOneWidget);
 
     // كل صيغة تحتفظ بعدّها.
@@ -608,5 +615,38 @@ void main() {
     expect(await app.quran.saved(), {1});
     expect(find.textContaining('ٱلۡحَمۡدُ'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tasabih: done on Monday hides until next Saturday', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    final masa = dayCycle.firstWhere((w) => w.key == 'masa');
+    final e = masa.entries.firstWhere((e) => e.label == 'صلاة التسابيح');
+    final sec = app.book.sections.firstWhere((s) => s.id == 'salat_tasabih');
+    final mon = DateTime(2026, 12, 21);
+    app.progressOf(sec, app.dayKey(mon)).done = true;
+    bool shown(DateTime d) => masa.entriesOn(d).contains(e);
+    expect(shown(DateTime(2026, 12, 20)), isTrue); // الأحد: لم تُصلَّ بعد
+    expect(shown(mon), isTrue); // يوم أدائها تظهر معلَّمة
+    expect(shown(DateTime(2026, 12, 22)), isFalse);
+    expect(shown(DateTime(2026, 12, 25)), isFalse); // الجمعة
+    expect(shown(DateTime(2026, 12, 26)), isTrue); // السبت التالي
+  });
+
+  testWidgets('samman mawlid opens on its first scanned page and turns', (
+    tester,
+  ) async {
+    await start(tester);
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(MaterialPageRoute(builder: (_) => const SammanScanReader()));
+    await settle(tester);
+    expect(find.text('1 / $sammanPages'), findsOneWidget);
+    await tester.drag(
+      find.byKey(const Key('samman-pages')),
+      const Offset(500, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 / $sammanPages'), findsOneWidget);
   });
 }

@@ -18,6 +18,9 @@ class Prefs {
   bool autoAdvance;
   bool vibrate;
 
+  /// تنبيه مساء الليلة السابقة ليوم صيام مستحب.
+  bool fastRemind;
+
   /// sahar: last_third | before_fajr
   String saharMode;
 
@@ -41,6 +44,7 @@ class Prefs {
     this.hijriAdjust = 0,
     this.autoAdvance = true,
     this.vibrate = true,
+    this.fastRemind = true,
     this.saharMode = 'last_third',
     Map<String, int>? offsets,
     Map<String, ({bool on, int before})>? reminders,
@@ -91,6 +95,7 @@ class Prefs {
     'hijriAdjust': hijriAdjust,
     'autoAdvance': autoAdvance,
     'vibrate': vibrate,
+    'fastRemind': fastRemind,
     'saharMode': saharMode,
     'offsets': offsets,
     'reminders': {
@@ -128,6 +133,7 @@ class Prefs {
       hijriAdjust: (j['hijriAdjust'] as num?)?.toInt() ?? 0,
       autoAdvance: j['autoAdvance'] != false,
       vibrate: j['vibrate'] != false,
+      fastRemind: j['fastRemind'] != false,
       saharMode: j['saharMode'] as String? ?? 'last_third',
       offsets: (j['offsets'] as Map?)?.map(
         (k, v) => MapEntry(k as String, (v as num).toInt()),

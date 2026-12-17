@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'awrad.dart';
+import 'mawlid_scan.dart';
 import 'more.dart';
 
 /// مقطع من نص المولد. الأنواع:
@@ -92,6 +93,16 @@ class MawalidScreen extends StatelessWidget {
                           onTap: () => push(context, MawlidReader(book: b)),
                         ),
                       ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: IconRow(
+                        icon: Ic.book,
+                        title: 'مولد السمان',
+                        subtitle:
+                            'الشيخ محمد بن عبد الكريم السمان · نسخة مصورة',
+                        onTap: () => push(context, const SammanScanReader()),
+                      ),
+                    ),
                   ],
                 );
               },
