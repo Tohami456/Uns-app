@@ -154,7 +154,7 @@ class _HomeCalendarState extends State<HomeCalendar> {
                     IconButton(
                       tooltip: month ? 'الشهر السابق' : 'الأسبوع السابق',
                       onPressed: () => _move(-1, adj),
-                      icon: const Icon(Icons.chevron_right),
+                      icon: const Icon(Icons.chevron_left),
                     ),
                     Expanded(
                       child: Column(
@@ -178,7 +178,7 @@ class _HomeCalendarState extends State<HomeCalendar> {
                     IconButton(
                       tooltip: month ? 'الشهر التالي' : 'الأسبوع التالي',
                       onPressed: () => _move(1, adj),
-                      icon: const Icon(Icons.chevron_left),
+                      icon: const Icon(Icons.chevron_right),
                     ),
                   ],
                 ),

@@ -68,7 +68,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             children: [
               IconButton(
                 onPressed: () => setState(() => offset--),
-                icon: const Icon(Icons.chevron_right),
+                icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
                 child: Column(
@@ -90,7 +90,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
               IconButton(
                 onPressed: () => setState(() => offset++),
-                icon: const Icon(Icons.chevron_left),
+                icon: const Icon(Icons.chevron_right),
               ),
             ],
           ),
@@ -204,13 +204,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ],
           const SecTitle('محوّل التاريخ'),
           const DateConverterCard(),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'التقويم على حساب أم القرى، ويمكن تعديله يومًا أو يومين من الإعدادات بحسب رؤية بلدك.',
-              style: TextStyle(color: c.muted, fontSize: 12),
-            ),
-          ),
         ],
       ),
     );

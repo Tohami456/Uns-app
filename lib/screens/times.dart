@@ -99,7 +99,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                     key: const Key('times-prev'),
                     tooltip: 'اليوم السابق',
                     onPressed: () => _shift(-1),
-                    icon: const Icon(Icons.chevron_right),
+                    icon: const Icon(Icons.chevron_left),
                   ),
                   Expanded(
                     child: InkWell(
@@ -147,7 +147,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                     key: const Key('times-next'),
                     tooltip: 'اليوم التالي',
                     onPressed: () => _shift(1),
-                    icon: const Icon(Icons.chevron_left),
+                    icon: const Icon(Icons.chevron_right),
                   ),
                 ],
               ),
@@ -213,14 +213,6 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                     ),
                   ),
               ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              '${app.prefs.placeName}، ${methods[app.prefs.method]}. '
-              'يمكن تغيير المدينة وطريقة الحساب من الإعدادات.',
-              style: TextStyle(color: c.muted, fontSize: 12),
             ),
           ),
         ],
