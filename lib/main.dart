@@ -7,6 +7,7 @@ import 'screens/location_setup.dart';
 import 'screens/quran.dart';
 import 'screens/reader.dart';
 import 'screens/subha.dart';
+import 'screens/tasks.dart';
 import 'services/notifications.dart';
 import 'services/update.dart';
 import 'state/app_state.dart';
@@ -22,6 +23,12 @@ void main() async {
   await state.init();
   // التنبيه يفتح أول ما لم يكتمل من مجموعة ذلك الوقت.
   Notifications.instance.onOpenSlot = (slot) {
+    if (slot == 'task') {
+      navKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const TasksScreen()),
+      );
+      return;
+    }
     final w = groupOfSlot(slot);
     if (w == null) return;
     final secs = w.sections(state.book);

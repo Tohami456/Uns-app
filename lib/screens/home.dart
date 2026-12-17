@@ -14,6 +14,7 @@ import 'more.dart';
 import 'nusus_card.dart';
 import 'occasions.dart';
 import 'reader.dart';
+import 'tasks.dart';
 import 'times.dart';
 
 String fmtCountdown(AppState app, Duration d) {
@@ -76,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // ورد الوقت يُفتح من دائرته المتوهجة في الترويسة، فلا بطاقة له هنا.
-                    // الترتيب كما اختاره المستخدم: النص، الخدمات، أوراد اليوم، المسيد.
+                    // الترتيب كما اختاره المستخدم: النص، الخدمات، أوراد اليوم، مهامي اليوم، المسيد.
                     // (بطاقة التقويم حُذفت: التقويم والمواقيت في أزرار الخدمات.)
                     const SizedBox(height: 14),
                     NususCard(now: now),
@@ -96,6 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
+                    const TodayTasks(),
                     if (realmHasContent(app.content)) ...[
                       const SecTitle('من رحاب المسيد'),
                       const _Realm(),

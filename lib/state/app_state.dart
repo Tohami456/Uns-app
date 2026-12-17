@@ -14,6 +14,7 @@ import '../services/notifications.dart';
 import '../services/times.dart';
 import 'prefs.dart';
 import 'subha.dart';
+import 'tasks.dart';
 
 /// تقدّم ورد واحد في يوم واحد.
 class SecProgress {
@@ -37,6 +38,8 @@ class AppState extends ChangeNotifier {
   Prefs prefs = Prefs();
   late TimesService times;
   SubhaState subha = SubhaState();
+  TaskList tasks = TaskList();
+  TaskFilter taskFilter = TaskFilter.today;
   Content content = const Content();
   List<Wasiyya> _baseWasaya = const [];
   QuranIndex quranIndex = const QuranIndex();
@@ -82,6 +85,13 @@ class AppState extends ChangeNotifier {
     try {
       subha = SubhaState.fromJson(
         jsonDecode(_sp.getString('subha') ?? '{}') as Map,
+      );
+    } catch (_) {}
+    try {
+      tasks = TaskList.fromJson(jsonDecode(_sp.getString('tasks') ?? '[]'));
+      taskFilter = TaskFilter.values.firstWhere(
+        (f) => f.name == _sp.getString('tasksFilter'),
+        orElse: () => TaskFilter.today,
       );
     } catch (_) {}
     lastRead = _sp.getString('lastRead');
@@ -304,6 +314,83 @@ class AppState extends ChangeNotifier {
   void saveSubha() {
     _sp.setString('subha', jsonEncode(subha.toJson()));
     notifyListeners();
+  }
+
+  // ---------------- مهامي ----------------
+  void addTask(String title, String day, {String? time, int? remind}) {
+    tasks.items.add(
+      OnsTask(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title,
+        day: day,
+        time: time,
+        remind: time == null ? null : remind,
+      ),
+    );
+    _saveTasks();
+  }
+
+  void setTaskFilter(TaskFilter f) {
+    taskFilter = f;
+    _sp.setString('tasksFilter', f.name);
+    notifyListeners();
+  }
+
+  /// المهام المعروضة في بطاقة «مهامي» حسب [taskFilter].
+  List<OnsTask> filteredTasks() {
+    final today = dayKey();
+    switch (taskFilter) {
+      case TaskFilter.today:
+        return tasks.forDay(today, today);
+      case TaskFilter.week:
+        final now = dateOnly(DateTime.now());
+        // السبت أول الأسبوع كما في التقويم.
+        final start = now.subtract(Duration(days: (now.weekday + 1) % 7));
+        return tasks.forWeek(
+          dayKey(start),
+          dayKey(start.add(const Duration(days: 6))),
+        );
+      case TaskFilter.all:
+        return tasks.all();
+    }
+  }
+
+  void toggleTask(OnsTask t) {
+    t.doneOn = t.done ? null : dayKey();
+    _saveTasks();
+  }
+
+  void updateTask(
+    OnsTask t,
+    String title,
+    String day, {
+    String? time,
+    int? remind,
+  }) {
+    t
+      ..title = title
+      ..day = day
+      ..time = time
+      ..remind = time == null ? null : remind;
+    _saveTasks();
+  }
+
+  void restoreTask(OnsTask t, int at) {
+    tasks.items.insert(at.clamp(0, tasks.items.length), t);
+    _saveTasks();
+  }
+
+  void deleteTask(OnsTask t) {
+    tasks.items.remove(t);
+    _saveTasks();
+  }
+
+  void _saveTasks() {
+    tasks.prune(dayKey(DateTime.now().subtract(const Duration(days: 30))));
+    _sp.setString('tasks', jsonEncode(tasks.toJson()));
+    notifyListeners();
+    // تنبيهات المهام تُجدول مع تنبيهات الأوراد في مكان واحد.
+    rescheduleReminders();
   }
 
   // ---------------- القراءة والمفضلة ----------------
