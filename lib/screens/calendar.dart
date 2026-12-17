@@ -50,8 +50,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
       days.add(d);
     }
     final today = dateOnly(DateTime.now());
-    // السبت أول الأسبوع
-    final lead = (start.weekday + 1) % 7;
+    // الأحد أول الأسبوع
+    final lead = start.weekday % 7;
     final events = <(DateTime, List<String>)>[
       for (final d in days)
         if (occasionsOf(hijriOf(d, adj)).isNotEmpty)
@@ -98,19 +98,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
           Row(
             children: [
               for (final w in [
-                'سبت',
-                'أحد',
-                'اثنين',
-                'ثلاثاء',
-                'أربعاء',
-                'خميس',
-                'جمعة',
+                'الأحد',
+                'الاثنين',
+                'الثلاثاء',
+                'الأربعاء',
+                'الخميس',
+                'الجمعة',
+                'السبت',
               ])
                 Expanded(
                   child: Center(
-                    child: Text(
-                      w,
-                      style: TextStyle(color: c.muted, fontSize: 11),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        w,
+                        style: TextStyle(color: c.muted, fontSize: 11),
+                      ),
                     ),
                   ),
                 ),

@@ -677,15 +677,12 @@ class _GroupTileState extends State<_GroupTile> {
                       ),
                     ),
                   ),
-                  Text(
-                    '${app.num(stat.done)}/${app.num(stat.total)}',
-                    style: TextStyle(color: c.muted, fontSize: 12),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    w.open ? 'بعد العشاء' : app.fmtTime(widget.time),
-                    style: TextStyle(color: c.muted, fontSize: 13),
-                  ),
+                  // الصلاة على النبي ﷺ مفتوحة بلا وقت محدد.
+                  if (!w.open)
+                    Text(
+                      app.fmtTime(widget.time),
+                      style: TextStyle(color: c.muted, fontSize: 13),
+                    ),
                   Icon(
                     single
                         ? Icons.chevron_left
