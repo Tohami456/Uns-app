@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ons/screens/calendar.dart';
 import 'package:ons/screens/tasks.dart';
 import 'package:ons/state/tasks.dart';
 
@@ -86,5 +87,43 @@ void main() {
     await tester.tap(find.text('تراجع'));
     await settle(tester);
     expect(app.tasks.items, hasLength(1));
+  });
+
+  testWidgets('home shows «مهامي اليوم» only when today has tasks', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    expect(find.byType(TodayTasks), findsOneWidget);
+    expect(find.text('مهامي اليوم'), findsNothing);
+    app.addTask('مهمة اليوم', app.dayKey());
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('مهامي اليوم'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('مهمة اليوم'), findsOneWidget);
+    expect(find.text('٠ من ١ · الكل'), findsOneWidget);
+  });
+
+  testWidgets('calendar marks a day with tasks and lists them', (tester) async {
+    final app = await start(tester);
+    final now = DateTime.now();
+    app.addTask('مهمة الغد', app.dayKey(now.add(const Duration(days: 1))));
+    final nav = tester.element(find.byType(Scaffold).first);
+    Navigator.of(nav).push(
+      MaterialPageRoute(builder: (_) => const Scaffold(body: CalendarScreen())),
+    );
+    await settle(tester);
+    final tomorrow = now.add(const Duration(days: 1));
+    // الغد قد يقع في الشهر الهجري التالي.
+    if (find.byKey(Key('cal-task-${tomorrow.day}')).evaluate().isEmpty) {
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await settle(tester);
+    }
+    expect(find.byKey(Key('cal-task-${tomorrow.day}')), findsOneWidget);
+    await tester.tap(find.byKey(Key('cal-task-${tomorrow.day}')));
+    await settle(tester);
+    expect(find.text('مهمة الغد'), findsOneWidget);
   });
 }

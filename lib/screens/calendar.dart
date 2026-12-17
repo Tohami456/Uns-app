@@ -134,6 +134,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   d == today,
                   d == sel,
                   occasionsOf(hijriOf(d, adj)).isNotEmpty,
+                  app.tasks.onDay(app.dayKey(d), app.dayKey()).isNotEmpty,
                 ),
             ],
           ),
@@ -165,6 +166,36 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         for (final x in o)
                           Text('• $x', style: TextStyle(color: c.gold)),
                       ],
+                      for (final t in app.tasks.onDay(
+                        app.dayKey(sel),
+                        app.dayKey(),
+                      ))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              Icon(
+                                t.done
+                                    ? Icons.check_box
+                                    : Icons.check_box_outline_blank,
+                                size: 18,
+                                color: t.done ? c.done : c.muted,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  t.title,
+                                  style: TextStyle(
+                                    color: t.done ? c.muted : c.ink,
+                                    decoration: t.done
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   );
                 },
@@ -216,6 +247,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     bool isToday,
     bool isSel,
     bool occ,
+    bool tasks,
   ) {
     final c = context.c;
     final h = hijriOf(d, app.prefs.hijriAdjust);
@@ -256,6 +288,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     style: TextStyle(
                       fontSize: 10,
                       color: isToday ? c.lite : c.muted,
+                    ),
+                  ),
+                  // نقطة ذهبية: يوم فيه مهام من «مهامي».
+                  Container(
+                    key: tasks ? Key('cal-task-${d.day}') : null,
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: tasks
+                          ? (isToday ? c.lite : c.accent)
+                          : Colors.transparent,
                     ),
                   ),
                 ],
@@ -390,7 +434,10 @@ class _DateConverterCardState extends State<DateConverterCard> {
                         _drop<int>(
                           'الشهر',
                           hm!,
-                          [for (var i = 1; i <= 12; i++) (i, hijriMonths[i - 1])],
+                          [
+                            for (var i = 1; i <= 12; i++)
+                              (i, hijriMonths[i - 1]),
+                          ],
                           (v) => setState(() => hm = v),
                           key: const Key('conv-hm'),
                         ),
@@ -419,10 +466,7 @@ class _DateConverterCardState extends State<DateConverterCard> {
               ),
               child: Column(
                 children: [
-                  Text(
-                    small,
-                    style: TextStyle(color: c.muted, fontSize: 13),
-                  ),
+                  Text(small, style: TextStyle(color: c.muted, fontSize: 13)),
                   Text(
                     big,
                     key: const Key('conv-result'),

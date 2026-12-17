@@ -48,6 +48,14 @@ class TaskList {
         t,
   ];
 
+  /// مهام أي يوم: اليوم وما بعده كما في [forDay]، وفي يوم مضى ما أُنجز فيه.
+  List<OnsTask> onDay(String day, String today) => day.compareTo(today) >= 0
+      ? forDay(day, today)
+      : [
+          for (final t in items)
+            if (t.doneOn == day) t,
+        ];
+
   /// المهمة مؤجلة إن كان يومها قبل اليوم ولم تُنجز.
   static bool postponed(OnsTask t, String today) =>
       !t.done && t.day.compareTo(today) < 0;

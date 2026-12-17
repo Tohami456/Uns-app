@@ -59,11 +59,11 @@ class _TasksScreenState extends State<TasksScreen> {
                   ),
                 if (open.isNotEmpty) ...[
                   const SecTitle('لم تُنجز'),
-                  _Group([for (final t in open) _TaskRow(t, today)]),
+                  _Group([for (final t in open) TaskRow(t, today)]),
                 ],
                 if (done.isNotEmpty) ...[
                   const SecTitle('أُنجزت'),
-                  _Group([for (final t in done) _TaskRow(t, today)]),
+                  _Group([for (final t in done) TaskRow(t, today)]),
                 ],
               ],
             ),
@@ -192,10 +192,11 @@ class _Group extends StatelessWidget {
   }
 }
 
-class _TaskRow extends StatelessWidget {
+/// صف مهمة: مربع الشطب والعنوان، ووسم «مؤجلة»، وقائمة التعديل والحذف.
+class TaskRow extends StatelessWidget {
   final OnsTask t;
   final String today;
-  const _TaskRow(this.t, this.today);
+  const TaskRow(this.t, this.today, {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -408,6 +409,66 @@ class _TaskSheetState extends State<_TaskSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// بطاقة «مهامي اليوم» في الرئيسية: لا تظهر إلا إن كان لليوم مهام.
+///
+/// ما دامت الرئيسية مغطاة بصفحة أخرى تبقى البطاقة كما هي، وتتحدّث عند
+/// العودة إليها: إضافة عقد جديدة لشجرة الوصول (Semantics) في صفحة مخفية
+/// تُسقط Flutter.
+class TodayTasks extends StatefulWidget {
+  const TodayTasks({super.key});
+  @override
+  State<TodayTasks> createState() => _TodayTasksState();
+}
+
+class _TodayTasksState extends State<TodayTasks> {
+  Widget? last;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = ModalRoute.isCurrentOf(context) ?? true;
+    if (!shown && last != null) return last!;
+    return last = _build(context);
+  }
+
+  Widget _build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final today = app.dayKey();
+    final list = app.tasks.forDay(today, today);
+    if (list.isEmpty) return const SizedBox.shrink();
+    final done = list.where((t) => t.done).length;
+    final shown = [
+      ...list.where((t) => !t.done),
+      ...list.where((t) => t.done),
+    ].take(5).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Expanded(child: SecTitle('مهامي اليوم')),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: TextButton(
+                key: const Key('today-tasks-all'),
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const TasksScreen())),
+                child: Text(
+                  '${app.num(done)} من ${app.num(list.length)} · الكل',
+                  style: TextStyle(color: c.gold, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+        _Group([for (final t in shown) TaskRow(t, today)]),
+      ],
     );
   }
 }
