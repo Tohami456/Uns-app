@@ -21,12 +21,7 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(String, String, String, Widget)>[
-      (
-        Ic.tasks,
-        'مهامي',
-        'قائمة مهامك اليومية، تضيفها وتشطب ما أنجزت',
-        const TasksScreen(),
-      ),
+      (Ic.tasks, 'مهامي', 'قائمة مهامك اليومية', const TasksScreen()),
       (
         Ic.bell,
         'مواعيد الأوراد والتنبيه',
