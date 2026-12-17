@@ -239,7 +239,14 @@ void main() {
     await settle(tester);
     // موعد الورد وتنبيهه في صفحة واحدة.
     expect(find.text('الغروب قبل المغرب'), findsOneWidget);
-    expect(find.text('التنبيه لكل وِرد'), findsOneWidget);
+    expect(find.text('التنبيه لكل وِرد'), findsNothing);
+    expect(find.textContaining('هذه تقديرات'), findsNothing);
+    // جرس لكل صف: الظهر والعصر والمغرب والعشاء معًا.
+    final bell = find.byKey(const Key('bell-dhuhr'));
+    expect(bell, findsOneWidget);
+    await tester.tap(bell);
+    await settle(tester);
+    expect(find.byIcon(Icons.notifications_off_outlined), findsNWidgets(3));
     expect(tester.takeException(), isNull);
   });
 

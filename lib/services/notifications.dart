@@ -118,7 +118,7 @@ class Notifications {
         if (slot == 'nabi' && d == 0 && app.cyclePct(groupOfSlot(slot)!) >= 1) {
           continue;
         }
-        final at = st[slot]!.subtract(Duration(minutes: r.before));
+        final at = st[slot]!;
         if (!at.isAfter(now)) continue;
         final name = app.book.slotName(slot);
         await _plugin.zonedSchedule(
@@ -128,8 +128,6 @@ class Notifications {
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: slot == 'nabi'
               ? 'لم تُقرأ الصلاة على النبي ﷺ بعد'
-              : r.before > 0
-              ? 'بعد ${app.num(r.before)} دقيقة: وِرد $name'
               : 'حان وِرد $name',
           body: _withSpecial(slotHint[slot] ?? '', slot, day),
           payload: slot,
