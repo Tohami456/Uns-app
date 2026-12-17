@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ons/data/day_cycle.dart';
+import 'package:ons/data/fasting.dart';
 import 'package:ons/data/models.dart';
 
 void main() {
@@ -98,5 +99,30 @@ void main() {
     expect(e.when!.weekStartOf(DateTime(2026, 12, 25)), sat);
     expect(e.when!.weekStartOf(sat), sat);
     CycleWird.doneEarlier = null;
+  });
+
+  test('fasting and mawlid show in their days and the calendar list', () {
+    fastingAdjust = 0;
+    final sahar = dayCycle.firstWhere((w) => w.key == 'sahar');
+    final mon = DateTime(2026, 12, 21);
+    // أول ثلاثاء ليس فيه صيام (قد يوافق الأيام البيض).
+    var tue = DateTime(2026, 12, 22);
+    while (sunnahFast(tue, 0) != null) {
+      tue = tue.add(const Duration(days: 7));
+    }
+    expect(sahar.entriesOn(mon).any((e) => e.when?.fast == true), isTrue);
+    expect(sahar.entriesOn(tue).any((e) => e.when?.fast == true), isFalse);
+    expect(specialOn(mon), contains('صيام الاثنين'));
+    expect(specialOn(DateTime(2026, 12, 17)), contains('صيام الخميس'));
+    expect(
+      specialOn(DateTime(2026, 12, 17)).join(),
+      contains('المولد البرزنجي'),
+    );
+    expect(specialOn(tue), isEmpty);
+    // الأسبوعي (التسابيح) لا يُعدّ يومًا خاصًا في التقويم.
+    expect(
+      specialOn(DateTime(2026, 12, 19)).join(),
+      isNot(contains('التسابيح')),
+    );
   });
 }

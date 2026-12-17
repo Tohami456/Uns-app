@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/content.dart';
 import '../data/day_cycle.dart';
+import '../data/fasting.dart';
 import '../data/models.dart';
 import '../data/quran.dart';
 import '../services/location.dart';
@@ -70,6 +71,7 @@ class AppState extends ChangeNotifier {
     final raw = await rootBundle.loadString('assets/data/awrad.min.json');
     book = AwradBook.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     CycleWird.doneEarlier = _doneEarlierThisWeek;
+    fastingAdjust = prefs.hijriAdjust;
     try {
       final p = jsonDecode(_sp.getString('progress') ?? '{}') as Map;
       _progress = p.map(
@@ -114,6 +116,7 @@ class AppState extends ChangeNotifier {
   // ---------------- prefs ----------------
   void updatePrefs(void Function(Prefs p) f, {bool reschedule = false}) {
     f(prefs);
+    fastingAdjust = prefs.hijriAdjust;
     _sp.setString('prefs', prefs.encode());
     notifyListeners();
     if (reschedule) rescheduleReminders();
@@ -252,7 +255,10 @@ class AppState extends ChangeNotifier {
 
   /// بنود مجموعة: كم اكتمل منها.
   ({int done, int total}) groupStat(CycleWird w) {
-    final l = w.entriesOn();
+    final l = [
+      for (final e in w.entriesOn())
+        if (!e.extra) e,
+    ];
     return (done: l.where((e) => entryDone(w, e)).length, total: l.length);
   }
 
@@ -296,9 +302,15 @@ class AppState extends ChangeNotifier {
   /// مع البنود اليدوية الظاهرة اليوم.
   /// التقدم محفوظ بتاريخ اليوم، فيبدأ من الصفر تلقائيًا عند منتصف الليل.
   double cyclePct(CycleWird w) {
-    final l = [
-      for (final s in w.sections(book)) isDone(s) ? 1.0 : pct(s),
+    // الأوراد الإضافية في أيامها (المولد، التسابيح، الصيام) لا تدخل في الاكتمال.
+    final es = [
       for (final e in w.entriesOn())
+        if (!e.extra) e,
+    ];
+    final l = [
+      for (final e in es)
+        for (final s in w.entrySections(book, e)) isDone(s) ? 1.0 : pct(s),
+      for (final e in es)
         if (e.manual) entryDone(w, e) ? 1.0 : 0.0,
     ];
     if (l.isEmpty) return 0;

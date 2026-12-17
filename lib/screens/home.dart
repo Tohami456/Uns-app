@@ -755,7 +755,7 @@ class _EntryRow extends StatelessWidget {
             secs.firstWhere((s) => !app.isDone(s), orElse: () => secs.first),
             group: group,
           );
-    final tag = entry.when?.tag;
+    final tag = (entry.when?.tag.isEmpty ?? true) ? null : entry.when!.tag;
     return InkWell(
       key: Key('entry-${group.key}-${entry.label}'),
       borderRadius: BorderRadius.circular(10),
@@ -778,7 +778,7 @@ class _EntryRow extends StatelessWidget {
             Expanded(
               child: Text.rich(
                 TextSpan(
-                  text: entry.label,
+                  text: entry.titleOn(DateTime.now()),
                   children: [
                     if (tag != null) ...[
                       const TextSpan(text: '  '),

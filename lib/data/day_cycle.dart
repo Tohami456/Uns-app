@@ -1,4 +1,5 @@
 import '../services/times.dart';
+import 'fasting.dart';
 import 'models.dart';
 
 /// بند في مجموعة: ورد واحد، أو عدة أقسام تُقرأ متتابعة باسم واحد
@@ -18,6 +19,13 @@ class CycleEntry {
   /// بند بلا نص في كتاب الأوراد (كمحاسبة النفس أو المولد): إنجازه علامة تُوضع باليد.
   bool get manual => ids.isEmpty;
 
+  /// ورد إضافي في يومه (له قاعدة ظهور): يُعلَّم ويُفتح، ولا يدخل في اكتمال المجموعة.
+  bool get extra => when != null;
+
+  /// اسمه في يوم [d]: الصيام يتغير اسمه بحسب اليوم.
+  String titleOn(DateTime d) =>
+      when?.fast == true ? (sunnahFast(d, fastingAdjust) ?? label) : label;
+
   /// مفتاح حفظ إنجاز البند اليدوي.
   String get key => mawlid ?? label;
 
@@ -33,12 +41,25 @@ class When {
   /// يظهر كل يوم من بداية الأسبوع حتى يُؤدّى، ثم يغيب إلى الأسبوع التالي.
   final int? weekStart;
 
-  const When.weekdays(this.weekdays, this.tag) : weekStart = null;
-  const When.weeklyUntilDone(this.weekStart, this.tag) : weekdays = const {};
+  /// صيام مستحب بقواعده الهجرية (انظر fasting.dart).
+  final bool fast;
+
+  const When.weekdays(this.weekdays, this.tag) : weekStart = null, fast = false;
+  const When.weeklyUntilDone(this.weekStart, this.tag)
+    : weekdays = const {},
+      fast = false;
+  const When.fasting()
+    : weekdays = const {},
+      tag = '',
+      weekStart = null,
+      fast = true;
 
   bool get untilDone => weekStart != null;
 
-  bool on(DateTime d) => untilDone || weekdays.contains(d.weekday);
+  bool on(DateTime d) {
+    if (fast) return sunnahFast(d, fastingAdjust) != null;
+    return untilDone || weekdays.contains(d.weekday);
+  }
 
   /// أول يوم من أسبوع [d] (الأسبوع يبدأ من [weekStart]).
   DateTime weekStartOf(DateTime d) {
@@ -117,6 +138,9 @@ const _mathura = CycleEntry('دعاء وصلوات مأثورة', ['dua_wa_salaw
 
 /// تُختم بها أوراد الصباح والمساء، ولا نص لها.
 const _muhasaba = CycleEntry('محاسبة النفس', []);
+
+/// الصيام المستحب في يومه: اسمه يتغير بحسب اليوم (انظر [CycleEntry.titleOn]).
+const _siyam = CycleEntry('صيام مستحب', [], when: When.fasting());
 
 /// أوراد اليوم والليلة بترتيب الترويسة، بدءًا من الظهر كما طلب المستخدم.
 const dayCycle = <CycleWird>[
@@ -220,6 +244,7 @@ const dayCycle = <CycleWird>[
     'أوراد السَّحَر',
     ['sahar'],
     [
+      _siyam,
       CycleEntry('ورد السحر', ['wird_sahar']),
       CycleEntry('الميمية', ['mimiyya']),
       CycleEntry('المنبهجة', ['munbahija']),
@@ -251,6 +276,14 @@ const dayCycle = <CycleWird>[
       _muhasaba,
     ],
   ),
+];
+
+/// الأوراد الخاصة بيوم [d] لعرضها في التقويم (الصيام والموالد)، لا التسابيح الأسبوعية.
+List<String> specialOn(DateTime d) => [
+  for (final w in dayCycle)
+    for (final e in w.entriesOn(d))
+      if (e.extra && e.when?.untilDone != true)
+        (e.when!.tag.isEmpty ? e.titleOn(d) : '${e.label} · ${e.when!.tag}'),
 ];
 
 /// ترتيب «أوراد اليوم» في الرئيسية: من السحر إلى الصلاة على النبي ﷺ.

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/day_cycle.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
@@ -138,6 +139,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   d == sel,
                   occasionsOf(hijriOf(d, adj)).isNotEmpty,
                   app.tasks.onDay(app.dayKey(d), app.dayKey()).isNotEmpty,
+                  specialOn(d).isNotEmpty,
                 ),
             ],
           ),
@@ -169,6 +171,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         for (final x in o)
                           Text('• $x', style: TextStyle(color: c.gold)),
                       ],
+                      for (final x in specialOn(sel))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              Icon(Icons.star_rounded, size: 16, color: c.gold),
+                              const SizedBox(width: 6),
+                              Expanded(child: Text(x)),
+                            ],
+                          ),
+                        ),
                       for (final t in app.tasks.onDay(
                         app.dayKey(sel),
                         app.dayKey(),
@@ -251,6 +264,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     bool isSel,
     bool occ,
     bool tasks,
+    bool special,
   ) {
     final c = context.c;
     final h = hijriOf(d, app.prefs.hijriAdjust);
@@ -293,17 +307,34 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       color: isToday ? c.lite : c.muted,
                     ),
                   ),
-                  // نقطة ذهبية: يوم فيه مهام من «مهامي».
-                  Container(
-                    key: tasks ? Key('cal-task-${d.day}') : null,
-                    width: 5,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: tasks
-                          ? (isToday ? c.lite : c.accent)
-                          : Colors.transparent,
-                    ),
+                  // نقطة المهام (من «مهامي») ونقطة ذهبية لأوراد اليوم الخاصة (صيام، مولد).
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        key: tasks ? Key('cal-task-${d.day}') : null,
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: tasks
+                              ? (isToday ? c.lite : c.accent)
+                              : Colors.transparent,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Container(
+                        key: special ? Key('cal-special-${d.day}') : null,
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: special
+                              ? (isToday ? c.lite : c.gold)
+                              : Colors.transparent,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
