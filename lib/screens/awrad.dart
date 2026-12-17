@@ -398,22 +398,30 @@ List<Widget> bookTiles(BuildContext context) => [
   ),
 ];
 
-/// مربعات «صوتيات ومرئيات»؛ لا يظهر منها ما ليس فيه شيء منشور.
+/// مربعات «صوتيات ومرئيات»؛ ما ليس فيه شيء منشور يفتح شاشة «قريبًا».
 List<Widget> mediaTiles(BuildContext context, AppState app) => [
-  if (hasLessons(app.content))
-    LibraryTile(
-      icon: Ic.mic,
-      title: 'الدروس',
-      subtitle: 'محاضرات وقنوات',
-      onTap: () => push(context, const LessonsScreen()),
+  LibraryTile(
+    icon: Ic.mic,
+    title: 'الدروس',
+    subtitle: 'محاضرات وقنوات',
+    onTap: () => push(
+      context,
+      hasLessons(app.content)
+          ? const LessonsScreen()
+          : const ComingSoonScreen('الدروس'),
     ),
-  if (app.content.sama.isNotEmpty)
-    LibraryTile(
-      icon: Ic.wave,
-      title: 'السماع',
-      subtitle: 'إنشاد ومدائح',
-      onTap: () => push(context, const SamaScreen()),
+  ),
+  LibraryTile(
+    icon: Ic.wave,
+    title: 'السماع',
+    subtitle: 'إنشاد ومدائح',
+    onTap: () => push(
+      context,
+      app.content.sama.isNotEmpty
+          ? const SamaScreen()
+          : const ComingSoonScreen('السماع'),
     ),
+  ),
   LibraryTile(
     icon: Ic.video,
     title: 'فيديوهات',
@@ -602,6 +610,30 @@ class SectionTile extends StatelessWidget {
               ),
               Icon(Icons.chevron_left, color: c.muted),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// تُفتح من أيقونة لم يُنشر محتواها بعد.
+class ComingSoonScreen extends StatelessWidget {
+  final String title;
+  const ComingSoonScreen(this.title, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Center(
+        child: Text(
+          'قريبًا بإذن الله',
+          style: TextStyle(
+            fontFamily: fTitle,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: c.greenText,
           ),
         ),
       ),

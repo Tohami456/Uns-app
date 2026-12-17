@@ -321,19 +321,23 @@ void main() {
     expect(find.byKey(const Key('current-wird-glow')), findsOneWidget);
   });
 
-  testWidgets('empty sections stay hidden and show once published', (
+  testWidgets('empty sections stay visible and say coming soon', (
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 3000));
     app.content = Content.parse('{}');
     app.updatePrefs((_) {});
     await settle(tester);
-    expect(find.text('السماع'), findsNothing);
+    expect(find.text('السماع'), findsWidgets);
     await tester.tap(find.byKey(const Key('nav-4')));
     await settle(tester);
     expect(find.text('صوتيات ومرئيات'), findsOneWidget);
-    expect(find.text('السماع'), findsNothing);
     expect(find.text('فيديوهات'), findsOneWidget);
+    await tester.tap(find.text('السماع'));
+    await settle(tester);
+    expect(find.text('قريبًا بإذن الله'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
 
     app.content = Content.parse(
       '{"sama":[{"title":"قصيدة","kind":"inshad","type":"audio",'
@@ -341,7 +345,6 @@ void main() {
     );
     app.updatePrefs((_) {});
     await settle(tester);
-    expect(find.text('السماع'), findsOneWidget);
     await tester.tap(find.text('السماع'));
     await settle(tester);
     await settle(tester);
