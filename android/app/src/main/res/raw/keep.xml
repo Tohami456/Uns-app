@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نغمة أُنْس تُطلب بالاسم من التنبيهات، فلا يحذفها ضغط الموارد. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/uns_bell" />

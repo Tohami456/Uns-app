@@ -5,6 +5,7 @@ import '../services/notifications.dart';
 import '../services/times.dart';
 import '../services/update.dart';
 import '../state/app_state.dart';
+import '../state/prefs.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'awrad.dart';
@@ -100,7 +101,6 @@ class RemindersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final c = context.c;
-    final st = app.times.forDay(DateTime.now()).slots;
     return Scaffold(
       appBar: AppBar(title: const Text('مواعيد الأوراد والتنبيه')),
       body: ListView(
@@ -138,89 +138,6 @@ class RemindersScreen extends StatelessWidget {
           ),
           const SecTitle('مواعيد الأوراد'),
           const WirdTimesCard(),
-          const SecTitle('التنبيه لكل وِرد'),
-          Card(
-            child: SwitchListTile(
-              title: const Text('تنبيه الصيام المستحب'),
-              subtitle: const Text(
-                'مساء الليلة السابقة: الاثنين والخميس والأيام البيض وعرفة وعاشوراء',
-              ),
-              value: app.prefs.fastRemind,
-              onChanged: (v) =>
-                  app.updatePrefs((p) => p.fastRemind = v, reschedule: true),
-            ),
-          ),
-          const SizedBox(height: 8),
-          for (final k in slotOrder)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 8, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'وِرد ${app.book.slotName(k)}',
-                                  style: const TextStyle(
-                                    fontFamily: fText,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  '${slotHint[k]} · ${app.fmtTime(st[k]!)}',
-                                  style: TextStyle(
-                                    color: c.muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            value: app.prefs.reminders[k]!.on,
-                            onChanged: (v) => app.updatePrefs(
-                              (p) => p.reminders[k] = (
-                                on: v,
-                                before: p.reminders[k]!.before,
-                              ),
-                              reschedule: true,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (app.prefs.reminders[k]!.on)
-                        Wrap(
-                          spacing: 6,
-                          children: [
-                            for (final b in [0, 5, 10, 15, 30])
-                              ChoiceChip(
-                                visualDensity: VisualDensity.compact,
-                                label: Text(
-                                  b == 0 ? 'عند الموعد' : 'قبل ${app.num(b)} د',
-                                ),
-                                selected: app.prefs.reminders[k]!.before == b,
-                                showCheckmark: false,
-                                selectedColor: c.goldSoft,
-                                onSelected: (_) => app.updatePrefs(
-                                  (p) => p.reminders[k] = (on: true, before: b),
-                                  reschedule: true,
-                                ),
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
           if (!kIsWeb)
             TextButton(
               onPressed: () => Notifications.instance.test(
@@ -255,8 +172,10 @@ class WirdTimesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(color: c.muted, fontSize: 13)),
-          const SizedBox(height: 6),
+          if (label.isNotEmpty) ...[
+            Text(label, style: TextStyle(color: c.muted, fontSize: 13)),
+            const SizedBox(height: 6),
+          ],
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -275,9 +194,53 @@ class WirdTimesCard extends StatelessWidget {
       ),
     );
 
+    // جرس التنبيه: يُختار له «نغمة أُنْس» أو «اهتزاز فقط» أو الإيقاف.
+    Widget bell(List<String> slots) {
+      final on = slots.any((k) => p.reminders[k]!.on);
+      final mode = on ? p.soundOf(slots.first) : 'off';
+      final (IconData icon, String tip) = switch (mode) {
+        'off' => (Icons.notifications_off_outlined, 'التنبيه متوقف'),
+        Prefs.soundVibrate => (Icons.vibration, 'اهتزاز فقط'),
+        _ => (Icons.notifications_active, 'نغمة أُنْس'),
+      };
+      PopupMenuItem<String> item(String v, IconData i, String label) =>
+          PopupMenuItem(
+            value: v,
+            child: Row(
+              children: [
+                Icon(i, size: 20, color: v == mode ? c.gold : c.muted),
+                const SizedBox(width: 10),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: v == mode ? FontWeight.bold : FontWeight.normal,
+                  ),
+                ),
+              ],
+            ),
+          );
+      return PopupMenuButton<String>(
+        key: Key('bell-${slots.first}'),
+        tooltip: tip,
+        icon: Icon(icon, color: on ? c.gold : c.muted),
+        onSelected: (v) => app.updatePrefs((p) {
+          for (final k in slots) {
+            p.reminders[k] = (on: v != 'off', before: 0);
+            if (v != 'off') p.reminderSound[k] = v;
+          }
+        }, reschedule: true),
+        itemBuilder: (_) => [
+          item(Prefs.soundUns, Icons.notifications_active, 'نغمة أُنْس'),
+          item(Prefs.soundVibrate, Icons.vibration, 'اهتزاز فقط'),
+          item('off', Icons.notifications_off_outlined, 'إيقاف التنبيه'),
+        ],
+      );
+    }
+
     Widget offset(
       String key,
       String label, {
+      List<String>? slots,
       int min = 0,
       int max = 180,
       int step = 5,
@@ -287,6 +250,7 @@ class WirdTimesCard extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 4),
         child: Row(
           children: [
+            if (slots != null) bell(slots) else const SizedBox(width: 40),
             Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
             IconButton(
               onPressed: v - step < min
@@ -321,32 +285,58 @@ class WirdTimesCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'هذه تقديرات حتى تُعتمد، فاضبطها بما يوافق عمل المسيد.',
-              style: TextStyle(color: c.gold, fontSize: 12),
-            ),
-            const SizedBox(height: 8),
             offset(
               'after_prayer',
               'أوراد الظهر والعصر والمغرب والعشاء بعد الأذان',
+              slots: ['dhuhr', 'asr', 'maghrib', 'isha'],
               max: 60,
             ),
-            offset('qabl_subh', 'ما قبل صلاة الصبح بعد أذان الفجر', max: 60),
-            offset('subh', 'أوراد الصبح بعد أذان الفجر', max: 90),
-            offset('ishraq', 'الإشراق بعد الشروق', max: 60),
-            offset('duha', 'الضحى بعد الشروق', min: 20, max: 300, step: 10),
-            offset('ghurub', 'الغروب قبل المغرب', max: 120),
-            offset('bayn', 'ما بين العشائين بعد أذان المغرب', min: 15, max: 90),
+            offset(
+              'qabl_subh',
+              'ما قبل صلاة الصبح بعد أذان الفجر',
+              slots: ['qabl_subh'],
+              max: 60,
+            ),
+            offset(
+              'subh',
+              'أوراد الصبح بعد أذان الفجر',
+              slots: ['subh'],
+              max: 90,
+            ),
+            offset('ishraq', 'الإشراق بعد الشروق', slots: ['ishraq'], max: 60),
+            offset(
+              'duha',
+              'الضحى بعد الشروق',
+              slots: ['duha'],
+              min: 20,
+              max: 300,
+              step: 10,
+            ),
+            offset('ghurub', 'الغروب قبل المغرب', slots: ['ghurub'], max: 120),
+            offset(
+              'bayn',
+              'ما بين العشائين بعد أذان المغرب',
+              slots: ['bayn'],
+              min: 15,
+              max: 90,
+            ),
             offset(
               'nabi',
               'تنبيه الصلاة على النبي ﷺ بعد أذان العشاء',
+              slots: ['nabi'],
               min: 15,
               max: 240,
               step: 15,
             ),
             const Divider(),
+            Row(
+              children: [
+                bell(['sahar']),
+                Text('السحر', style: TextStyle(color: c.muted, fontSize: 13)),
+              ],
+            ),
             seg(
-              'السحر',
+              '',
               [
                 ('last_third', 'أول الثلث الأخير من الليل'),
                 ('before_fajr', 'قبل الفجر بمدة'),
@@ -362,6 +352,32 @@ class WirdTimesCard extends StatelessWidget {
                 max: 240,
                 step: 15,
               ),
+            const Divider(),
+            Row(
+              children: [
+                IconButton(
+                  key: const Key('bell-fast'),
+                  tooltip: p.fastRemind ? 'إيقاف التنبيه' : 'تفعيل التنبيه',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => app.updatePrefs(
+                    (p) => p.fastRemind = !p.fastRemind,
+                    reschedule: true,
+                  ),
+                  icon: Icon(
+                    p.fastRemind
+                        ? Icons.notifications_active
+                        : Icons.notifications_off_outlined,
+                    color: p.fastRemind ? c.gold : c.muted,
+                  ),
+                ),
+                const Expanded(
+                  child: Text(
+                    'الصيام المستحب: مساء الليلة السابقة عند العشاء',
+                    style: TextStyle(fontSize: 14),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
