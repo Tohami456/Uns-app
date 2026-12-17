@@ -300,7 +300,7 @@ class _CycleStripState extends State<_CycleStrip>
       app.times.currentSlot(widget.now),
       (w) => app.cyclePct(w) >= 1,
     );
-    final ci = dayCycle.indexOf(cur);
+    final ci = dayList.indexOf(cur);
     _showCurrent(ci);
     final pulse =
         app.cyclePct(cur) < 1 && !MediaQuery.disableAnimationsOf(context);
@@ -316,10 +316,10 @@ class _CycleStripState extends State<_CycleStrip>
       child: ListView.separated(
         controller: _ctl,
         scrollDirection: Axis.horizontal,
-        itemCount: dayCycle.length,
+        itemCount: dayList.length,
         separatorBuilder: (_, _) => const SizedBox(width: _gap),
         itemBuilder: (context, i) {
-          final w = dayCycle[i];
+          final w = dayList[i];
           final pct = app.cyclePct(w);
           final isCur = i == ci;
           final full = pct >= 1;
