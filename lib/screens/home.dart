@@ -10,6 +10,7 @@ import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'calendar.dart';
 import 'mawlid.dart';
+import 'mawlid_scan.dart';
 import 'media.dart';
 import 'more.dart';
 import 'nusus_card.dart';
@@ -739,6 +740,10 @@ class _EntryRow extends StatelessWidget {
     final mawlid = entry.mawlid;
     final VoidCallback? open = mawlid != null
         ? () async {
+            if (mawlid == 'samman') {
+              push(context, const SammanScanReader());
+              return;
+            }
             final b = (await MawlidBook.load())
                 .where((b) => b.id == mawlid)
                 .firstOrNull;

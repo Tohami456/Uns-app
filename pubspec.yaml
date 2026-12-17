@@ -79,6 +79,7 @@ flutter:
     - assets/data/surahs.json
     - assets/data/nusus.json
     - assets/data/mawalid.json
+    - assets/mawalid/samman/
     - assets/images/icon.png
     - assets/images/word.png
     - assets/images/tariqa.png

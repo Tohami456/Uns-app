@@ -12,6 +12,7 @@ import 'package:ons/data/models.dart';
 import 'package:ons/services/times.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
+import 'package:ons/screens/mawlid_scan.dart';
 import 'package:ons/screens/nusus_card.dart';
 import 'package:ons/screens/subha.dart';
 import 'package:ons/state/app_state.dart';
@@ -631,5 +632,21 @@ void main() {
     expect(shown(DateTime(2026, 12, 22)), isFalse);
     expect(shown(DateTime(2026, 12, 25)), isFalse); // الجمعة
     expect(shown(DateTime(2026, 12, 26)), isTrue); // السبت التالي
+  });
+
+  testWidgets('samman mawlid opens on its first scanned page and turns', (
+    tester,
+  ) async {
+    await start(tester);
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(MaterialPageRoute(builder: (_) => const SammanScanReader()));
+    await settle(tester);
+    expect(find.text('1 / $sammanPages'), findsOneWidget);
+    await tester.drag(
+      find.byKey(const Key('samman-pages')),
+      const Offset(500, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 / $sammanPages'), findsOneWidget);
   });
 }

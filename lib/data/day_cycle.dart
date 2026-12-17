@@ -194,6 +194,13 @@ const dayCycle = <CycleWird>[
         mawlid: 'barzanji',
         when: When.weekdays({DateTime.thursday}, 'ليلة الجمعة'),
       ),
+      // مساء الأحد (ليلة الاثنين) حتى منتصف الليل.
+      CycleEntry(
+        'مولد السمان',
+        [],
+        mawlid: 'samman',
+        when: When.weekdays({DateTime.sunday}, 'ليلة الاثنين'),
+      ),
     ],
   ),
   CycleWird(
