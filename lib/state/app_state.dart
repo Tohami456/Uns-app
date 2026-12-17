@@ -39,6 +39,7 @@ class AppState extends ChangeNotifier {
   late TimesService times;
   SubhaState subha = SubhaState();
   TaskList tasks = TaskList();
+  TaskFilter taskFilter = TaskFilter.today;
   Content content = const Content();
   List<Wasiyya> _baseWasaya = const [];
   QuranIndex quranIndex = const QuranIndex();
@@ -88,6 +89,10 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
     try {
       tasks = TaskList.fromJson(jsonDecode(_sp.getString('tasks') ?? '[]'));
+      taskFilter = TaskFilter.values.firstWhere(
+        (f) => f.name == _sp.getString('tasksFilter'),
+        orElse: () => TaskFilter.today,
+      );
     } catch (_) {}
     lastRead = _sp.getString('lastRead');
     favorites = {...?_sp.getStringList('favorites')};
@@ -312,15 +317,41 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------------- مهامي ----------------
-  void addTask(String title, String day) {
+  void addTask(String title, String day, {String? time}) {
     tasks.items.add(
       OnsTask(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
         title: title,
         day: day,
+        time: time,
       ),
     );
     _saveTasks();
+  }
+
+  void setTaskFilter(TaskFilter f) {
+    taskFilter = f;
+    _sp.setString('tasksFilter', f.name);
+    notifyListeners();
+  }
+
+  /// المهام المعروضة في بطاقة «مهامي» حسب [taskFilter].
+  List<OnsTask> filteredTasks() {
+    final today = dayKey();
+    switch (taskFilter) {
+      case TaskFilter.today:
+        return tasks.forDay(today, today);
+      case TaskFilter.week:
+        final now = dateOnly(DateTime.now());
+        // السبت أول الأسبوع كما في التقويم.
+        final start = now.subtract(Duration(days: (now.weekday + 1) % 7));
+        return tasks.forWeek(
+          dayKey(start),
+          dayKey(start.add(const Duration(days: 6))),
+        );
+      case TaskFilter.all:
+        return tasks.all();
+    }
   }
 
   void toggleTask(OnsTask t) {
@@ -328,10 +359,11 @@ class AppState extends ChangeNotifier {
     _saveTasks();
   }
 
-  void updateTask(OnsTask t, String title, String day) {
+  void updateTask(OnsTask t, String title, String day, {String? time}) {
     t
       ..title = title
-      ..day = day;
+      ..day = day
+      ..time = time;
     _saveTasks();
   }
 

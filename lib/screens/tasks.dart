@@ -213,28 +213,62 @@ class TaskRow extends StatelessWidget {
               activeColor: c.done,
               onChanged: (_) => app.toggleTask(t),
             ),
+            // الاسم لا يتجاوز نصف السطر، والباقي «…».
             Expanded(
-              child: Text(
-                t.title,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: t.done ? c.muted : c.ink,
-                  decoration: t.done ? TextDecoration.lineThrough : null,
+              child: LayoutBuilder(
+                builder: (context, box) => Row(
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
+                      child: Text(
+                        t.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: t.done ? c.muted : c.ink,
+                          decoration: t.done
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (TaskList.postponed(t, today))
+                      Container(
+                        margin: const EdgeInsetsDirectional.only(end: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.goldSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'مؤجلة',
+                          style: TextStyle(fontSize: 11, color: c.gold),
+                        ),
+                      ),
+                    // التاريخ الميلادي، وتحته الوقت المحدد.
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          gregLabel(app, t.day),
+                          style: TextStyle(fontSize: 12, color: c.muted),
+                        ),
+                        if (t.time != null)
+                          Text(
+                            timeLabel(app, t.time!),
+                            style: TextStyle(fontSize: 12, color: c.gold),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
-            if (TaskList.postponed(t, today))
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: c.goldSoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'مؤجلة',
-                  style: TextStyle(fontSize: 11, color: c.gold),
-                ),
-              ),
             PopupMenuButton<String>(
               icon: Icon(Icons.more_vert, color: c.muted, size: 20),
               onSelected: (v) {
@@ -251,6 +285,28 @@ class TaskRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «١٧ ديسمبر» من مفتاح اليوم.
+String gregLabel(AppState app, String day) {
+  final d = DateTime.tryParse(day);
+  return d == null ? day : '${app.num(d.day)} ${gregMonths[d.month - 1]}';
+}
+
+TimeOfDay? _parseTime(String? s) {
+  final p = s?.split(':');
+  if (p == null || p.length != 2) return null;
+  final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
+  return h == null || m == null ? null : TimeOfDay(hour: h, minute: m);
+}
+
+String _timeKey(TimeOfDay t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// «٨:٣٠ م» من HH:mm.
+String timeLabel(AppState app, String time) {
+  final t = _parseTime(time);
+  return t == null ? time : app.fmtTime(DateTime(2000, 1, 1, t.hour, t.minute));
 }
 
 void _delete(BuildContext context, OnsTask t) {
@@ -290,11 +346,13 @@ class _TaskSheet extends StatefulWidget {
 class _TaskSheetState extends State<_TaskSheet> {
   late final title = TextEditingController(text: widget.task?.title ?? '');
   late DateTime day;
+  TimeOfDay? time;
 
   @override
   void initState() {
     super.initState();
     final t = widget.task;
+    time = _parseTime(t?.time);
     day = t != null
         ? (DateTime.tryParse(t.day) ?? dateOnly(DateTime.now()))
         : (widget.day ?? dateOnly(DateTime.now()));
@@ -311,10 +369,11 @@ class _TaskSheetState extends State<_TaskSheet> {
     final text = title.text.trim();
     if (text.isEmpty) return;
     final t = widget.task;
+    final hm = time == null ? null : _timeKey(time!);
     if (t == null) {
-      app.addTask(text, app.dayKey(day));
+      app.addTask(text, app.dayKey(day), time: hm);
     } else {
-      app.updateTask(t, text, app.dayKey(day));
+      app.updateTask(t, text, app.dayKey(day), time: hm);
     }
     Navigator.pop(context);
   }
@@ -397,6 +456,31 @@ class _TaskSheetState extends State<_TaskSheet> {
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          Text('الوقت', style: TextStyle(fontSize: 13, color: c.muted)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              chip('بلا وقت', time == null, () => setState(() => time = null)),
+              chip(
+                time == null
+                    ? 'تحديد الوقت'
+                    : app.fmtTime(
+                        DateTime(2000, 1, 1, time!.hour, time!.minute),
+                      ),
+                time != null,
+                () async {
+                  final t = await showTimePicker(
+                    context: context,
+                    initialTime: time ?? TimeOfDay.now(),
+                  );
+                  if (t != null) setState(() => time = t);
+                },
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
           FilledButton(
             key: const Key('task-save'),
@@ -437,21 +521,18 @@ class _TodayTasksState extends State<TodayTasks> {
   Widget _build(BuildContext context) {
     final app = AppScope.of(context);
     final c = context.c;
+    if (app.tasks.items.isEmpty) return const SizedBox.shrink();
     final today = app.dayKey();
-    final list = app.tasks.forDay(today, today);
-    if (list.isEmpty) return const SizedBox.shrink();
+    final list = app.filteredTasks();
     final done = list.where((t) => t.done).length;
-    final shown = [
-      ...list.where((t) => !t.done),
-      ...list.where((t) => t.done),
-    ].take(5).toList();
+    final shown = list.take(6).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Expanded(child: SecTitle('مهامي اليوم')),
+            const Expanded(child: SecTitle('مهامي')),
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: TextButton(
@@ -460,14 +541,52 @@ class _TodayTasksState extends State<TodayTasks> {
                   context,
                 ).push(MaterialPageRoute(builder: (_) => const TasksScreen())),
                 child: Text(
-                  '${app.num(done)} من ${app.num(list.length)} · الكل',
+                  '${app.num(done)} من ${app.num(list.length)} · فتح',
                   style: TextStyle(color: c.gold, fontSize: 13),
                 ),
               ),
             ),
           ],
         ),
-        _Group([for (final t in shown) TaskRow(t, today)]),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            children: [
+              for (final f in TaskFilter.values)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ChoiceChip(
+                    key: Key('task-filter-${f.name}'),
+                    label: Text(f.label),
+                    selected: app.taskFilter == f,
+                    showCheckmark: false,
+                    visualDensity: VisualDensity.compact,
+                    selectedColor: c.green,
+                    labelStyle: TextStyle(
+                      fontSize: 13,
+                      color: app.taskFilter == f ? c.greenInk : c.ink,
+                    ),
+                    onSelected: (_) => app.setTaskFilter(f),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (list.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                app.taskFilter == TaskFilter.today
+                    ? 'لا مهام اليوم.'
+                    : 'لا مهام هذا الأسبوع.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.muted),
+              ),
+            ),
+          )
+        else
+          _Group([for (final t in shown) TaskRow(t, today)]),
       ],
     );
   }

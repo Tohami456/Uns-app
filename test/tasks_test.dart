@@ -21,8 +21,8 @@ void main() {
         t('later', '2026-12-19'),
       ]);
       expect(l.forDay(today, today).map((e) => e.id), [
-        'a',
         'old',
+        'a',
         'doneToday',
       ]);
       expect(l.forDay('2026-12-19', today).map((e) => e.id), ['later']);
@@ -30,6 +30,33 @@ void main() {
       expect(TaskList.postponed(l.items[0], today), isFalse);
       expect(l.hasOpen('2026-12-18', today), isFalse);
       expect(l.hasOpen('2026-12-19', today), isTrue);
+    });
+
+    test('week shows open tasks up to its end and what was done in it', () {
+      final l = TaskList([
+        t('next', '2026-12-20'),
+        t('late', '2026-12-25'),
+        t('old', '2026-12-10'),
+        t('doneIn', '2026-12-14', '2026-12-14'),
+        t('doneBefore', '2026-12-10', '2026-12-11'),
+      ]);
+      expect(l.forWeek('2026-12-12', '2026-12-18').map((e) => e.id), [
+        'old',
+        'doneIn',
+      ]);
+      expect(l.all().first.id, 'old');
+      expect(l.all().last.done, isTrue);
+    });
+
+    test('tasks sort by day then time', () {
+      final l = TaskList([
+        OnsTask(id: 'b', title: 'b', day: today, time: '20:30'),
+        OnsTask(id: 'a', title: 'a', day: today, time: '08:00'),
+        OnsTask(id: 'n', title: 'n', day: today),
+      ]);
+      expect(l.forDay(today, today).map((e) => e.id), ['n', 'a', 'b']);
+      final back = TaskList.fromJson(l.toJson());
+      expect(back.items.first.time, '20:30');
     });
 
     test('json round trip skips broken entries', () {
@@ -94,16 +121,27 @@ void main() {
   ) async {
     final app = await start(tester);
     expect(find.byType(TodayTasks), findsOneWidget);
-    expect(find.text('مهامي اليوم'), findsNothing);
+    expect(find.byKey(const Key('task-filter-today')), findsNothing);
     app.addTask('مهمة اليوم', app.dayKey());
     await settle(tester);
     await tester.scrollUntilVisible(
-      find.text('مهامي اليوم'),
+      find.byKey(const Key('task-filter-today')),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('مهمة اليوم'), findsOneWidget);
-    expect(find.text('٠ من ١ · الكل'), findsOneWidget);
+    expect(find.text('٠ من ١ · فتح'), findsOneWidget);
+    // مهمة الأسبوع القادم لا تظهر إلا في «جميع المهام».
+    app.addTask(
+      'بعد أسبوع',
+      app.dayKey(DateTime.now().add(const Duration(days: 8))),
+    );
+    await settle(tester);
+    expect(find.text('بعد أسبوع'), findsNothing);
+    await tester.tap(find.byKey(const Key('task-filter-all')));
+    await settle(tester);
+    expect(find.text('بعد أسبوع'), findsOneWidget);
+    expect(app.taskFilter, TaskFilter.all);
   });
 
   testWidgets('calendar marks a day with tasks and lists them', (tester) async {
