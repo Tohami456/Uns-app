@@ -435,21 +435,6 @@ void main() {
     }
   });
 
-  testWidgets('home calendar opens to the whole month and back', (
-    tester,
-  ) async {
-    await start(tester, size: const Size(390, 3600));
-    expect(find.text('الشهر كاملًا'), findsOneWidget);
-    expect(find.text('الشروق'), findsWidgets);
-    await tester.tap(find.byKey(const Key('cal-toggle')));
-    await settle(tester);
-    expect(find.text('عرض الأسبوع'), findsOneWidget);
-    await tester.tap(find.byTooltip('الشهر التالي'));
-    await settle(tester);
-    expect(find.text('اليوم'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('home shows a renewing text with its source', (tester) async {
     await start(tester, size: const Size(390, 3200));
     for (var i = 0; i < 10 && find.byType(NususCard).evaluate().isEmpty; i++) {

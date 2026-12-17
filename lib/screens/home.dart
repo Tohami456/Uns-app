@@ -9,7 +9,6 @@ import '../state/app_state.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'calendar.dart';
-import 'home_calendar.dart';
 import 'media.dart';
 import 'more.dart';
 import 'nusus_card.dart';
@@ -77,11 +76,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // ورد الوقت يُفتح من دائرته المتوهجة في الترويسة، فلا بطاقة له هنا.
-                    // الترتيب كما اختاره المستخدم: النص، التقويم، الخدمات، أوراد اليوم، المسيد.
+                    // الترتيب كما اختاره المستخدم: النص، الخدمات، أوراد اليوم، المسيد.
+                    // (بطاقة التقويم حُذفت: التقويم والمواقيت في أزرار الخدمات.)
                     const SizedBox(height: 14),
                     NususCard(now: now),
-                    const SecTitle('التقويم'),
-                    const HomeCalendar(),
                     const SizedBox(height: 14),
                     const _Services(),
                     const SecTitle('أوراد اليوم'),
