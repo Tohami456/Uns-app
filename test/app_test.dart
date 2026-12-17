@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ons/data/categories.dart';
 import 'package:ons/data/content.dart';
+import 'package:ons/data/day_cycle.dart';
 import 'package:ons/data/models.dart';
+import 'package:ons/services/times.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
 import 'package:ons/screens/nusus_card.dart';
@@ -221,12 +223,137 @@ void main() {
     await tester.tap(find.byTooltip('الإعدادات والمزيد'));
     await settle(tester);
     await settle(tester);
+    // «المزيد» لما ليس له مكان غيره فقط.
+    expect(find.text('مواعيد الأوراد والتنبيه'), findsOneWidget);
+    expect(find.text('وفائي'), findsOneWidget);
+    expect(find.text('الإعدادات'), findsOneWidget);
+    expect(find.text('المكتبة'), findsNothing);
+    expect(find.text('السماع'), findsNothing);
+    await tester.tap(find.text('مواعيد الأوراد والتنبيه'));
+    await settle(tester);
+    await settle(tester);
+    // موعد الورد وتنبيهه في صفحة واحدة.
+    expect(find.text('الغروب قبل المغرب'), findsOneWidget);
+    expect(find.text('التنبيه لكل وِرد'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home services: qibla, calendar, prayer times, mosques', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 3000));
+    for (final t in ['القبلة', 'التقويم', 'مواقيت الصلاة', 'المساجد']) {
+      expect(find.text(t), findsWidgets, reason: t);
+    }
+    expect(find.text('التذكير'), findsNothing);
+    // المواقيت: الخمس المفروضة فقط، مع التنقل بين الأيام.
+    await tester.tap(find.text('مواقيت الصلاة'));
+    await settle(tester);
+    await settle(tester);
+    for (final k in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) {
+      expect(find.text(k), findsOneWidget, reason: k);
+    }
+    expect(find.text('الشروق'), findsNothing);
+    final tomorrow = dateOnly(DateTime.now()).add(const Duration(days: 1));
+    await tester.tap(find.byKey(const Key('times-next')));
+    await settle(tester);
+    expect(
+      find.textContaining('${app.num(tomorrow.day)} ${gregMonths[tomorrow.month - 1]}'),
+      findsOneWidget,
+    );
+    expect(find.text('العودة إلى اليوم'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await settle(tester);
+    // التقويم وفيه محوّل التاريخ.
+    await tester.tap(find.text('التقويم').last);
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('محوّل التاريخ'), findsOneWidget);
+    await tester.tap(find.text('من الهجري'));
+    await settle(tester);
+    expect(find.byKey(const Key('conv-hy')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home leads with the wird of the time', (tester) async {
+    await start(tester, size: const Size(390, 3000));
+    // ورد الوقت يُفتح من دائرته في الترويسة، بلا بطاقة مكررة.
+    expect(find.textContaining('وِرد الوقت'), findsNothing);
+    final glow = tester
+        .getTopLeft(find.byKey(const Key('current-wird-glow')))
+        .dy;
+    final realm = tester.getTopLeft(find.text('من رحاب المسيد')).dy;
+    final today = tester.getTopLeft(find.text('أوراد اليوم')).dy;
+    expect(glow, lessThan(today));
+    expect(today, lessThan(realm));
+  });
+
+  testWidgets('today\'s groups open to their awrad, each counted alone', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 3200));
+    expect(find.text('أوراد الصَّباح'), findsOneWidget);
+    expect(find.text('حزب الأمان'), findsNothing);
+    await tester.tap(find.byKey(const Key('group-sabah')));
+    await settle(tester);
+    expect(find.text('حزب الأمان'), findsOneWidget);
+    expect(find.text('راتب السعادة'), findsOneWidget);
+
+    final sabah = dayCycle.firstWhere((w) => w.key == 'sabah');
+    final masa = dayCycle.firstWhere((w) => w.key == 'masa');
+    app.markDone(sabah.sections(app.book).first);
+    expect(app.isDone(sabah.sections(app.book).first), isTrue);
+    expect(app.isDone(masa.sections(app.book)[3]), isFalse);
+    expect(app.groupStat(sabah).done, 1);
+    expect(app.groupStat(masa).done, 0);
+  });
+
+  testWidgets('the wird of the time glows until it is done', (tester) async {
+    await start(tester);
+    expect(find.byKey(const Key('current-wird-glow')), findsOneWidget);
+  });
+
+  testWidgets('empty sections stay hidden and show once published', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 3000));
+    app.content = Content.parse('{}');
+    app.updatePrefs((_) {});
+    await settle(tester);
+    expect(find.text('من رحاب المسيد'), findsNothing);
+    await tester.tap(find.byKey(const Key('nav-4')));
+    await settle(tester);
+    expect(find.text('صوتيات ومرئيات'), findsOneWidget);
+    expect(find.text('السماع'), findsNothing);
+    expect(find.text('فيديوهات'), findsOneWidget);
+
+    app.content = Content.parse(
+      '{"sama":[{"title":"قصيدة","kind":"inshad","type":"audio",'
+      '"url":"https://example.com/a.mp3"}]}',
+    );
+    app.updatePrefs((_) {});
+    await settle(tester);
     expect(find.text('السماع'), findsOneWidget);
     await tester.tap(find.text('السماع'));
     await settle(tester);
     await settle(tester);
     expect(find.text('قوائم التشغيل'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the book poems and prayers sit with the awrad', (tester) async {
+    await start(tester, size: const Size(390, 2400));
+    await tester.tap(find.byKey(const Key('nav-4')));
+    await settle(tester);
+    expect(find.text('منظومات وأدعية'), findsNothing);
+    await tester.tap(find.byKey(const Key('nav-1')));
+    await settle(tester);
+    await tester.tap(find.text('منظومات وأدعية'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('السينية'), findsOneWidget);
+    expect(find.text('التوسل السماني'), findsOneWidget);
   });
 
   testWidgets('awrad categories lead to their awrad', (tester) async {
@@ -308,21 +435,6 @@ void main() {
     }
   });
 
-  testWidgets('home calendar opens to the whole month and back', (
-    tester,
-  ) async {
-    await start(tester, size: const Size(390, 3600));
-    expect(find.text('الشهر كاملًا'), findsOneWidget);
-    expect(find.text('الشروق'), findsWidgets);
-    await tester.tap(find.byKey(const Key('cal-toggle')));
-    await settle(tester);
-    expect(find.text('عرض الأسبوع'), findsOneWidget);
-    await tester.tap(find.byTooltip('الشهر التالي'));
-    await settle(tester);
-    expect(find.text('اليوم'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('home shows a renewing text with its source', (tester) async {
     await start(tester, size: const Size(390, 3200));
     for (var i = 0; i < 10 && find.byType(NususCard).evaluate().isEmpty; i++) {
@@ -361,9 +473,9 @@ void main() {
     final app = await start(tester, size: const Size(390, 2400));
     expect(app.wasaya.length, 7);
     expect(
-      app.wasaya.take(5).every(
-        (w) => w.sheikh == 'الشيخ قريب الله ابن أبي صالح الطيبي',
-      ),
+      app.wasaya
+          .take(5)
+          .every((w) => w.sheikh == 'الشيخ قريب الله ابن أبي صالح الطيبي'),
       isTrue,
     );
     expect(

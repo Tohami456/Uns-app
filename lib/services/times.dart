@@ -72,7 +72,9 @@ const slotOrder = [
   'asr',
   'ghurub',
   'maghrib',
+  'bayn',
   'isha',
+  'nabi',
 ];
 
 const slotHint = {
@@ -85,13 +87,31 @@ const slotHint = {
   'asr': 'بعد صلاة العصر',
   'ghurub': 'قبيل المغرب',
   'maghrib': 'بعد صلاة المغرب',
+  'bayn': 'بين المغرب والعشاء',
   'isha': 'بعد صلاة العشاء',
+  'nabi': 'بعد العشاء، إن لم تُقرأ',
+};
+
+/// أوراد تتبع صلاة مفروضة: يبدأ وقتها بدخول وقت الصلاة (الأذان)،
+/// ويبقى حتى يبدأ الورد التالي. أوراد الصبح تبدأ بعد ما قبل الصبح، فلها موعدها.
+const prayerOfSlot = {
+  'qabl_subh': 'fajr',
+  'dhuhr': 'dhuhr',
+  'asr': 'asr',
+  'maghrib': 'maghrib',
+  'isha': 'isha',
 };
 
 class DayTimes {
   final Map<String, DateTime> prayers;
   final Map<String, DateTime> slots;
   const DayTimes(this.prayers, this.slots);
+
+  /// بداية وقت الورد: الأذان لأوراد الصلوات، وموعد الورد لغيرها.
+  DateTime startOf(String slot) {
+    final pr = prayerOfSlot[slot];
+    return pr == null ? slots[slot]! : prayers[pr]!;
+  }
 }
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -143,15 +163,18 @@ class TimesService {
       'asr': t['asr']!.add(m(o['after_prayer']!)),
       'ghurub': t['maghrib']!.subtract(m(o['ghurub']!)),
       'maghrib': t['maghrib']!.add(m(o['after_prayer']!)),
+      'bayn': t['maghrib']!.add(m(o['bayn']!)),
       'isha': t['isha']!.add(m(o['after_prayer']!)),
+      'nabi': t['isha']!.add(m(o['nabi']!)),
     });
   }
 
+  /// الورد الحالي: آخر ورد بدأ وقته (انظر [DayTimes.startOf]).
   String currentSlot(DateTime now) {
-    final st = forDay(now).slots;
+    final d = forDay(now);
     String? cur;
     for (final k in slotOrder) {
-      if (!st[k]!.isAfter(now)) cur = k;
+      if (!d.startOf(k).isAfter(now)) cur = k;
     }
     return cur ?? 'isha';
   }
@@ -229,6 +252,26 @@ HDate hijriOf(DateTime day, int adjust) {
   final h = HijriCalendar.fromDate(dateOnly(day).add(Duration(days: adjust)));
   return HDate(h.hDay, h.hMonth, h.hYear);
 }
+
+/// أيام الشهر الهجري (على أم القرى).
+int hijriMonthLength(int y, int m) => HijriCalendar().getDaysInMonth(y, m);
+
+/// اليوم الميلادي لتاريخ هجري، بتعديل الرؤية نفسه الذي يستعمله [hijriOf].
+DateTime gregOfHijri(int y, int m, int d, int adjust) {
+  final base = dateOnly(
+    HijriCalendar().hijriToGregorian(y, m, d),
+  ).subtract(Duration(days: adjust));
+  for (final k in [0, -1, 1, -2, 2]) {
+    final g = base.add(Duration(days: k));
+    final h = hijriOf(g, adjust);
+    if (h.y == y && h.m == m && h.d == d) return g;
+  }
+  return base;
+}
+
+/// حدود جدول أم القرى في مكتبة التقويم.
+const hijriMinYear = 1357, hijriMaxYear = 1499;
+final gregMin = DateTime(1938), gregMax = DateTime(2076, 12, 31);
 
 class Occasion {
   final int m, d;

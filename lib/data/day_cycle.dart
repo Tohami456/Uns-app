@@ -1,69 +1,250 @@
+import '../services/times.dart';
 import 'models.dart';
 
-/// ورد من أوراد اليوم والليلة كما يظهر في شريط الرئيسية.
-/// [slot] هو وقت الورد في جدول المواقيت، و[ids] أقسامه من الكتاب بالترتيب.
-class CycleWird {
-  final String key, label, slot;
+/// بند في مجموعة: ورد واحد، أو عدة أقسام تُقرأ متتابعة باسم واحد
+/// (مثل راتب السعادة والصلوات الطيبية).
+class CycleEntry {
+  final String label;
   final List<String> ids;
-  const CycleWird(this.key, this.label, this.slot, this.ids);
+  const CycleEntry(this.label, this.ids);
+}
 
+/// مجموعة من أوراد اليوم والليلة كما تظهر في الترويسة وفي «أوراد اليوم».
+/// [slots] أوقات الأوراد التي تشملها من جدول المواقيت، وأولها وقت المجموعة.
+/// [open]: لا وقت محددًا لها، وتلي المجموعة السابقة متى اكتملت.
+class CycleWird {
+  final String key, label, title;
+  final List<String> slots;
+  final List<CycleEntry> entries;
+  final bool open;
+  const CycleWird(
+    this.key,
+    this.label,
+    this.title,
+    this.slots,
+    this.entries, {
+    this.open = false,
+  });
+
+  /// وقت المجموعة في جدول المواقيت.
+  String get slot => slots.first;
+
+  List<String> get ids => [for (final e in entries) ...e.ids];
+
+  /// أقسام المجموعة بالترتيب. القسم المكرر في أكثر من مجموعة يُحسب إنجازه لكل مجموعة وحدها.
   List<Section> sections(AwradBook b) => [
-    for (final id in ids) ...b.sections.where((s) => s.id == id),
+    for (final id in ids) ?scopedSection(b, id, key),
+  ];
+
+  List<Section> entrySections(AwradBook b, CycleEntry e) => [
+    for (final id in e.ids) ?scopedSection(b, id, key),
   ];
 }
 
-/// أوراد اليوم والليلة مرتبة بدءًا من الظهر، كما طلب المستخدم.
+Section? scopedSection(AwradBook b, String id, String group) {
+  final s = b.sections.where((x) => x.id == id).firstOrNull;
+  if (s == null) return null;
+  return repeatedIds.contains(id) ? s.inGroup(group) : s;
+}
+
+const _ratib = CycleEntry('راتب السعادة', [
+  'ratib_saada',
+  'tawassul_sammani',
+  'salat_nuqta',
+  'salat_nuriyya',
+  'raiyya_abdelmahmoud',
+  'salat_jawhara',
+  'raiyya_fatih',
+  'salat_azama',
+  'siniyya',
+]);
+const _musabbaat = CycleEntry('المسبعات', ['musabbaat_khadriyya']);
+const _aman = CycleEntry('حزب الأمان', ['hizb_aman']);
+const _mathura = CycleEntry('دعاء وصلوات مأثورة', ['dua_wa_salawat_mathura']);
+
+/// أوراد اليوم والليلة بترتيب الترويسة، بدءًا من الظهر كما طلب المستخدم.
 const dayCycle = <CycleWird>[
-  CycleWird('dhuhr', 'الظهر', 'dhuhr', ['awrad_dhuhr']),
-  CycleWird('asr', 'العصر', 'asr', ['awrad_asr']),
-  CycleWird('ghurub', 'الغروب', 'ghurub', [
-    'wird_ghurub',
-    'hizb_nawawi',
-    'manzumat_huruf',
-    'musabbaat_khadriyya',
-    'hizb_aman',
-    'dua_mubarak',
-  ]),
-  CycleWird('maghrib', 'المغرب', 'maghrib', ['awrad_maghrib']),
-  CycleWird('ratib', 'راتب السعادة', 'maghrib', [
-    'ratib_saada',
-    'tawassul_sammani',
-    'salat_nuqta',
-    'salat_nuriyya',
-    'raiyya_abdelmahmoud',
-    'salat_jawhara',
-    'raiyya_fatih',
-    'salat_azama',
-    'siniyya',
-    'manzumat_asma_husna',
-    'dua_wa_salawat_mathura',
-  ]),
-  CycleWird('isha', 'العشاء', 'isha', ['awrad_isha']),
-  CycleWird('nabi', 'الصلاة على النبي ﷺ', 'isha', [
-    'sirr_asrar',
-    'salat_awsaf',
-    'salawat_dardiriyya',
-  ]),
-  CycleWird('sahar', 'السحر', 'sahar', [
-    'wird_sahar',
-    'mimiyya',
-    'munbahija',
-    'tahlil',
-  ]),
-  CycleWird('subh', 'الصبح', 'qabl_subh', ['awrad_qabl_subh', 'awrad_subh']),
-  CycleWird('ishraq', 'الإشراق', 'ishraq', ['wird_ishraq']),
-  CycleWird('duha', 'الضحى', 'duha', ['wird_duha']),
+  CycleWird(
+    'dhuhr',
+    'الظهر',
+    'ورد الظُّهر',
+    ['dhuhr'],
+    [
+      CycleEntry('ورد الظهر', ['awrad_dhuhr']),
+    ],
+  ),
+  CycleWird(
+    'asr',
+    'العصر',
+    'ورد العَصر',
+    ['asr'],
+    [
+      CycleEntry('ورد العصر', ['awrad_asr']),
+    ],
+  ),
+  CycleWird(
+    'masa',
+    'المساء',
+    'أوراد المسَاء',
+    ['ghurub'],
+    [
+      CycleEntry('ورد الغروب', ['wird_ghurub']),
+      CycleEntry('حزب النووي', ['hizb_nawawi']),
+      CycleEntry('منظومة الحروف', ['manzumat_huruf']),
+      _musabbaat,
+      _aman,
+    ],
+  ),
+  CycleWird(
+    'maghrib',
+    'المغرب',
+    'ورد المَغرب',
+    ['maghrib'],
+    [
+      CycleEntry('ورد المغرب', ['awrad_maghrib']),
+    ],
+  ),
+  CycleWird(
+    'bayn',
+    'ما بين العشائين',
+    'أوراد ما بين العشائين',
+    ['bayn'],
+    [
+      _mathura,
+      _ratib,
+      CycleEntry('منظومة أسماء الله الحسنى', ['manzumat_asma_husna']),
+    ],
+  ),
+  CycleWird(
+    'isha',
+    'العشاء',
+    'ورد العِشاء',
+    ['isha'],
+    [
+      CycleEntry('ورد العشاء', ['awrad_isha']),
+    ],
+  ),
+  CycleWird(
+    'nabi',
+    'الصلاة على النبي ﷺ',
+    'الصلاة على النبي ﷺ',
+    ['nabi'],
+    [
+      CycleEntry('سر الأسرار', ['sirr_asrar']),
+      CycleEntry('الصلوات الطيبية', [
+        'sigha_lahutiyya',
+        'sigha_azama',
+        'sigha_nuriyya',
+        'sigha_ism_azam',
+        'sigha_arsh_amjad',
+        'sigha_miftah_maarif',
+        'sigha_kamaliyya',
+        'salat_awsaf',
+      ]),
+      CycleEntry('صلاة النقطة', ['sigha_nuqta']),
+      CycleEntry('الصلوات الدرديرية', ['salawat_dardiriyya']),
+    ],
+    open: true,
+  ),
+  CycleWird(
+    'sahar',
+    'السحر',
+    'أوراد السَّحَر',
+    ['sahar'],
+    [
+      CycleEntry('ورد السحر', ['wird_sahar']),
+      CycleEntry('الميمية', ['mimiyya']),
+      CycleEntry('المنبهجة', ['munbahija']),
+      CycleEntry('التهليل', ['tahlil']),
+    ],
+  ),
+  CycleWird(
+    'subh',
+    'الصبح',
+    'أوراد الصُّبح',
+    ['qabl_subh', 'subh'],
+    [
+      CycleEntry('ما قبل صلاة الصبح', ['awrad_qabl_subh']),
+      CycleEntry('ورد الصبح', ['awrad_subh']),
+      _mathura,
+    ],
+  ),
+  CycleWird(
+    'sabah',
+    'الصباح',
+    'أوراد الصَّباح',
+    ['ishraq', 'duha'],
+    [
+      _musabbaat,
+      _aman,
+      _ratib,
+      CycleEntry('الإشراق', ['wird_ishraq']),
+      CycleEntry('الضحى', ['wird_duha']),
+    ],
+  ),
 ];
 
-/// الورد الذي حان وقته: أول ورد غير مكتمل من أوراد الوقت الحالي،
-/// وإن اكتملت كلها فآخرها.
-CycleWird currentCycleWird(String slot, bool Function(CycleWird) done) {
-  final slotOf = {
-    'qabl_subh': 'qabl_subh',
-    'subh': 'qabl_subh',
-  };
-  final s = slotOf[slot] ?? slot;
-  final list = dayCycle.where((w) => w.slot == s).toList();
-  if (list.isEmpty) return dayCycle.first;
-  return list.firstWhere((w) => !done(w), orElse: () => list.last);
+/// ترتيب «أوراد اليوم» في الرئيسية: من السحر إلى الصلاة على النبي ﷺ.
+final dayList = [
+  for (final k in [
+    'sahar',
+    'subh',
+    'sabah',
+    'dhuhr',
+    'asr',
+    'masa',
+    'maghrib',
+    'bayn',
+    'isha',
+    'nabi',
+  ])
+    dayCycle.firstWhere((w) => w.key == k),
+];
+
+/// أقسام تتكرر في أكثر من مجموعة (كالمسبعات صباحًا ومساءً)، فلكل قراءة إنجازها.
+final Set<String> repeatedIds = () {
+  final seen = <String>{}, twice = <String>{};
+  for (final w in dayCycle) {
+    for (final id in w.ids.toSet()) {
+      if (!seen.add(id)) twice.add(id);
+    }
+  }
+  return twice;
+}();
+
+/// المجموعات التي تضم قسمًا.
+List<CycleWird> groupsOf(String id) => [
+  for (final w in dayCycle)
+    if (w.ids.contains(id)) w,
+];
+
+/// المجموعة التي يُحسب لها قسم مكرر فُتح من خارج «أوراد اليوم»:
+/// آخر مجموعة تضمه بدأ وقتها، وإلا آخرها في اليوم.
+String scopeFor(String id, DayTimes d, DateTime now) {
+  final gs = groupsOf(id);
+  CycleWird? best;
+  for (final g in gs) {
+    final t = d.startOf(g.slot);
+    if (!t.isAfter(now) && (best == null || t.isAfter(d.startOf(best.slot)))) {
+      best = g;
+    }
+  }
+  best ??= gs.reduce(
+    (a, b) => d.startOf(a.slot).isAfter(d.startOf(b.slot)) ? a : b,
+  );
+  return best.key;
 }
+
+/// المجموعة التي حان وقتها؛ وإن اكتملت وكانت التالية مفتوحة الوقت فهي التالية.
+CycleWird currentCycleWird(String slot, bool Function(CycleWird) done) {
+  final i = dayCycle.indexWhere((w) => w.slots.contains(slot));
+  if (i < 0) return dayCycle.first;
+  final w = dayCycle[i];
+  final next = dayCycle[(i + 1) % dayCycle.length];
+  if (done(w) && next.open) return next;
+  return w;
+}
+
+/// المجموعة التي يقع فيها وقت ورد (لفتحها من التنبيه).
+CycleWird? groupOfSlot(String slot) =>
+    dayCycle.where((w) => w.slots.contains(slot)).firstOrNull;

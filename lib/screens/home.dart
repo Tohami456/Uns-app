@@ -2,20 +2,19 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/content.dart';
 import '../data/day_cycle.dart';
-import '../data/models.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
-import 'home_calendar.dart';
+import 'calendar.dart';
 import 'media.dart';
 import 'more.dart';
 import 'nusus_card.dart';
 import 'occasions.dart';
 import 'reader.dart';
 import 'times.dart';
-import 'wafa.dart';
 
 String fmtCountdown(AppState app, Duration d) {
   final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
@@ -25,8 +24,8 @@ String fmtCountdown(AppState app, Duration d) {
 
 String dateLine(AppState app, DateTime now) {
   final h = hijriOf(now, app.prefs.hijriAdjust);
-  return '${weekdays[now.weekday - 1]} · ${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ · '
-      '${app.num(now.day)} ${gregMonths[now.month - 1]}';
+  return '${weekdays[now.weekday - 1]}، ${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ، '
+      '${app.num(now.day)} ${gregMonths[now.month - 1]} ${app.num(now.year)}م';
 }
 
 class HomeScreen extends StatefulWidget {
@@ -58,8 +57,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final cur = app.times.currentSlot(now);
-    final st = app.times.forDay(now).slots;
+    final day = app.times.forDay(now);
+    final cur = currentCycleWird(
+      app.times.currentSlot(now),
+      (w) => app.cyclePct(w) >= 1,
+    );
 
     return Stack(
       children: [
@@ -73,26 +75,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SecTitle('من رحاب المسيد'),
-                    const _Realm(),
-                    const SizedBox(height: 12),
-                    const _Services(),
-                    const SizedBox(height: 12),
-                    _Continue(slot: cur),
-                    const SizedBox(height: 12),
+                    // ورد الوقت يُفتح من دائرته المتوهجة في الترويسة، فلا بطاقة له هنا.
+                    // الترتيب كما اختاره المستخدم: النص، الخدمات، أوراد اليوم، المسيد.
+                    // (بطاقة التقويم حُذفت: التقويم والمواقيت في أزرار الخدمات.)
+                    const SizedBox(height: 14),
                     NususCard(now: now),
+                    const SizedBox(height: 14),
+                    const _Services(),
                     const SecTitle('أوراد اليوم'),
                     Card(
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
-                          for (final k in slotOrder)
-                            _SlotRow(slot: k, time: st[k]!, current: k == cur),
+                          for (final w in dayList)
+                            _GroupTile(
+                              group: w,
+                              time: day.startOf(w.slot),
+                              current: w == cur,
+                            ),
                         ],
                       ),
                     ),
-                    const SecTitle('التقويم'),
-                    const HomeCalendar(),
+                    if (realmHasContent(app.content)) ...[
+                      const SecTitle('من رحاب المسيد'),
+                      const _Realm(),
+                    ],
                   ],
                 ),
               ),
@@ -160,7 +167,7 @@ class _Header extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '${app.prefs.placeName} · ${dateLine(app, now)}',
+              '${app.prefs.placeName}، ${dateLine(app, now)}',
               style: const TextStyle(color: soft, fontSize: 12),
             ),
             if (occ.isNotEmpty)
@@ -172,6 +179,38 @@ class _Header extends StatelessWidget {
             NextOccasionChip(now: now),
             const SizedBox(height: 14),
             _CycleStrip(now: now),
+            // ملخص الدوائر تحتها مباشرة، ثم الصلاة القادمة.
+            const SizedBox(height: 4),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 6,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < dayCycle.length; i++)
+                      Container(
+                        width: 14,
+                        height: 14,
+                        margin: const EdgeInsets.only(left: 4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i < done
+                              ? null
+                              : Colors.white.withValues(alpha: .22),
+                          gradient: i < done ? beadGradient : null,
+                        ),
+                      ),
+                  ],
+                ),
+                Text(
+                  'وردي اليوم: ${app.num(done)} من ${app.num(dayCycle.length)}',
+                  style: TextStyle(color: c.lite, fontSize: 13),
+                ),
+              ],
+            ),
             Divider(color: Colors.white.withValues(alpha: .2), height: 26),
             if (np != null)
               Row(
@@ -203,37 +242,6 @@ class _Header extends StatelessWidget {
                   ),
                 ],
               ),
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 6,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < dayCycle.length; i++)
-                      Container(
-                        width: 14,
-                        height: 14,
-                        margin: const EdgeInsets.only(left: 4),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: i < done
-                              ? null
-                              : Colors.white.withValues(alpha: .22),
-                          gradient: i < done ? beadGradient : null,
-                        ),
-                      ),
-                  ],
-                ),
-                Text(
-                  'وردي اليوم: ${app.num(done)} من ${app.num(dayCycle.length)}',
-                  style: TextStyle(color: c.lite, fontSize: 13),
-                ),
-              ],
-            ),
           ],
         ),
       ),
@@ -251,13 +259,21 @@ class _CycleStrip extends StatefulWidget {
   State<_CycleStrip> createState() => _CycleStripState();
 }
 
-class _CycleStripState extends State<_CycleStrip> {
+class _CycleStripState extends State<_CycleStrip>
+    with SingleTickerProviderStateMixin {
   static const _w = 84.0, _gap = 6.0;
   final _ctl = ScrollController();
   bool _placed = false;
 
+  /// نبض ذهبي هادئ حول ورد الوقت ما دام لم يكتمل، يدعو إلى النقر للبدء.
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
   @override
   void dispose() {
+    _pulse.dispose();
     _ctl.dispose();
     super.dispose();
   }
@@ -277,13 +293,21 @@ class _CycleStripState extends State<_CycleStrip> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final c = context.c;
-    final times = app.times.forDay(widget.now).slots;
+    final day = app.times.forDay(widget.now);
     final cur = currentCycleWird(
       app.times.currentSlot(widget.now),
       (w) => app.cyclePct(w) >= 1,
     );
     final ci = dayCycle.indexOf(cur);
     _showCurrent(ci);
+    final pulse =
+        app.cyclePct(cur) < 1 && !MediaQuery.disableAnimationsOf(context);
+    if (pulse && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!pulse && _pulse.isAnimating) {
+      _pulse.stop();
+      _pulse.value = 0;
+    }
 
     return SizedBox(
       height: 118,
@@ -310,38 +334,53 @@ class _CycleStripState extends State<_CycleStrip> {
                     (s) => !app.isDone(s),
                     orElse: () => secs.first,
                   ),
+                  group: w,
                 );
               },
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+                padding: const EdgeInsets.fromLTRB(4, 9, 4, 2),
                 child: Column(
                   children: [
-                    SizedBox(
-                      width: 62,
-                      height: 62,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox.expand(
-                            child: CircularProgressIndicator(
-                              value: pct,
-                              strokeWidth: 4.5,
-                              strokeCap: StrokeCap.round,
-                              color: full ? const Color(0xFF8FE3B0) : c.lite,
-                              backgroundColor: Colors.white.withValues(
-                                alpha: .18,
+                    _Glow(
+                      on: isCur && !full,
+                      anim: _pulse,
+                      color: c.accent,
+                      child: SizedBox(
+                        width: 62,
+                        height: 62,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            SizedBox.expand(
+                              child: CircularProgressIndicator(
+                                value: pct,
+                                strokeWidth: 4.5,
+                                strokeCap: StrokeCap.round,
+                                color: full ? const Color(0xFF8FE3B0) : c.lite,
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: .18,
+                                ),
                               ),
                             ),
-                          ),
-                          Text(
-                            app.fmtTime(times[w.slot]!).split(' ').first,
-                            style: TextStyle(
-                              color: isCur ? c.lite : Colors.white,
-                              fontSize: isCur ? 17 : 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                            if (w.open)
+                              const CustomPaint(
+                                size: Size(38, 38),
+                                painter: GreenDomePainter(),
+                              )
+                            else
+                              Text(
+                                app
+                                    .fmtTime(day.startOf(w.slot))
+                                    .split(' ')
+                                    .first,
+                                style: TextStyle(
+                                  color: isCur ? c.lite : Colors.white,
+                                  fontSize: isCur ? 17 : 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -362,6 +401,50 @@ class _CycleStripState extends State<_CycleStrip> {
           );
         },
       ),
+    );
+  }
+}
+
+/// هالة ذهبية تنبض حول دائرة ورد الوقت.
+class _Glow extends StatelessWidget {
+  final bool on;
+  final Animation<double> anim;
+  final Color color;
+  final Widget child;
+  const _Glow({
+    required this.on,
+    required this.anim,
+    required this.color,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!on) return child;
+    return AnimatedBuilder(
+      animation: anim,
+      child: child,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(anim.value);
+        return DecoratedBox(
+          key: const Key('current-wird-glow'),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: color.withValues(alpha: .45 + .55 * t),
+              width: 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: .25 + .45 * t),
+                blurRadius: 3 + 5 * t,
+                spreadRadius: .5 + 1.5 * t,
+              ),
+            ],
+          ),
+          child: child,
+        );
+      },
     );
   }
 }
@@ -397,15 +480,17 @@ class _Tile extends StatelessWidget {
               else
                 LineIcon(icon, size: 26, color: c.greenText),
               const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: fTitle,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: fTitle,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -426,16 +511,23 @@ class _Realm extends StatelessWidget {
     Widget tile(String icon, String label, Widget page) => Expanded(
       child: _Tile(icon, label, () => push(context, page), filled: true),
     );
+    // لا يظهر قسم ليس فيه شيء منشور، ويظهر وحده عند أول نشر.
+    final tiles = [
+      if (hasLessons(app.content))
+        tile(Ic.mic, 'الدروس', const LessonsScreen()),
+      if (app.content.sama.isNotEmpty)
+        tile(Ic.wave, 'السماع', const SamaScreen()),
+      if (news.isNotEmpty) tile(Ic.news, 'أخبار المسيد', const NewsScreen()),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            tile(Ic.mic, 'الدروس', const LessonsScreen()),
-            const SizedBox(width: 10),
-            tile(Ic.wave, 'السماع', const SamaScreen()),
-            const SizedBox(width: 10),
-            tile(Ic.news, 'أخبار المسيد', const NewsScreen()),
+            for (var i = 0; i < tiles.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              tiles[i],
+            ],
           ],
         ),
         if (news.isNotEmpty) ...[
@@ -498,95 +590,180 @@ class _Services extends StatelessWidget {
         tile(
           Ic.compass,
           'القبلة',
-          () =>
-              push(context, const BarePage('القبلة والمواقيت', TimesScreen())),
+          () => push(context, const BarePage('القبلة', QiblaScreen())),
         ),
         const SizedBox(width: 10),
         tile(
           Ic.calendar,
-          'المناسبات',
-          () => push(context, const OccasionsScreen()),
+          'التقويم',
+          () => push(context, const BarePage('التقويم', CalendarScreen())),
         ),
-        const SizedBox(width: 10),
-        tile(Ic.bell, 'التذكير', () => push(context, const RemindersScreen())),
         const SizedBox(width: 10),
         tile(
-          Ic.wafa,
-          'وفائي',
-          () => push(context, const Scaffold(body: WafaScreen())),
+          Ic.clock,
+          'مواقيت الصلاة',
+          () => push(
+            context,
+            const BarePage('مواقيت الصلاة', PrayerTimesScreen()),
+          ),
         ),
+        const SizedBox(width: 10),
+        tile(Ic.mosque, 'المساجد', () => openNearbyMosques(context)),
       ],
     );
   }
 }
 
-/// «تابع من حيث توقفت»: آخر ورد فُتح ولم يكتمل، وإلا ورد الوقت.
-class _Continue extends StatelessWidget {
-  final String slot;
-  const _Continue({required this.slot});
+/// مجموعة في «أوراد اليوم»: عنوانها ووقتها وما اكتمل منها، وبالنقر تنسدل أورادها.
+class _GroupTile extends StatefulWidget {
+  final CycleWird group;
+  final DateTime time;
+  final bool current;
+  const _GroupTile({
+    required this.group,
+    required this.time,
+    required this.current,
+  });
+  @override
+  State<_GroupTile> createState() => _GroupTileState();
+}
+
+class _GroupTileState extends State<_GroupTile> {
+  bool open = false;
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final c = context.c;
-    final Section? last = app.book.sections
-        .where((s) => s.id == app.lastRead && s.slot != null)
-        .firstOrNull;
-    final resume = last != null && !app.isDone(last) ? last : null;
-    final now = app.book.bySlot(slot);
-    final s =
-        resume ??
-        now.firstWhere((s) => !app.isDone(s), orElse: () => now.first);
-    return FeatureCard(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final w = widget.group, current = widget.current;
+    final stat = app.groupStat(w);
+    final done = stat.total > 0 && stat.done >= stat.total;
+    final single = w.entries.length == 1;
+    return Container(
+      decoration: BoxDecoration(
+        color: current ? c.goldSoft.withValues(alpha: .6) : null,
+        border: Border(bottom: BorderSide(color: c.line.withValues(alpha: .6))),
+      ),
+      child: Column(
+        children: [
+          InkWell(
+            key: Key('group-${w.key}'),
+            // مجموعة من ورد واحد تُفتح مباشرة، وغيرها تنسدل أورادها.
+            onTap: single
+                ? () {
+                    final secs = w.sections(app.book);
+                    if (secs.isEmpty) return;
+                    openReader(context, secs.first, group: w);
+                  }
+                : () => setState(() => open = !open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
                 children: [
-                  Text(
-                    resume != null
-                        ? 'تابع من حيث توقفت'
-                        : 'وِرد الوقت · ${app.book.slotName(slot)}',
-                    style: TextStyle(
-                      color: c.greenInk.withValues(alpha: .85),
-                      fontSize: 12,
+                  Icon(
+                    done ? Icons.check_circle : Icons.circle_outlined,
+                    size: 20,
+                    color: done ? c.done : (current ? c.accent : c.muted),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      w.title,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: current ? FontWeight.w700 : FontWeight.w500,
+                      ),
                     ),
                   ),
                   Text(
-                    s.title,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: c.lite,
-                      height: 1.6,
-                    ),
+                    '${app.num(stat.done)}/${app.num(stat.total)}',
+                    style: TextStyle(color: c.muted, fontSize: 12),
                   ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: app.pct(s),
-                    minHeight: 6,
-                    borderRadius: BorderRadius.circular(3),
-                    color: c.accent,
-                    backgroundColor: Colors.white.withValues(alpha: .18),
+                  const SizedBox(width: 12),
+                  Text(
+                    w.open ? 'بعد العشاء' : app.fmtTime(widget.time),
+                    style: TextStyle(color: c.muted, fontSize: 13),
+                  ),
+                  Icon(
+                    single
+                        ? Icons.chevron_left
+                        : open
+                        ? Icons.expand_less
+                        : Icons.expand_more,
+                    color: c.muted,
+                    size: 22,
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 14),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: c.accent,
-                foregroundColor: const Color(0xFF2E1E00),
-                textStyle: const TextStyle(
-                  fontFamily: fUi,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              onPressed: () => openReader(context, s),
-              child: Text(resume != null ? 'متابعة' : 'ابدأ'),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            alignment: Alignment.topCenter,
+            child: !open || single
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(30, 0, 8, 8),
+                    child: Column(
+                      children: [
+                        for (final e in w.entries)
+                          _EntryRow(group: w, entry: e),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ورد داخل مجموعة: يُفتح أول ما لم يكتمل من أقسامه.
+class _EntryRow extends StatelessWidget {
+  final CycleWird group;
+  final CycleEntry entry;
+  const _EntryRow({required this.group, required this.entry});
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final secs = group.entrySections(app.book, entry);
+    final done = secs.isNotEmpty && secs.every(app.isDone);
+    final pct = secs.isEmpty
+        ? 0.0
+        : secs
+                  .map((s) => app.isDone(s) ? 1.0 : app.pct(s))
+                  .reduce((a, b) => a + b) /
+              secs.length;
+    return InkWell(
+      key: Key('entry-${group.key}-${entry.label}'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: secs.isEmpty
+          ? null
+          : () => openReader(
+              context,
+              secs.firstWhere((s) => !app.isDone(s), orElse: () => secs.first),
+              group: group,
             ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+        child: Row(
+          children: [
+            Icon(
+              done ? Icons.check_circle : Icons.radio_button_unchecked,
+              size: 16,
+              color: done ? c.done : c.muted,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(entry.label, style: const TextStyle(fontSize: 14.5)),
+            ),
+            if (!done && pct > 0)
+              Text(
+                '${app.num((pct * 100).round())}٪',
+                style: TextStyle(color: c.muted, fontSize: 12),
+              ),
+            Icon(Icons.chevron_left, color: c.muted, size: 20),
           ],
         ),
       ),
@@ -594,67 +771,72 @@ class _Continue extends StatelessWidget {
   }
 }
 
-class _SlotRow extends StatelessWidget {
-  final String slot;
-  final DateTime time;
-  final bool current;
-  const _SlotRow({
-    required this.slot,
-    required this.time,
-    required this.current,
-  });
+/// القبة الخضراء (المسجد النبوي) رمزًا مختصرًا لدائرة الصلاة على النبي ﷺ.
+class GreenDomePainter extends CustomPainter {
+  const GreenDomePainter();
   @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final c = context.c;
-    final stat = app.slotStat(slot);
-    final done = stat.total > 0 && stat.done >= stat.total;
-    return InkWell(
-      onTap: () {
-        final secs = app.book.bySlot(slot);
-        if (secs.isEmpty) return;
-        openReader(
-          context,
-          secs.firstWhere((s) => !app.isDone(s), orElse: () => secs.first),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: current ? c.goldSoft.withValues(alpha: .6) : null,
-          border: Border(
-            bottom: BorderSide(color: c.line.withValues(alpha: .6)),
-          ),
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    const gold = Color(0xFFE8C46A);
+    // الرقبة المثمنة بنوافذ مقوسة
+    final drum = Rect.fromLTWH(w * .27, h * .6, w * .46, h * .22);
+    canvas.drawRect(drum, Paint()..color = const Color(0xFF1F7A45));
+    final win = Paint()..color = const Color(0xFFBFE8CF);
+    for (final x in [.36, .5, .64]) {
+      final r = Rect.fromLTWH(w * (x - .035), h * .65, w * .07, h * .12);
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          r,
+          topLeft: Radius.circular(w * .035),
+          topRight: Radius.circular(w * .035),
         ),
-        child: Row(
-          children: [
-            Icon(
-              done ? Icons.check_circle : Icons.circle_outlined,
-              size: 20,
-              color: done ? c.done : (current ? c.accent : c.muted),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                app.book.slotName(slot),
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: current ? FontWeight.w700 : FontWeight.w400,
-                ),
-              ),
-            ),
-            Text(
-              '${app.num(stat.done)}/${app.num(stat.total)}',
-              style: TextStyle(color: c.muted, fontSize: 12),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              app.fmtTime(time),
-              style: TextStyle(color: c.muted, fontSize: 13),
-            ),
-          ],
-        ),
-      ),
+        win,
+      );
+    }
+    // إفريز
+    canvas.drawRect(
+      Rect.fromLTWH(w * .22, h * .57, w * .56, h * .045),
+      Paint()..color = const Color(0xFF2E9E5B),
+    );
+    // القبة المدببة
+    final dome = Path()
+      ..moveTo(w * .25, h * .58)
+      ..cubicTo(w * .12, h * .4, w * .36, h * .3, w * .5, h * .2)
+      ..cubicTo(w * .64, h * .3, w * .88, h * .4, w * .75, h * .58)
+      ..close();
+    canvas.drawPath(
+      dome,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFF5FD08C), Color(0xFF2E9E5B), Color(0xFF1B6E3E)],
+          stops: [0, .45, 1],
+        ).createShader(Rect.fromLTWH(w * .2, h * .2, w * .6, h * .4)),
+    );
+    // القاعدة
+    canvas.drawRect(
+      Rect.fromLTWH(w * .18, h * .82, w * .64, h * .06),
+      Paint()..color = Colors.white.withValues(alpha: .85),
+    );
+    // السارية والهلال
+    final g = Paint()
+      ..color = gold
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(w * .5, h * .21), Offset(w * .5, h * .1), g);
+    canvas.drawCircle(Offset(w * .5, h * .15), w * .03, g);
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(w * .5, h * .06), radius: w * .05),
+      .3,
+      3.14 - .6,
+      false,
+      Paint()
+        ..color = gold
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round,
     );
   }
+
+  @override
+  bool shouldRepaint(covariant GreenDomePainter old) => false;
 }

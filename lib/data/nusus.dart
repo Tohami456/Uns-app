@@ -193,3 +193,8 @@ class NususLibrary {
     return slot[(2 * k + r) % slot.length];
   }
 }
+
+/// وقتا «ما بين العشائين» و«الصلاة على النبي ﷺ» أُضيفا بعد مكتبة النصوص،
+/// فيأخذان نصوص المغرب والعشاء.
+String nususSlot(String slot) =>
+    const {'bayn': 'maghrib', 'nabi': 'isha'}[slot] ?? slot;

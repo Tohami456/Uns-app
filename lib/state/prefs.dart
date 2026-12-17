@@ -54,6 +54,8 @@ class Prefs {
     'ishraq': 15, // بعد الشروق
     'duha': 120, // بعد الشروق
     'ghurub': 30, // قبل المغرب
+    'bayn': 30, // ما بين العشائين: بعد أذان المغرب
+    'nabi': 60, // تنبيه الصلاة على النبي ﷺ: بعد أذان العشاء
     'sahar_before_fajr': 90, // إذا اختير "قبل الفجر بمدة"
   };
 
@@ -67,7 +69,9 @@ class Prefs {
     'asr': (on: true, before: 0),
     'ghurub': (on: true, before: 10),
     'maghrib': (on: true, before: 0),
+    'bayn': (on: true, before: 0),
     'isha': (on: true, before: 0),
+    'nabi': (on: true, before: 0),
   };
 
   static const version = 2;
@@ -107,7 +111,8 @@ class Prefs {
       theme: j['theme'] as String? ?? 'auto',
       fontStep: (j['fontStep'] as num?)?.toInt() ?? 2,
       // الإصدار ٢ جعل الأرقام العربية هي الأصل، فلا نعتدّ بالقيمة المحفوظة قبله.
-      arabicDigits: ((j['v'] as num?) ?? 1) < version || j['arabicDigits'] == true,
+      arabicDigits:
+          ((j['v'] as num?) ?? 1) < version || j['arabicDigits'] == true,
       cityId: j['cityId'] as String? ?? 'khartoum',
       lat: (j['lat'] as num?)?.toDouble() ?? 15.5007,
       lng: (j['lng'] as num?)?.toDouble() ?? 32.5599,
@@ -115,7 +120,9 @@ class Prefs {
       // من غيّر المدينة قبل هذا الإصدار فقد حدّد موقعه.
       locationSet:
           j['locationSet'] == true ||
-          (j['locationSet'] == null && j['cityId'] != null && j['cityId'] != 'khartoum'),
+          (j['locationSet'] == null &&
+              j['cityId'] != null &&
+              j['cityId'] != 'khartoum'),
       method: j['method'] as String? ?? 'egyptian',
       hanafiAsr: j['hanafiAsr'] == true,
       hijriAdjust: (j['hijriAdjust'] as num?)?.toInt() ?? 0,

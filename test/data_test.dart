@@ -8,6 +8,18 @@ import 'package:ons/services/times.dart';
 import 'package:ons/state/prefs.dart';
 
 void main() {
+  test('hijri to gregorian converter round-trips with the adjustment', () {
+    expect(gregOfHijri(1448, 7, 7, 0), DateTime(2026, 12, 16));
+    for (final adj in [-2, -1, 0, 1, 2]) {
+      for (var d = DateTime(1940, 1, 1);
+          d.isBefore(DateTime(2076));
+          d = d.add(const Duration(days: 97))) {
+        final h = hijriOf(d, adj);
+        expect(gregOfHijri(h.y, h.m, h.d, adj), d, reason: '$d $adj');
+      }
+    }
+  });
+
   final book = AwradBook.fromJson(
     jsonDecode(File('assets/data/awrad.min.json').readAsStringSync())
         as Map<String, dynamic>,
@@ -16,7 +28,8 @@ void main() {
   test('awrad loads with all sections and slots', () {
     expect(book.sections.length, 44);
     expect(book.slots.length, 10);
-    for (final s in slotOrder) {
+    // «ما بين العشائين» و«الصلاة على النبي ﷺ» أوقات من التطبيق لا من الكتاب.
+    for (final s in slotOrder.where((s) => !extraSlotNames.containsKey(s))) {
       expect(book.bySlot(s), isNotEmpty, reason: s);
     }
   });
@@ -69,6 +82,19 @@ void main() {
       expect(t.slots[k]!.isAfter(prev), isTrue, reason: k);
       prev = t.slots[k]!;
     }
+  });
+
+  test('a prayer wird is current from the adhan until the next wird', () {
+    final ts = TimesService(Prefs());
+    final d = ts.forDay(DateTime(2026, 12, 2));
+    const m = Duration(minutes: 1);
+    expect(d.startOf('dhuhr'), d.prayers['dhuhr']);
+    expect(d.startOf('ghurub'), d.slots['ghurub']);
+    expect(ts.currentSlot(d.prayers['dhuhr']!.subtract(m)), 'duha');
+    expect(ts.currentSlot(d.prayers['dhuhr']!.add(m)), 'dhuhr');
+    expect(ts.currentSlot(d.prayers['asr']!.subtract(m)), 'dhuhr');
+    expect(ts.currentSlot(d.prayers['fajr']!.add(m)), 'qabl_subh');
+    expect(ts.currentSlot(d.slots['subh']!.add(m)), 'subh');
   });
 
   test('offsets are configurable', () {

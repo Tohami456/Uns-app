@@ -130,6 +130,9 @@ class Section {
   final List<WirdItem> items;
   late final List<Counter> counters = _counters();
 
+  /// المجموعة التي يُحسب لها إنجاز هذه القراءة، للقسم المكرر في أكثر من مجموعة.
+  final String? scope;
+
   Section({
     required this.index,
     required this.id,
@@ -138,7 +141,23 @@ class Section {
     required this.slot,
     required this.author,
     required this.items,
+    this.scope,
   });
+
+  /// مفتاح حفظ التقدم: المعرّف، أو «المجموعة/المعرّف» للقسم المكرر.
+  String get progressKey => scope == null ? id : '$scope/$id';
+
+  /// القسم نفسه محسوبًا إنجازه لمجموعة بعينها.
+  Section inGroup(String group) => Section(
+    index: index,
+    id: id,
+    title: title,
+    kind: kind,
+    slot: slot,
+    author: author,
+    items: items,
+    scope: group,
+  );
 
   List<Counter> _counters() {
     final out = <Counter>[];
@@ -172,6 +191,12 @@ class Section {
   );
 }
 
+/// أوقات أُضيفت في التطبيق وليست في الكتاب.
+const extraSlotNames = {
+  'bayn': 'ما بين العشائين',
+  'nabi': 'الصلاة على النبي ﷺ',
+};
+
 class SlotInfo {
   final String id;
   final String name;
@@ -199,7 +224,9 @@ class AwradBook {
       sections.where((s) => s.slot == slot).toList();
 
   String slotName(String id) =>
-      slots.firstWhere((s) => s.id == id, orElse: () => SlotInfo(id, id)).name;
+      slots.where((s) => s.id == id).firstOrNull?.name ??
+      extraSlotNames[id] ??
+      id;
 
   factory AwradBook.fromJson(Map<String, dynamic> j) {
     final b = Map<String, dynamic>.from(j['book'] as Map);

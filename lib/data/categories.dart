@@ -73,6 +73,16 @@ final wirdCategories = <WirdCategory>[
     WirdEntry('حزب الأمان', ['hizb_aman'], Ic.shield),
     WirdEntry('الجيش المنصور', ['jaysh_mansur'], Ic.shield),
   ]),
+  // من الكتاب، تُقرأ ضمن ورد الغروب وراتب السعادة؛ كانت في المكتبة فصارت هنا مع الأوراد.
+  const WirdCategory('منظومات وأدعية', Ic.dua, 0xFF8A5A14, [
+    WirdEntry('منظومة الحروف', ['manzumat_huruf'], Ic.book),
+    WirdEntry('دعاء مبارك', ['dua_mubarak'], Ic.dua),
+    WirdEntry('التوسل السماني', ['tawassul_sammani'], Ic.dua),
+    WirdEntry('رائية الأستاذ عبد المحمود', ['raiyya_abdelmahmoud'], Ic.book),
+    WirdEntry('رائية الشيخ الفاتح', ['raiyya_fatih'], Ic.book),
+    WirdEntry('السينية', ['siniyya'], Ic.book),
+    WirdEntry('منظومة الأسماء الحسنى', ['manzumat_asma_husna'], Ic.book),
+  ]),
 ];
 
 /// المقدمة والخاتمة لا تُعرضان (وصاياهما في «وصايا» بالمكتبة)، والسند صورة في شاشته.
@@ -82,7 +92,7 @@ const hiddenSections = {'muqaddima', 'khatima', 'sanad'};
 /// فلا تتكرر في «منظومات وأدعية» (وتبقى في ورد المغرب كما هي).
 const maghribOnly = {'salat_nuqta', 'salat_azama', 'salat_nuriyya'};
 
-/// ما لا يندرج في التصنيفات يبقى في «منظومات وأدعية».
+/// أقسام الكتاب التي لم تُوضع في أي تصنيف (يجب أن تكون فارغة؛ يتحقق منها الاختبار).
 List<Section> bookExtras(AwradBook b) {
   final used = {
     for (final c in wirdCategories)

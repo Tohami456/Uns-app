@@ -12,7 +12,7 @@ NassMoment nassMomentOf(AppState app, DateTime now) {
   final t = app.times.prayersFor(now);
   final adj = app.prefs.hijriAdjust;
   return NassMoment(
-    slot: app.times.currentSlot(now),
+    slot: nususSlot(app.times.currentSlot(now)),
     today: hijriOf(now, adj),
     tomorrow: hijriOf(now.add(const Duration(days: 1)), adj),
     afterMaghrib: !now.isBefore(t['maghrib']!),

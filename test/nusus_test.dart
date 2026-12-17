@@ -27,7 +27,7 @@ void main() {
 
   test('every slot has texts', () {
     for (final s in slotOrder) {
-      final groups = lib.slotAt(at(s, const HDate(5, 6, 1448)));
+      final groups = lib.slotAt(at(nususSlot(s), const HDate(5, 6, 1448)));
       expect(groups, isNotEmpty, reason: s);
     }
   });
