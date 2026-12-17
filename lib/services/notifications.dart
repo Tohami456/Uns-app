@@ -8,6 +8,7 @@ import '../data/day_cycle.dart';
 import '../data/fasting.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
+import '../state/prefs.dart';
 
 /// تنبيهات الأوراد المحلية: تُجدول للأيام القادمة عند فتح التطبيق وعند تغيير الإعدادات.
 class Notifications {
@@ -45,6 +46,15 @@ class Notifications {
       },
     );
     _ready = true;
+    final a = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    for (final id in _oldChannels) {
+      try {
+        await a?.deleteNotificationChannel(channelId: id);
+      } catch (_) {}
+    }
   }
 
   Future<bool> requestPermission() async {
@@ -74,27 +84,57 @@ class Notifications {
     return false;
   }
 
+  // في أندرويد يثبت صوت القناة بعد إنشائها، فلكل خيار قناة خاصة به.
+  // القنوات تحترم وضع الصامت وعدم الإزعاج (لا تتجاوزهما).
+  static const _uns = RawResourceAndroidNotificationSound('uns_bell');
+
+  /// تنبيه الورد بنغمة أُنْس الهادئة.
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
-      'awrad',
-      'تذكير الأوراد',
-      channelDescription: 'تنبيه عند موعد كل ورد أو قبله',
+      'awrad_uns',
+      'تذكير الأوراد: نغمة أُنْس',
+      channelDescription: 'تنبيه عند موعد الورد بنغمة أُنْس الهادئة',
       importance: Importance.high,
       priority: Priority.high,
+      sound: _uns,
     ),
     iOS: DarwinNotificationDetails(),
   );
 
+  /// تنبيه الورد بالاهتزاز فقط، بلا صوت.
+  static final _vibrateDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'awrad_vibrate',
+      'تذكير الأوراد: اهتزاز فقط',
+      channelDescription: 'تنبيه عند موعد الورد بالاهتزاز دون صوت',
+      importance: Importance.high,
+      priority: Priority.high,
+      playSound: false,
+      enableVibration: true,
+      vibrationPattern: Int64List.fromList([0, 400, 250, 400]),
+    ),
+    iOS: const DarwinNotificationDetails(presentSound: false),
+  );
+
+  static NotificationDetails _forSlot(AppState app, String slot) =>
+      app.prefs.soundOf(slot) == Prefs.soundVibrate
+      ? _vibrateDetails
+      : _details;
+
   static const _taskDetails = NotificationDetails(
     android: AndroidNotificationDetails(
-      'tasks',
+      'tasks_uns',
       'تنبيه المهام',
       channelDescription: 'تنبيه عند موعد المهمة أو قبله',
       importance: Importance.high,
       priority: Priority.high,
+      sound: _uns,
     ),
     iOS: DarwinNotificationDetails(),
   );
+
+  /// قنوات النسخ السابقة (بصوت النظام) تُحذف حتى لا تبقى في إعدادات الجهاز.
+  static const _oldChannels = ['awrad', 'tasks'];
 
   /// أرقام تنبيهات المهام تبدأ من هنا، فلا تتداخل مع أرقام الأوراد (١…).
   static const taskIdBase = 100000;
@@ -124,7 +164,7 @@ class Notifications {
         await _plugin.zonedSchedule(
           id: id++,
           scheduledDate: tz.TZDateTime.from(at, tz.local),
-          notificationDetails: _details,
+          notificationDetails: _forSlot(app, slot),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: slot == 'nabi'
               ? 'لم تُقرأ الصلاة على النبي ﷺ بعد'
@@ -192,7 +232,7 @@ class Notifications {
       id: 999,
       title: 'حان وِرد ${app.book.slotName(slot)}',
       body: slotHint[slot] ?? '',
-      notificationDetails: _details,
+      notificationDetails: _forSlot(app, slot),
       payload: slot,
     );
   }

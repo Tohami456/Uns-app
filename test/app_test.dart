@@ -137,6 +137,12 @@ void main() {
     expect(Prefs().arabicDigits, isTrue);
     expect(Prefs.decode('{"arabicDigits":false}').arabicDigits, isTrue);
     expect(Prefs.decode('{"v":2,"arabicDigits":false}').arabicDigits, isFalse);
+    // صوت الجرس يُحفظ، والأصل نغمة أُنْس (ومنها من لم يختر بعد).
+    final ps = Prefs()..reminderSound['asr'] = 'vibrate';
+    final back = Prefs.decode(ps.encode());
+    expect(back.soundOf('asr'), 'vibrate');
+    expect(back.soundOf('maghrib'), 'uns');
+    expect(Prefs.decode('{}').soundOf('sahar'), 'uns');
   });
 
   test('subha counts restart each day and past days are kept', () {
@@ -212,7 +218,7 @@ void main() {
   });
 
   testWidgets('the five tabs and the more page open', (tester) async {
-    await start(tester, size: const Size(390, 3600));
+    final app = await start(tester, size: const Size(390, 3600));
     // محتويات المكتبة أيقونات مباشرة في آخر الرئيسية بلا عنوان ولا تصنيف.
     expect(find.text('من رحاب المسيد'), findsNothing);
     expect(find.text('كتب المولد'), findsOneWidget);
@@ -244,9 +250,24 @@ void main() {
     // جرس لكل صف: الظهر والعصر والمغرب والعشاء معًا.
     final bell = find.byKey(const Key('bell-dhuhr'));
     expect(bell, findsOneWidget);
+    // الجرس يختار: نغمة أُنْس (الأصل) أو اهتزاز فقط أو الإيقاف.
+    expect(app.prefs.soundOf('dhuhr'), 'uns');
     await tester.tap(bell);
     await settle(tester);
+    expect(find.text('نغمة أُنْس'), findsOneWidget);
+    expect(find.text('اهتزاز فقط'), findsOneWidget);
+    await tester.tap(find.text('اهتزاز فقط'));
+    await settle(tester);
+    expect(app.prefs.soundOf('isha'), 'vibrate');
+    expect(app.prefs.reminders['isha']!.on, isTrue);
+    expect(find.byIcon(Icons.vibration), findsOneWidget);
+    await tester.tap(bell);
+    await settle(tester);
+    await tester.tap(find.text('إيقاف التنبيه'));
+    await settle(tester);
     expect(find.byIcon(Icons.notifications_off_outlined), findsNWidgets(3));
+    // يبقى الاختيار محفوظًا إن أعيد تشغيل الجرس.
+    expect(app.prefs.soundOf('dhuhr'), 'vibrate');
     expect(tester.takeException(), isNull);
   });
 
