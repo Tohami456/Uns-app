@@ -75,6 +75,7 @@ flutter:
   assets:
     - assets/data/awrad.min.json
     - assets/data/diwan.json
+    - assets/data/diwan_sharb.json
     - assets/data/wasaya.json
     - assets/data/about.json
     - assets/data/surahs.json
