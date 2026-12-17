@@ -136,7 +136,11 @@ class _MediaCard extends StatelessWidget {
           ),
           title: Text(
             app.num(item.title),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontFamily: fTitle,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           subtitle: sub.isEmpty
               ? null
@@ -204,7 +208,11 @@ class _ChannelCard extends StatelessWidget {
           ),
           title: Text(
             app.num(ch.title),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontFamily: fTitle,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           subtitle: ch.speaker.isEmpty
               ? null
@@ -402,7 +410,8 @@ class _NewsScreenState extends State<NewsScreen> {
                 title: Text(
                   app.num(n.title),
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontFamily: fTitle,
+                    fontSize: 17,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -439,7 +448,8 @@ class NewsDetailScreen extends StatelessWidget {
                 Text(
                   app.num(item.title),
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontFamily: fTitle,
+                    fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

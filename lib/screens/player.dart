@@ -68,7 +68,11 @@ class MiniPlayer extends StatelessWidget {
               item.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14),
+              style: const TextStyle(
+                fontFamily: fTitle,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             trailing: IconButton(
               tooltip: 'إغلاق المشغّل',
