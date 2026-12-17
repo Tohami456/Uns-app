@@ -60,8 +60,8 @@ const _oldIds = [
   'istighfar',
 ];
 
-/// سرعة الجرد: ١٢٠ عدّة في الدقيقة.
-const jardInterval = Duration(milliseconds: 500);
+/// سرعة الجرد: ألف عدّة في الدقيقة.
+const jardInterval = Duration(milliseconds: 60);
 
 /// حالة السبحة. العدّ محفوظ لكل يوم، فيبدأ كل يوم من الصفر عند منتصف الليل
 /// ويبقى عدّ الأيام السابقة إنجازًا في «وفائي».
