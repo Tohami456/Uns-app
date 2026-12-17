@@ -113,6 +113,32 @@ class WirdItem {
   }
 }
 
+/// أجزاء متتالية تُعرض في فقرة واحدة: علامة * في آخر الجزء لا تقطع السطر،
+/// فيستمر النص بعدها في السطر نفسه كما في الكتاب.
+///
+/// لا يدخل في الفقرة المتصلة إلا جزء يُتلى بلا عدّاد ولا عدد مكتوب تحته؛
+/// فالجزء المعدود يبقى في كتلته لأن لعدّاده واجهته.
+/// تعيد مجموعات من أرقام الأجزاء بترتيبها، دون حذف أو تغيير.
+List<List<int>> flowRuns(List<WirdPart> parts, {required bool slotted}) {
+  bool plain(WirdPart p) =>
+      !p.isNote && p.raw == null && !(p.counted && slotted);
+  bool starEnd(WirdPart p) => p.text.trimRight().endsWith('*');
+  final runs = <List<int>>[];
+  var i = 0;
+  while (i < parts.length) {
+    final run = [i];
+    while (plain(parts[run.last]) &&
+        starEnd(parts[run.last]) &&
+        run.last + 1 < parts.length &&
+        plain(parts[run.last + 1])) {
+      run.add(run.last + 1);
+    }
+    runs.add(run);
+    i = run.last + 1;
+  }
+  return runs;
+}
+
 /// مفتاح عدّاد: للنص "بند.جزء" وللمنظومة "بندvبيت" (مطابق للنموذج الأولي).
 class Counter {
   final String key;
