@@ -317,13 +317,14 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------------- مهامي ----------------
-  void addTask(String title, String day, {String? time}) {
+  void addTask(String title, String day, {String? time, int? remind}) {
     tasks.items.add(
       OnsTask(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
         title: title,
         day: day,
         time: time,
+        remind: time == null ? null : remind,
       ),
     );
     _saveTasks();
@@ -359,11 +360,18 @@ class AppState extends ChangeNotifier {
     _saveTasks();
   }
 
-  void updateTask(OnsTask t, String title, String day, {String? time}) {
+  void updateTask(
+    OnsTask t,
+    String title,
+    String day, {
+    String? time,
+    int? remind,
+  }) {
     t
       ..title = title
       ..day = day
-      ..time = time;
+      ..time = time
+      ..remind = time == null ? null : remind;
     _saveTasks();
   }
 
@@ -381,6 +389,8 @@ class AppState extends ChangeNotifier {
     tasks.prune(dayKey(DateTime.now().subtract(const Duration(days: 30))));
     _sp.setString('tasks', jsonEncode(tasks.toJson()));
     notifyListeners();
+    // تنبيهات المهام تُجدول مع تنبيهات الأوراد في مكان واحد.
+    rescheduleReminders();
   }
 
   // ---------------- القراءة والمفضلة ----------------

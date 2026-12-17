@@ -59,6 +59,43 @@ void main() {
       expect(back.items.first.time, '20:30');
     });
 
+    test('reminder fires before the time, only for open timed tasks', () {
+      OnsTask r(
+        String id,
+        String day,
+        String? time,
+        int? remind, [
+        String? doneOn,
+      ]) => OnsTask(
+        id: id,
+        title: id,
+        day: day,
+        time: time,
+        remind: remind,
+        doneOn: doneOn,
+      );
+      final now = DateTime(2026, 12, 17, 9);
+      final l = TaskList([
+        r('at', '2026-12-17', '10:00', 0),
+        r('before', '2026-12-17', '10:00', 15),
+        r('past', '2026-12-17', '08:00', 0),
+        r('noTime', '2026-12-17', null, 0),
+        r('noRemind', '2026-12-17', '12:00', null),
+        r('done', '2026-12-17', '11:00', 0, '2026-12-17'),
+        r('later', '2026-12-18', '07:30', 15),
+      ]);
+      expect(l.items[1].remindAt, DateTime(2026, 12, 17, 9, 45));
+      expect(l.upcomingReminders(now).map((e) => e.id), [
+        'before',
+        'at',
+        'later',
+      ]);
+      expect(l.upcomingReminders(now, max: 1), hasLength(1));
+      final back = TaskList.fromJson(l.toJson());
+      expect(back.items[1].remind, 15);
+      expect(back.items[3].remind, 0);
+    });
+
     test('json round trip skips broken entries', () {
       final l = TaskList([t('a', today, today), t('b', today)]);
       final back = TaskList.fromJson([

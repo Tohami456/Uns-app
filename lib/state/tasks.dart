@@ -9,6 +9,10 @@ class OnsTask {
   /// الوقت المحدد بصيغة HH:mm، أو null إن لم يُحدد.
   String? time;
 
+  /// التنبيه: دقائق قبل الوقت (٠ = عند الموعد)، أو null بلا تنبيه.
+  /// لا يعمل إلا للمهمة التي لها وقت.
+  int? remind;
+
   /// يوم الإنجاز، أو null إن لم تُنجز.
   String? doneOn;
 
@@ -17,8 +21,26 @@ class OnsTask {
     required this.title,
     required this.day,
     this.time,
+    this.remind,
     this.doneOn,
   });
+
+  /// لحظة التنبيه، أو null إن لم تكن للمهمة تنبيه صالح.
+  DateTime? get remindAt {
+    final r = remind, h = time;
+    if (r == null || h == null || done) return null;
+    final d = DateTime.tryParse(day), p = h.split(':');
+    final hh = p.length == 2 ? int.tryParse(p[0]) : null;
+    final mm = p.length == 2 ? int.tryParse(p[1]) : null;
+    if (d == null || hh == null || mm == null) return null;
+    return DateTime(
+      d.year,
+      d.month,
+      d.day,
+      hh,
+      mm,
+    ).subtract(Duration(minutes: r));
+  }
 
   /// للترتيب: اليوم ثم الوقت، وما لا وقت له أول يومه.
   String get sortKey => '$day ${time ?? ''}';
@@ -30,18 +52,21 @@ class OnsTask {
     't': title,
     'd': day,
     if (time != null) 'h': time,
+    if (remind != null) 'r': remind,
     if (doneOn != null) 'x': doneOn,
   };
 
   static OnsTask? fromJson(Object? j) {
     if (j is! Map) return null;
     final id = j['id'], t = j['t'], d = j['d'], h = j['h'], x = j['x'];
+    final r = j['r'];
     if (id is! String || t is! String || d is! String) return null;
     return OnsTask(
       id: id,
       title: t,
       day: d,
       time: h is String ? h : null,
+      remind: r is int ? r : null,
       doneOn: x is String ? x : null,
     );
   }
@@ -106,6 +131,15 @@ class TaskList {
   /// هل في اليوم مهام لم تُنجز؟ (للنقطة في شريط الأيام)
   bool hasOpen(String day, String today) =>
       forDay(day, today).any((t) => !t.done);
+
+  /// المهام التي لها تنبيه قادم بعد [now]، الأقرب أولًا، بحد أقصى [max].
+  List<OnsTask> upcomingReminders(DateTime now, {int max = 20}) {
+    final l = [
+      for (final t in items)
+        if (t.remindAt?.isAfter(now) ?? false) t,
+    ]..sort((a, b) => a.remindAt!.compareTo(b.remindAt!));
+    return l.take(max).toList();
+  }
 
   /// يُحذف ما أُنجز قبل [oldest] حتى لا تكبر القائمة.
   void prune(String oldest) =>

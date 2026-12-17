@@ -84,6 +84,20 @@ class Notifications {
     iOS: DarwinNotificationDetails(),
   );
 
+  static const _taskDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'tasks',
+      'تنبيه المهام',
+      channelDescription: 'تنبيه عند موعد المهمة أو قبله',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  /// أرقام تنبيهات المهام تبدأ من هنا، فلا تتداخل مع أرقام الأوراد (١…).
+  static const taskIdBase = 100000;
+
   Future<void> reschedule(AppState app) async {
     if (kIsWeb) return;
     await init();
@@ -117,6 +131,20 @@ class Notifications {
           payload: slot,
         );
       }
+    }
+    var tid = taskIdBase;
+    for (final t in app.tasks.upcomingReminders(now)) {
+      await _plugin.zonedSchedule(
+        id: tid++,
+        scheduledDate: tz.TZDateTime.from(t.remindAt!, tz.local),
+        notificationDetails: _taskDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: t.remind == 0
+            ? 'حان موعد المهمة'
+            : 'بعد ${app.num(t.remind!)} دقيقة',
+        body: t.title,
+        payload: 'task',
+      );
     }
   }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/notifications.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../state/tasks.dart';
@@ -287,6 +288,13 @@ class TaskRow extends StatelessWidget {
   }
 }
 
+/// يطلب إذن التنبيهات عند أول اختيار تنبيه لمهمة.
+Future<void> _askPermission(BuildContext context) async {
+  try {
+    await Notifications.instance.requestPermission();
+  } catch (_) {}
+}
+
 /// «١٧ ديسمبر» من مفتاح اليوم.
 String gregLabel(AppState app, String day) {
   final d = DateTime.tryParse(day);
@@ -347,12 +355,14 @@ class _TaskSheetState extends State<_TaskSheet> {
   late final title = TextEditingController(text: widget.task?.title ?? '');
   late DateTime day;
   TimeOfDay? time;
+  int? remind;
 
   @override
   void initState() {
     super.initState();
     final t = widget.task;
     time = _parseTime(t?.time);
+    remind = t?.remind;
     day = t != null
         ? (DateTime.tryParse(t.day) ?? dateOnly(DateTime.now()))
         : (widget.day ?? dateOnly(DateTime.now()));
@@ -371,9 +381,9 @@ class _TaskSheetState extends State<_TaskSheet> {
     final t = widget.task;
     final hm = time == null ? null : _timeKey(time!);
     if (t == null) {
-      app.addTask(text, app.dayKey(day), time: hm);
+      app.addTask(text, app.dayKey(day), time: hm, remind: remind);
     } else {
-      app.updateTask(t, text, app.dayKey(day), time: hm);
+      app.updateTask(t, text, app.dayKey(day), time: hm, remind: remind);
     }
     Navigator.pop(context);
   }
@@ -463,7 +473,14 @@ class _TaskSheetState extends State<_TaskSheet> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              chip('بلا وقت', time == null, () => setState(() => time = null)),
+              chip(
+                'بلا وقت',
+                time == null,
+                () => setState(() {
+                  time = null;
+                  remind = null;
+                }),
+              ),
               chip(
                 time == null
                     ? 'تحديد الوقت'
@@ -481,6 +498,28 @@ class _TaskSheetState extends State<_TaskSheet> {
               ),
             ],
           ),
+          if (time != null) ...[
+            const SizedBox(height: 14),
+            Text('التنبيه', style: TextStyle(fontSize: 13, color: c.muted)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                chip('بلا تنبيه', remind == null, () async {
+                  setState(() => remind = null);
+                }),
+                chip('عند الموعد', remind == 0, () async {
+                  await _askPermission(context);
+                  setState(() => remind = 0);
+                }),
+                chip('قبله بـ${app.num(15)} دقيقة', remind == 15, () async {
+                  await _askPermission(context);
+                  setState(() => remind = 15);
+                }),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton(
             key: const Key('task-save'),
