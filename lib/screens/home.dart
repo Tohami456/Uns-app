@@ -885,48 +885,98 @@ class GreenDomePainter extends CustomPainter {
 }
 
 /// بيتان ختاميان في نهاية الرئيسية، على خلفية الرأس الخضراء ذاتها.
+/// التصميم الافتراضي أربعة أسطر متوسطة؛ و`DUA=b` يضع كل شطر في جهة.
+const _duaLayout = String.fromEnvironment('DUA', defaultValue: 'a');
+const _gold = Color(0xFFFFC62B);
+
 class _ClosingDua extends StatelessWidget {
   const _ClosingDua();
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     const white = Color(0xFFFFFFFF);
+    final b = _duaLayout == 'b';
     final base = TextStyle(
       fontFamily: fText,
-      fontSize: 21,
+      fontSize: b ? 20 : 21,
       height: 1.95,
       color: white,
     );
-    Widget line(List<InlineSpan> spans) => Text.rich(
-      TextSpan(style: base, children: spans),
-      textAlign: TextAlign.center,
-    );
+    // «أُنسًا» بلا سكون على النون، وبالوزن نفسه والخط نفسه، بذهبي ناصع.
+    final first = [
+      const TextSpan(text: 'وَاجْعَلْ لَنَا '),
+      const TextSpan(
+        text: 'أُنسًا',
+        style: TextStyle(color: _gold),
+      ),
+      const TextSpan(text: ' بِكُمْ لَا يَنْقَضِي'),
+    ];
+    Widget line(List<InlineSpan> spans, [TextAlign a = TextAlign.center]) =>
+        Text.rich(
+          TextSpan(style: base, children: spans),
+          textAlign: a,
+        );
     Widget plain(String t) => line([TextSpan(text: t)]);
+    Widget bayt(List<InlineSpan> r, List<InlineSpan> l) => Row(
+      children: [
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: line(r, TextAlign.start),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerEnd,
+            child: line(l, TextAlign.end),
+          ),
+        ),
+      ],
+    );
     return HeaderBackground(
       radius: BorderRadius.circular(24),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
-        child: Column(
-          children: [
-            plain('وَأَدِمْ لَنَا الْأَوْرَادَ فِي أَوْقَاتِهَا'),
-            plain('فَلَكَمْ بِفَضْلِكَ دَامَتِ الْأَوْرَادُ'),
-            Container(
-              height: 1,
-              margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 48),
-              color: c.lite.withValues(alpha: .35),
-            ),
-            line([
-              const TextSpan(text: 'وَاجْعَلْ لَنَا '),
-              TextSpan(
-                text: 'أُنْسًا',
-                style: TextStyle(color: c.lite, fontWeight: FontWeight.w700),
+        padding: EdgeInsets.fromLTRB(b ? 12 : 16, 20, b ? 12 : 16, 20),
+        child: b
+            ? Column(
+                children: [
+                  bayt(
+                    const [
+                      TextSpan(
+                        text: 'وَأَدِمْ لَنَا الْأَوْرَادَ فِي أَوْقَاتِهَا',
+                      ),
+                    ],
+                    const [
+                      TextSpan(
+                        text: 'فَلَكَمْ بِفَضْلِكَ دَامَتِ الْأَوْرَادُ',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  bayt(first, const [
+                    TextSpan(text: 'حَتَّى يَجِيءَ الْوَقْتُ وَالْمِيعَادُ'),
+                  ]),
+                ],
+              )
+            : Column(
+                children: [
+                  plain('وَأَدِمْ لَنَا الْأَوْرَادَ فِي أَوْقَاتِهَا'),
+                  plain('فَلَكَمْ بِفَضْلِكَ دَامَتِ الْأَوْرَادُ'),
+                  Container(
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(
+                      vertical: 8,
+                      horizontal: 48,
+                    ),
+                    color: _gold.withValues(alpha: .35),
+                  ),
+                  line(first),
+                  plain('حَتَّى يَجِيءَ الْوَقْتُ وَالْمِيعَادُ'),
+                ],
               ),
-              const TextSpan(text: ' بِكُمْ لَا يَنْقَضِي'),
-            ]),
-            plain('حَتَّى يَجِيءَ الْوَقْتُ وَالْمِيعَادُ'),
-          ],
-        ),
       ),
     );
   }
