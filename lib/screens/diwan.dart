@@ -110,7 +110,9 @@ String normalizeAr(String s) {
 
 /// عنوان القسم: "حرف الهمزة"، أما أقسام المنظومات فتُعرض باسمها.
 String letterTitle(String l) =>
-    l.startsWith('منظوم') || l.split(' ').length > 3 ? l : 'حرف $l';
+    l.startsWith('منظوم') || l.startsWith('الجزء') || l.split(' ').length > 3
+        ? l
+        : 'حرف $l';
 
 class Diwan {
   final String title;
