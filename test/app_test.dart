@@ -390,10 +390,12 @@ void main() {
     });
     await settle(tester);
     await tester.tap(bead);
-    await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pump(jardInterval * 2 + const Duration(milliseconds: 10));
     expect(app.subhaCount(0), 4);
     await tester.pump(const Duration(seconds: 5));
     expect(app.subhaCount(0), 6);
+    // ألف عدّة في الدقيقة.
+    expect((const Duration(minutes: 1).inMilliseconds / jardInterval.inMilliseconds).round(), 1000);
     expect(find.text('اكتمل وردك'), findsOneWidget);
 
     // كل صيغة تحتفظ بعدّها.
