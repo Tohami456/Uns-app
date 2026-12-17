@@ -498,17 +498,21 @@ class _Realm extends StatelessWidget {
     final app = AppScope.of(context);
     final c = context.c;
     final news = app.content.news;
-    // لا يظهر ما ليس فيه شيء منشور؛ وأخبار المسيد تظهر عند أول نشر.
+    // الأيقونات كلها ظاهرة؛ ما لا محتوى فيه يفتح «قريبًا بإذن الله».
     final tiles = [
       ...bookTiles(context),
       ...mediaTiles(context, app),
-      if (news.isNotEmpty)
-        LibraryTile(
-          icon: Ic.news,
-          title: 'أخبار المسيد',
-          subtitle: 'جديد المسيد',
-          onTap: () => push(context, const NewsScreen()),
+      LibraryTile(
+        icon: Ic.news,
+        title: 'أخبار المسيد',
+        subtitle: 'جديد المسيد',
+        onTap: () => push(
+          context,
+          news.isNotEmpty
+              ? const NewsScreen()
+              : const ComingSoonScreen('أخبار المسيد'),
         ),
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
