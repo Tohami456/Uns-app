@@ -212,8 +212,12 @@ void main() {
   });
 
   testWidgets('the five tabs and the more page open', (tester) async {
-    await start(tester);
-    expect(find.text('من رحاب المسيد'), findsOneWidget);
+    await start(tester, size: const Size(390, 3600));
+    // محتويات المكتبة أيقونات مباشرة في آخر الرئيسية بلا عنوان ولا تصنيف.
+    expect(find.text('من رحاب المسيد'), findsNothing);
+    expect(find.text('كتب المولد'), findsOneWidget);
+    expect(find.text('الكتب'), findsNothing);
+    expect(find.text('صوتيات ومرئيات'), findsNothing);
     expect(find.textContaining('وردي اليوم'), findsOneWidget);
     expect(find.text('الدعاء'), findsNothing);
     for (final i in [1, 2, 3, 4, 0]) {
@@ -286,7 +290,7 @@ void main() {
     final glow = tester
         .getTopLeft(find.byKey(const Key('current-wird-glow')))
         .dy;
-    final realm = tester.getTopLeft(find.text('من رحاب المسيد')).dy;
+    final realm = tester.getTopLeft(find.text('دواوين شعرية')).dy;
     final today = tester.getTopLeft(find.text('أوراد اليوم')).dy;
     expect(glow, lessThan(today));
     expect(today, lessThan(realm));
@@ -324,7 +328,7 @@ void main() {
     app.content = Content.parse('{}');
     app.updatePrefs((_) {});
     await settle(tester);
-    expect(find.text('من رحاب المسيد'), findsNothing);
+    expect(find.text('السماع'), findsNothing);
     await tester.tap(find.byKey(const Key('nav-4')));
     await settle(tester);
     expect(find.text('صوتيات ومرئيات'), findsOneWidget);
@@ -480,7 +484,7 @@ void main() {
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
-    expect(app.wasaya.length, 7);
+    expect(app.wasaya.length, 6);
     expect(
       app.wasaya
           .take(5)
@@ -501,10 +505,31 @@ void main() {
     await tester.tap(find.text('وصايا'));
     await settle(tester);
     await settle(tester);
-    expect(find.text('البروفيسور الشيخ الفاتح الحبر'), findsNWidgets(2));
-    await tester.tap(find.text('مقدمة كتاب مختصر مجموع الأوراد'));
+    expect(find.text('البروفيسور الشيخ الفاتح الحبر'), findsOneWidget);
+    expect(find.text('مقدمة كتاب مختصر مجموع الأوراد'), findsNothing);
+    await tester.tap(find.text('أيها المريد'));
     await settle(tester);
     await settle(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('about shows the sheikh\'s introduction about the app', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 2400));
+    await tester.tap(find.byTooltip('الإعدادات والمزيد'));
+    await settle(tester);
+    await settle(tester);
+    await tester.tap(find.text('عن أُنْس'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.byKey(const Key('about-watermark')), findsOneWidget);
+    expect(
+      find.textContaining('هَذَا (التَّطْبِيقِ الْمُبَارَكِ لِلْأَوْرَادِ)'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('الْمَجْمُوعِ'), findsNothing);
+    expect(app.aboutBody.contains('هَذَا الْكِتَابِ'), isFalse);
     expect(tester.takeException(), isNull);
   });
 

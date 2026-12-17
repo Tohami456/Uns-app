@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../data/content.dart';
 import '../data/day_cycle.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
+import 'awrad.dart';
 import 'calendar.dart';
 import 'mawlid.dart';
 import 'mawlid_scan.dart';
@@ -100,10 +100,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const TodayTasks(),
-                    if (realmHasContent(app.content)) ...[
-                      const SecTitle('من رحاب المسيد'),
-                      const _Realm(),
-                    ],
+                    // محتويات المكتبة أيقونات مباشرة بلا عنوان ولا تصنيف.
+                    const SizedBox(height: 20),
+                    const _Realm(),
                   ],
                 ),
               ),
@@ -457,8 +456,7 @@ class _Glow extends StatelessWidget {
 class _Tile extends StatelessWidget {
   final String icon, label;
   final VoidCallback onTap;
-  final bool filled;
-  const _Tile(this.icon, this.label, this.onTap, {this.filled = false});
+  const _Tile(this.icon, this.label, this.onTap);
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -470,19 +468,7 @@ class _Tile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           child: Column(
             children: [
-              if (filled)
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    gradient: headerGradient(c),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  alignment: Alignment.center,
-                  child: LineIcon(icon, color: c.lite),
-                )
-              else
-                LineIcon(icon, size: 26, color: c.greenText),
+              LineIcon(icon, size: 26, color: c.greenText),
               const SizedBox(height: 6),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -512,30 +498,24 @@ class _Realm extends StatelessWidget {
     final app = AppScope.of(context);
     final c = context.c;
     final news = app.content.news;
-    Widget tile(String icon, String label, Widget page) => Expanded(
-      child: _Tile(icon, label, () => push(context, page), filled: true),
-    );
-    // لا يظهر قسم ليس فيه شيء منشور، ويظهر وحده عند أول نشر.
+    // لا يظهر ما ليس فيه شيء منشور؛ وأخبار المسيد تظهر عند أول نشر.
     final tiles = [
-      if (hasLessons(app.content))
-        tile(Ic.mic, 'الدروس', const LessonsScreen()),
-      if (app.content.sama.isNotEmpty)
-        tile(Ic.wave, 'السماع', const SamaScreen()),
-      if (news.isNotEmpty) tile(Ic.news, 'أخبار المسيد', const NewsScreen()),
+      ...bookTiles(context),
+      ...mediaTiles(context, app),
+      if (news.isNotEmpty)
+        LibraryTile(
+          icon: Ic.news,
+          title: 'أخبار المسيد',
+          subtitle: 'جديد المسيد',
+          onTap: () => push(context, const NewsScreen()),
+        ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            for (var i = 0; i < tiles.length; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              tiles[i],
-            ],
-          ],
-        ),
+        TileGrid(children: tiles),
         if (news.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Card(
             child: InkWell(
               borderRadius: BorderRadius.circular(18),

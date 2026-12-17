@@ -76,6 +76,7 @@ flutter:
     - assets/data/awrad.min.json
     - assets/data/diwan.json
     - assets/data/wasaya.json
+    - assets/data/about.json
     - assets/data/surahs.json
     - assets/data/nusus.json
     - assets/data/mawalid.json
@@ -85,6 +86,7 @@ flutter:
     - assets/images/tariqa.png
     - assets/images/sanad.jpg
     - assets/images/tariqa_name.png
+    - assets/images/sheikhs.png
     - content/content.json
     - content/videos.json
   fonts:

@@ -43,6 +43,9 @@ class AppState extends ChangeNotifier {
   TaskFilter taskFilter = TaskFilter.today;
   Content content = const Content();
   List<Wasiyya> _baseWasaya = const [];
+
+  /// نص «عن أُنْس» (مقدمة الشيخ) من assets/data/about.json.
+  String aboutBody = '', aboutSheikh = '';
   QuranIndex quranIndex = const QuranIndex();
   QuranStore quran = QuranStore();
 
@@ -105,6 +108,11 @@ class AppState extends ChangeNotifier {
     _baseWasaya = Wasiyya.parseList(
       await rootBundle.loadString('assets/data/wasaya.json'),
     );
+    final ab = jsonDecode(
+      await rootBundle.loadString('assets/data/about.json'),
+    ) as Map<String, dynamic>;
+    aboutBody = ab['body'] as String? ?? '';
+    aboutSheikh = ab['sheikh'] as String? ?? '';
     quranIndex = QuranIndex.parse(
       await rootBundle.loadString('assets/data/surahs.json'),
     );
