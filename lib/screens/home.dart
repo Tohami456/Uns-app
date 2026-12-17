@@ -103,6 +103,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     // محتويات المكتبة أيقونات مباشرة بلا عنوان ولا تصنيف.
                     const SizedBox(height: 20),
                     const _Realm(),
+                    const SizedBox(height: 18),
+                    const _ClosingDua(),
                   ],
                 ),
               ),
@@ -880,4 +882,52 @@ class GreenDomePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant GreenDomePainter old) => false;
+}
+
+/// بيتان ختاميان في نهاية الرئيسية، على خلفية الرأس الخضراء ذاتها.
+class _ClosingDua extends StatelessWidget {
+  const _ClosingDua();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    const white = Color(0xFFFFFFFF);
+    final base = TextStyle(
+      fontFamily: fText,
+      fontSize: 21,
+      height: 1.95,
+      color: white,
+    );
+    Widget line(List<InlineSpan> spans) => Text.rich(
+      TextSpan(style: base, children: spans),
+      textAlign: TextAlign.center,
+    );
+    Widget plain(String t) => line([TextSpan(text: t)]);
+    return HeaderBackground(
+      radius: BorderRadius.circular(24),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+        child: Column(
+          children: [
+            plain('وَأَدِمْ لَنَا الْأَوْرَادَ فِي أَوْقَاتِهَا'),
+            plain('فَلَكَمْ بِفَضْلِكَ دَامَتِ الْأَوْرَادُ'),
+            Container(
+              height: 1,
+              margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 48),
+              color: c.lite.withValues(alpha: .35),
+            ),
+            line([
+              const TextSpan(text: 'وَاجْعَلْ لَنَا '),
+              TextSpan(
+                text: 'أُنْسًا',
+                style: TextStyle(color: c.lite, fontWeight: FontWeight.w700),
+              ),
+              const TextSpan(text: ' بِكُمْ لَا يَنْقَضِي'),
+            ]),
+            plain('حَتَّى يَجِيءَ الْوَقْتُ وَالْمِيعَادُ'),
+          ],
+        ),
+      ),
+    );
+  }
 }
