@@ -46,7 +46,12 @@ class MoreScreen extends StatelessWidget {
         'متابعة أورادك وإنجازك',
         const Scaffold(body: WafaScreen()),
       ),
-      (Ic.heart, 'عن أُنْس', 'الطريقة والوقف', const AboutScreen()),
+      (
+        Ic.heart,
+        'عن أُنْس',
+        'مقدمة الشيخ والتعريف بالتطبيق',
+        const AboutScreen(),
+      ),
     ];
     return Scaffold(
       body: Column(
@@ -653,27 +658,75 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final c = context.c;
     final b = app.book;
+    final fs = fontSteps[app.prefs.fontStep.clamp(0, 4)];
+    final style = TextStyle(
+      fontFamily: fText,
+      fontSize: fs,
+      height: 2.0,
+      color: c.reading,
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('عن أُنْس')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Stack(
         children: [
-          ArchHeader(over: b.tariqa, title: 'أُنْس', under: b.editor),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'أُنْس رفيقك في أوراد الطريقة: يذكّرك بكل ورد في وقته، ويعدّ معك ما يُكرَّر، '
-                'ويعرض مواقيت الصلاة والتقويم الهجري.\n\n${b.waqf}',
-                style: const TextStyle(
-                  fontFamily: fText,
-                  fontSize: 18,
-                  height: 1.9,
+          // صورة مائية ثابتة خلف النص: لا تتحرك مع التمرير.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Opacity(
+                  key: const Key('about-watermark'),
+                  opacity: .10,
+                  child: ColorFiltered(
+                    colorFilter: const ColorFilter.matrix(<double>[
+                      .30, .59, .11, 0, 0, //
+                      .30, .59, .11, 0, 0,
+                      .30, .59, .11, 0, 0,
+                      0, 0, 0, 1, 0,
+                    ]),
+                    child: Image.asset(
+                      'assets/images/sheikhs.png',
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      height: double.infinity,
+                      alignment: Alignment.bottomCenter,
+                    ),
+                  ),
                 ),
               ),
             ),
+          ),
+          ListView(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
+            children: [
+              ArchHeader(over: b.tariqa, title: 'أُنْس', under: b.editor),
+              const SizedBox(height: 16),
+              for (final para in app.aboutBody.split(RegExp(r'\n\s*\n')))
+                if (para.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      para.trim(),
+                      textAlign: TextAlign.justify,
+                      style: style,
+                    ),
+                  ),
+              const SizedBox(height: 8),
+              Text(
+                app.aboutSheikh,
+                textAlign: TextAlign.end,
+                style: TextStyle(color: c.gold, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'أُنْس رفيقك في أوراد الطريقة: يذكّرك بكل ورد في وقته، ويعدّ معك ما يُكرَّر، '
+                'ويعرض مواقيت الصلاة والتقويم الهجري.\n\n${b.waqf}',
+                textAlign: TextAlign.justify,
+                style: TextStyle(color: c.muted, fontSize: 14, height: 1.9),
+              ),
+            ],
           ),
         ],
       ),

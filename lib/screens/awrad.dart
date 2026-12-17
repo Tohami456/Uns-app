@@ -370,6 +370,58 @@ class SectionListScreen extends StatelessWidget {
 
 /// المكتبة: الكتب (الدواوين والمولد والوصايا والسند)، ثم الصوتيات والمرئيات.
 /// الدروس والسماع لا تظهر حتى يُنشر فيها شيء.
+/// مربعات «الكتب» في المكتبة، وهي نفسها تظهر في آخر الرئيسية.
+List<Widget> bookTiles(BuildContext context) => [
+  LibraryTile(
+    icon: Ic.book,
+    title: 'دواوين شعرية',
+    subtitle: 'مديح وقصائد',
+    onTap: () => push(context, const BarePage('دواوين شعرية', DiwansScreen())),
+  ),
+  LibraryTile(
+    icon: Ic.book,
+    title: 'كتب المولد',
+    subtitle: 'البرزنجي والعثماني',
+    onTap: () => push(context, const MawalidScreen()),
+  ),
+  LibraryTile(
+    icon: Ic.dua,
+    title: 'وصايا',
+    subtitle: 'نصح وإرشاد القوم',
+    onTap: () => push(context, const WasayaScreen()),
+  ),
+  LibraryTile(
+    icon: Ic.tree,
+    title: 'سند الطريقة',
+    subtitle: 'السمانية الإمامية القريبية',
+    onTap: () => push(context, const SanadScreen()),
+  ),
+];
+
+/// مربعات «صوتيات ومرئيات»؛ لا يظهر منها ما ليس فيه شيء منشور.
+List<Widget> mediaTiles(BuildContext context, AppState app) => [
+  if (hasLessons(app.content))
+    LibraryTile(
+      icon: Ic.mic,
+      title: 'الدروس',
+      subtitle: 'محاضرات وقنوات',
+      onTap: () => push(context, const LessonsScreen()),
+    ),
+  if (app.content.sama.isNotEmpty)
+    LibraryTile(
+      icon: Ic.wave,
+      title: 'السماع',
+      subtitle: 'إنشاد ومدائح',
+      onTap: () => push(context, const SamaScreen()),
+    ),
+  LibraryTile(
+    icon: Ic.video,
+    title: 'فيديوهات',
+    subtitle: 'قناة يوتيوب',
+    onTap: () => push(context, const VideosScreen()),
+  ),
+];
+
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
   @override
@@ -387,62 +439,9 @@ class LibraryScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
                 const SecTitle('الكتب'),
-                _TileGrid(
-                  children: [
-                    LibraryTile(
-                      icon: Ic.book,
-                      title: 'دواوين شعرية',
-                      subtitle: 'مديح وقصائد',
-                      onTap: () => push(
-                        context,
-                        const BarePage('دواوين شعرية', DiwansScreen()),
-                      ),
-                    ),
-                    LibraryTile(
-                      icon: Ic.book,
-                      title: 'كتب المولد',
-                      subtitle: 'البرزنجي والعثماني',
-                      onTap: () => push(context, const MawalidScreen()),
-                    ),
-                    LibraryTile(
-                      icon: Ic.dua,
-                      title: 'وصايا',
-                      subtitle: 'نصح وإرشاد القوم',
-                      onTap: () => push(context, const WasayaScreen()),
-                    ),
-                    LibraryTile(
-                      icon: Ic.tree,
-                      title: 'سند الطريقة',
-                      subtitle: 'السمانية الإمامية القريبية',
-                      onTap: () => push(context, const SanadScreen()),
-                    ),
-                  ],
-                ),
+                TileGrid(children: bookTiles(context)),
                 const SecTitle('صوتيات ومرئيات'),
-                _TileGrid(
-                  children: [
-                    if (hasLessons(app.content))
-                      LibraryTile(
-                        icon: Ic.mic,
-                        title: 'الدروس',
-                        subtitle: 'محاضرات وقنوات',
-                        onTap: () => push(context, const LessonsScreen()),
-                      ),
-                    if (app.content.sama.isNotEmpty)
-                      LibraryTile(
-                        icon: Ic.wave,
-                        title: 'السماع',
-                        subtitle: 'إنشاد ومدائح',
-                        onTap: () => push(context, const SamaScreen()),
-                      ),
-                    LibraryTile(
-                      icon: Ic.video,
-                      title: 'فيديوهات',
-                      subtitle: 'قناة يوتيوب',
-                      onTap: () => push(context, const VideosScreen()),
-                    ),
-                  ],
-                ),
+                TileGrid(children: mediaTiles(context, app)),
               ],
             ),
           ),
@@ -453,9 +452,9 @@ class LibraryScreen extends StatelessWidget {
 }
 
 /// شبكة من ثلاثة أعمدة يأخذ كل صف فيها ارتفاع أطول مربعاته.
-class _TileGrid extends StatelessWidget {
+class TileGrid extends StatelessWidget {
   final List<Widget> children;
-  const _TileGrid({required this.children});
+  const TileGrid({super.key, required this.children});
   @override
   Widget build(BuildContext context) {
     const n = 3;
