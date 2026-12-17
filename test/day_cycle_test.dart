@@ -64,4 +64,22 @@ void main() {
     expect(currentCycleWird('subh', (_) => false).key, 'subh');
     expect(currentCycleWird('duha', (_) => false).key, 'sabah');
   });
+
+  test('day-specific awrad show only on their day', () {
+    final maghrib = dayCycle.firstWhere((w) => w.key == 'maghrib');
+    final thu = DateTime(2026, 12, 17), fri = DateTime(2026, 12, 18);
+    expect(
+      maghrib.entriesOn(thu).map((e) => e.label),
+      contains('المولد البرزنجي'),
+    );
+    expect(
+      maghrib.entriesOn(fri).map((e) => e.label),
+      isNot(contains('المولد البرزنجي')),
+    );
+    for (final k in ['sabah', 'masa']) {
+      final w = dayCycle.firstWhere((w) => w.key == k);
+      expect(w.entriesOn(fri).last.label, 'محاسبة النفس');
+      expect(w.entriesOn(fri).last.manual, isTrue);
+    }
+  });
 }

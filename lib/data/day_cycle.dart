@@ -6,7 +6,32 @@ import 'models.dart';
 class CycleEntry {
   final String label;
   final List<String> ids;
-  const CycleEntry(this.label, this.ids);
+
+  /// متى يظهر في «أوراد اليوم»؛ بلا قاعدة يظهر كل يوم.
+  final When? when;
+
+  /// كتاب مولد يُفتح من المكتبة بدل أقسام الأوراد.
+  final String? mawlid;
+
+  const CycleEntry(this.label, this.ids, {this.when, this.mawlid});
+
+  /// بند بلا نص في كتاب الأوراد (كمحاسبة النفس أو المولد): إنجازه علامة تُوضع باليد.
+  bool get manual => ids.isEmpty;
+
+  /// مفتاح حفظ إنجاز البند اليدوي.
+  String get key => mawlid ?? label;
+
+  bool on(DateTime d) => when?.on(d) ?? true;
+}
+
+/// قاعدة ظهور ورد خاص: أيام من الأسبوع (بأرقام DateTime.weekday).
+/// [tag] ما يُكتب بجوار اسمه، مثل «ليلة الجمعة».
+class When {
+  final Set<int> weekdays;
+  final String tag;
+  const When.weekdays(this.weekdays, this.tag);
+
+  bool on(DateTime d) => weekdays.contains(d.weekday);
 }
 
 /// مجموعة من أوراد اليوم والليلة كما تظهر في الترويسة وفي «أوراد اليوم».
@@ -31,9 +56,19 @@ class CycleWird {
 
   List<String> get ids => [for (final e in entries) ...e.ids];
 
-  /// أقسام المجموعة بالترتيب. القسم المكرر في أكثر من مجموعة يُحسب إنجازه لكل مجموعة وحدها.
-  List<Section> sections(AwradBook b) => [
-    for (final id in ids) ?scopedSection(b, id, key),
+  /// بنود المجموعة التي تظهر في يوم [d] (اليوم إن لم يُحدد).
+  List<CycleEntry> entriesOn([DateTime? d]) {
+    final t = d ?? DateTime.now();
+    return [
+      for (final e in entries)
+        if (e.on(t)) e,
+    ];
+  }
+
+  /// أقسام المجموعة في يوم [d] بالترتيب. القسم المكرر في أكثر من مجموعة يُحسب إنجازه لكل مجموعة وحدها.
+  List<Section> sections(AwradBook b, [DateTime? d]) => [
+    for (final e in entriesOn(d))
+      for (final id in e.ids) ?scopedSection(b, id, key),
   ];
 
   List<Section> entrySections(AwradBook b, CycleEntry e) => [
@@ -61,6 +96,9 @@ const _ratib = CycleEntry('راتب السعادة', [
 const _musabbaat = CycleEntry('المسبعات', ['musabbaat_khadriyya']);
 const _aman = CycleEntry('حزب الأمان', ['hizb_aman']);
 const _mathura = CycleEntry('دعاء وصلوات مأثورة', ['dua_wa_salawat_mathura']);
+
+/// تُختم بها أوراد الصباح والمساء، ولا نص لها.
+const _muhasaba = CycleEntry('محاسبة النفس', []);
 
 /// أوراد اليوم والليلة بترتيب الترويسة، بدءًا من الظهر كما طلب المستخدم.
 const dayCycle = <CycleWird>[
@@ -93,6 +131,7 @@ const dayCycle = <CycleWird>[
       CycleEntry('منظومة الحروف', ['manzumat_huruf']),
       _musabbaat,
       _aman,
+      _muhasaba,
     ],
   ),
   CycleWird(
@@ -102,6 +141,13 @@ const dayCycle = <CycleWird>[
     ['maghrib'],
     [
       CycleEntry('ورد المغرب', ['awrad_maghrib']),
+      // مساء الخميس (ليلة الجمعة) حتى منتصف الليل.
+      CycleEntry(
+        'المولد البرزنجي',
+        [],
+        mawlid: 'barzanji',
+        when: When.weekdays({DateTime.thursday}, 'ليلة الجمعة'),
+      ),
     ],
   ),
   CycleWird(
@@ -180,6 +226,7 @@ const dayCycle = <CycleWird>[
       _ratib,
       CycleEntry('الإشراق', ['wird_ishraq']),
       CycleEntry('الضحى', ['wird_duha']),
+      _muhasaba,
     ],
   ),
 ];

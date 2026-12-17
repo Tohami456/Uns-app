@@ -127,7 +127,7 @@ class Notifications {
               : r.before > 0
               ? 'بعد ${app.num(r.before)} دقيقة: وِرد $name'
               : 'حان وِرد $name',
-          body: slotHint[slot] ?? '',
+          body: _withSpecial(slotHint[slot] ?? '', slot, day),
           payload: slot,
         );
       }
@@ -146,6 +146,19 @@ class Notifications {
         payload: 'task',
       );
     }
+  }
+
+  /// في يوم ورد خاص (كالمولد ليلة الجمعة) يُذكر في نص تنبيه مجموعته.
+  static String _withSpecial(String hint, String slot, DateTime day) {
+    final g = groupOfSlot(slot);
+    if (g == null || g.slot != slot) return hint;
+    final l = [
+      for (final e in g.entriesOn(day))
+        if (e.when != null) e.label,
+    ];
+    if (l.isEmpty) return hint;
+    final extra = 'ومعه الليلة: ${l.join('، ')}';
+    return hint.isEmpty ? extra : '$hint\n$extra';
   }
 
   Future<void> test(AppState app, String slot) async {

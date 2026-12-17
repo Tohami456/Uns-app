@@ -251,19 +251,37 @@ class AppState extends ChangeNotifier {
 
   /// بنود مجموعة: كم اكتمل منها.
   ({int done, int total}) groupStat(CycleWird w) {
-    final done = w.entries
-        .where((e) => w.entrySections(book, e).every(isDone))
-        .length;
-    return (done: done, total: w.entries.length);
+    final l = w.entriesOn();
+    return (done: l.where((e) => entryDone(w, e)).length, total: l.length);
   }
 
-  /// نسبة إتمام ورد من أوراد اليوم والليلة (متوسط أقسامه) لليوم الحالي.
+  /// هل اكتمل بند من بنود مجموعة اليوم.
+  bool entryDone(CycleWird w, CycleEntry e) {
+    if (!e.manual) return w.entrySections(book, e).every(isDone);
+    final p = _progress[dayKey()]?['x/${w.key}/${e.key}'];
+    return p?.done ?? false;
+  }
+
+  /// يضع علامة الإنجاز على بند بلا نص (محاسبة النفس، المولد) أو يرفعها.
+  void toggleEntry(CycleWird w, CycleEntry e) {
+    final m = _progress.putIfAbsent(dayKey(), () => {});
+    final p = m.putIfAbsent('x/${w.key}/${e.key}', () => SecProgress());
+    p.done = !p.done;
+    _saveProgress();
+    notifyListeners();
+  }
+
+  /// نسبة إتمام ورد من أوراد اليوم والليلة لليوم الحالي: متوسط أقسامه
+  /// مع البنود اليدوية الظاهرة اليوم.
   /// التقدم محفوظ بتاريخ اليوم، فيبدأ من الصفر تلقائيًا عند منتصف الليل.
   double cyclePct(CycleWird w) {
-    final l = w.sections(book);
+    final l = [
+      for (final s in w.sections(book)) isDone(s) ? 1.0 : pct(s),
+      for (final e in w.entriesOn())
+        if (e.manual) entryDone(w, e) ? 1.0 : 0.0,
+    ];
     if (l.isEmpty) return 0;
-    return l.map((s) => isDone(s) ? 1.0 : pct(s)).reduce((a, b) => a + b) /
-        l.length;
+    return l.reduce((a, b) => a + b) / l.length;
   }
 
   void saveProgressNow() => _saveProgress();

@@ -9,6 +9,7 @@ import '../state/app_state.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'calendar.dart';
+import 'mawlid.dart';
 import 'media.dart';
 import 'more.dart';
 import 'nusus_card.dart';
@@ -640,7 +641,8 @@ class _GroupTileState extends State<_GroupTile> {
     final w = widget.group, current = widget.current;
     final stat = app.groupStat(w);
     final done = stat.total > 0 && stat.done >= stat.total;
-    final single = w.entries.length == 1;
+    final items = w.entriesOn();
+    final single = items.length == 1 && !items.first.manual;
     return Container(
       decoration: BoxDecoration(
         color: current ? c.goldSoft.withValues(alpha: .6) : null,
@@ -705,8 +707,7 @@ class _GroupTileState extends State<_GroupTile> {
                     padding: const EdgeInsetsDirectional.fromSTEB(30, 0, 8, 8),
                     child: Column(
                       children: [
-                        for (final e in w.entries)
-                          _EntryRow(group: w, entry: e),
+                        for (final e in items) _EntryRow(group: w, entry: e),
                       ],
                     ),
                   ),
@@ -727,42 +728,89 @@ class _EntryRow extends StatelessWidget {
     final app = AppScope.of(context);
     final c = context.c;
     final secs = group.entrySections(app.book, entry);
-    final done = secs.isNotEmpty && secs.every(app.isDone);
+    final done = app.entryDone(group, entry);
     final pct = secs.isEmpty
         ? 0.0
         : secs
                   .map((s) => app.isDone(s) ? 1.0 : app.pct(s))
                   .reduce((a, b) => a + b) /
               secs.length;
+    final toggle = entry.manual ? () => app.toggleEntry(group, entry) : null;
+    final mawlid = entry.mawlid;
+    final VoidCallback? open = mawlid != null
+        ? () async {
+            final b = (await MawlidBook.load())
+                .where((b) => b.id == mawlid)
+                .firstOrNull;
+            if (b != null && context.mounted) {
+              push(context, MawlidReader(book: b));
+            }
+          }
+        : entry.manual
+        ? toggle
+        : secs.isEmpty
+        ? null
+        : () => openReader(
+            context,
+            secs.firstWhere((s) => !app.isDone(s), orElse: () => secs.first),
+            group: group,
+          );
+    final tag = entry.when?.tag;
     return InkWell(
       key: Key('entry-${group.key}-${entry.label}'),
       borderRadius: BorderRadius.circular(10),
-      onTap: secs.isEmpty
-          ? null
-          : () => openReader(
-              context,
-              secs.firstWhere((s) => !app.isDone(s), orElse: () => secs.first),
-              group: group,
-            ),
+      onTap: open,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
         child: Row(
           children: [
-            Icon(
-              done ? Icons.check_circle : Icons.radio_button_unchecked,
-              size: 16,
-              color: done ? c.done : c.muted,
+            // البند اليدوي تُوضع علامته بلمس الدائرة.
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: toggle,
+              child: Icon(
+                done ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: entry.manual ? 20 : 16,
+                color: done ? c.done : c.muted,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(entry.label, style: const TextStyle(fontSize: 14.5)),
+              child: Text.rich(
+                TextSpan(
+                  text: entry.label,
+                  children: [
+                    if (tag != null) ...[
+                      const TextSpan(text: '  '),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Icon(
+                          Icons.star_rounded,
+                          size: 14,
+                          color: c.gold,
+                        ),
+                      ),
+                      TextSpan(
+                        text: ' $tag',
+                        style: TextStyle(
+                          color: c.gold,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                style: const TextStyle(fontSize: 14.5),
+              ),
             ),
             if (!done && pct > 0)
               Text(
                 '${app.num((pct * 100).round())}٪',
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
-            Icon(Icons.chevron_left, color: c.muted, size: 20),
+            if (mawlid != null || !entry.manual)
+              Icon(Icons.chevron_left, color: c.muted, size: 20),
           ],
         ),
       ),
