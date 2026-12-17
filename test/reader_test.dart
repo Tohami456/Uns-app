@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ons/data/models.dart';
 import 'package:ons/screens/reader.dart';
 import 'package:ons/state/app_state.dart';
 import 'package:ons/ui/theme.dart';
@@ -148,5 +149,74 @@ void main() {
     await tester.pump();
     expect(app.isDone(sec), isTrue);
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('text after a * continues on the same line', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final app = AppState();
+    await tester.runAsync(app.init);
+
+    // الجداول: كل جزء ينتهي بـ * يتصل بما بعده ما لم يكن معدودًا أو ملاحظة،
+    // والمجموعات تغطي كل الأجزاء بترتيبها دون حذف.
+    var joined = 0;
+    for (final s in app.book.sections) {
+      for (final it in s.items) {
+        if (it.type != ItemType.text && it.type != ItemType.instruction) {
+          continue;
+        }
+        final runs = flowRuns(it.parts, slotted: s.slot != null);
+        expect(
+          [for (final r in runs) ...r],
+          [for (var i = 0; i < it.parts.length; i++) i],
+          reason: s.id,
+        );
+        for (final r in runs) {
+          for (var k = 0; k < r.length - 1; k++) {
+            expect(it.parts[r[k]].text.trimRight().endsWith('*'), isTrue);
+          }
+          joined += r.length - 1;
+        }
+        for (var i = 0; i + 1 < it.parts.length; i++) {
+          final a = it.parts[i], b = it.parts[i + 1];
+          bool mergeable(WirdPart p) =>
+              !p.isNote && p.raw == null && !(p.counted && s.slot != null);
+          if (a.text.trimRight().endsWith('*') &&
+              mergeable(a) &&
+              mergeable(b)) {
+            expect(
+              runs.any((r) => r.contains(i) && r.contains(i + 1)),
+              isTrue,
+              reason: '${s.id} $i',
+            );
+          }
+        }
+      }
+    }
+    expect(joined, greaterThan(350));
+
+    final sec = app.book.sections.firstWhere((s) => s.id == 'sirr_asrar');
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: ReaderScreen(section: sec),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    // أول بند نصي: «… الرحيم *» ثم «اللهم …» في فقرة واحدة، والنص هو نصّ الجزأين.
+    final parts = sec.items.firstWhere((i) => i.type == ItemType.text).parts;
+    final start =
+        '${parts[0].text.trim()} ${parts[1].text.trim().substring(0, 20)}';
+    final first = find.byWidgetPredicate((w) {
+      if (w is! Text) return false;
+      return (w.textSpan?.toPlainText() ?? w.data ?? '').startsWith(start);
+    });
+    await tester.pump();
+    expect(first, findsOneWidget);
   });
 }

@@ -388,11 +388,48 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ? null
               : _ListenButton(id: '${s.id}/$ii', text: it.speakText),
           children: [
-            for (var pi = 0; pi < it.parts.length; pi++)
-              _part(context, app, s, ii, pi, fs, instr),
+            for (final run in flowRuns(it.parts, slotted: s.slot != null))
+              run.length == 1
+                  ? _part(context, app, s, ii, run.first, fs, instr)
+                  : _flow(context, app, it.parts, run, fs, instr),
           ],
         );
     }
+  }
+
+  /// أجزاء تنتهي بعلامة * ويتبعها غيرها: فقرة واحدة يتصل فيها النص بعد العلامة.
+  Widget _flow(
+    BuildContext context,
+    AppState app,
+    List<WirdPart> parts,
+    List<int> run,
+    double fs,
+    bool instr,
+  ) {
+    final c = context.c;
+    TextStyle style(WirdPart p) => TextStyle(
+      fontFamily: p.quran ? fQuran : fText,
+      fontSize: p.quran ? fs * 1.02 : fs,
+      color: instr ? c.muted : c.reading,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            style: const TextStyle(height: 2.1),
+            children: [
+              for (final (k, pi) in run.indexed)
+                TextSpan(
+                  text: (k == 0 ? '' : ' ') + app.num(parts[pi].text.trim()),
+                  style: style(parts[pi]),
+                ),
+            ],
+          ),
+          textAlign: TextAlign.justify,
+        ),
+      ],
+    );
   }
 
   Widget _part(
