@@ -30,6 +30,9 @@ class Prefs {
   /// تنبيه كل ورد: مفعّل؟ وكم دقيقة قبل موعده.
   Map<String, ({bool on, int before})> reminders;
 
+  /// صوت جرس كل ورد: uns (نغمة أُنْس) أو vibrate (اهتزاز فقط).
+  Map<String, String> reminderSound;
+
   Prefs({
     this.theme = 'auto',
     this.fontStep = 2,
@@ -48,8 +51,17 @@ class Prefs {
     this.saharMode = 'before_fajr',
     Map<String, int>? offsets,
     Map<String, ({bool on, int before})>? reminders,
+    Map<String, String>? reminderSound,
   }) : offsets = {...defaultOffsets, ...?offsets},
-       reminders = {...defaultReminders, ...?reminders};
+       reminders = {...defaultReminders, ...?reminders},
+       reminderSound = {...?reminderSound};
+
+  static const soundUns = 'uns';
+  static const soundVibrate = 'vibrate';
+
+  /// صوت جرس الورد، والأصل نغمة أُنْس.
+  String soundOf(String slot) =>
+      reminderSound[slot] == soundVibrate ? soundVibrate : soundUns;
 
   static const defaultOffsets = {
     'after_prayer': 10, // أوراد الظهر والعصر والمغرب والعشاء بعد الصلاة
@@ -102,6 +114,7 @@ class Prefs {
       for (final e in reminders.entries)
         e.key: {'on': e.value.on, 'before': e.value.before},
     },
+    'reminderSound': reminderSound,
   };
 
   factory Prefs.fromJson(Map<String, dynamic> j) {
@@ -139,6 +152,9 @@ class Prefs {
         (k, v) => MapEntry(k as String, (v as num).toInt()),
       ),
       reminders: rem,
+      reminderSound: (j['reminderSound'] as Map?)?.map(
+        (k, v) => MapEntry(k as String, '$v'),
+      ),
     );
   }
 

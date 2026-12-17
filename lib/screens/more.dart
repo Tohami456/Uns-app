@@ -5,6 +5,7 @@ import '../services/notifications.dart';
 import '../services/times.dart';
 import '../services/update.dart';
 import '../state/app_state.dart';
+import '../state/prefs.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'awrad.dart';
@@ -193,22 +194,46 @@ class WirdTimesCard extends StatelessWidget {
       ),
     );
 
-    // جرس التنبيه: يفعّل تنبيه الأوراد المذكورة في الصف أو يوقفه.
+    // جرس التنبيه: يُختار له «نغمة أُنْس» أو «اهتزاز فقط» أو الإيقاف.
     Widget bell(List<String> slots) {
       final on = slots.any((k) => p.reminders[k]!.on);
-      return IconButton(
+      final mode = on ? p.soundOf(slots.first) : 'off';
+      final (IconData icon, String tip) = switch (mode) {
+        'off' => (Icons.notifications_off_outlined, 'التنبيه متوقف'),
+        Prefs.soundVibrate => (Icons.vibration, 'اهتزاز فقط'),
+        _ => (Icons.notifications_active, 'نغمة أُنْس'),
+      };
+      PopupMenuItem<String> item(String v, IconData i, String label) =>
+          PopupMenuItem(
+            value: v,
+            child: Row(
+              children: [
+                Icon(i, size: 20, color: v == mode ? c.gold : c.muted),
+                const SizedBox(width: 10),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: v == mode ? FontWeight.bold : FontWeight.normal,
+                  ),
+                ),
+              ],
+            ),
+          );
+      return PopupMenuButton<String>(
         key: Key('bell-${slots.first}'),
-        tooltip: on ? 'إيقاف التنبيه' : 'تفعيل التنبيه',
-        visualDensity: VisualDensity.compact,
-        onPressed: () => app.updatePrefs((p) {
+        tooltip: tip,
+        icon: Icon(icon, color: on ? c.gold : c.muted),
+        onSelected: (v) => app.updatePrefs((p) {
           for (final k in slots) {
-            p.reminders[k] = (on: !on, before: 0);
+            p.reminders[k] = (on: v != 'off', before: 0);
+            if (v != 'off') p.reminderSound[k] = v;
           }
         }, reschedule: true),
-        icon: Icon(
-          on ? Icons.notifications_active : Icons.notifications_off_outlined,
-          color: on ? c.gold : c.muted,
-        ),
+        itemBuilder: (_) => [
+          item(Prefs.soundUns, Icons.notifications_active, 'نغمة أُنْس'),
+          item(Prefs.soundVibrate, Icons.vibration, 'اهتزاز فقط'),
+          item('off', Icons.notifications_off_outlined, 'إيقاف التنبيه'),
+        ],
       );
     }
 
