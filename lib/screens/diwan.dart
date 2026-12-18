@@ -7,7 +7,41 @@ import '../data/models.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
 
-// ديوان "رشفات المدام" من assets/data/diwan.json
+// الدواوين الشعرية: «رشفات المدام» (assets/data/diwan.json)
+// و«شرب الكاس» (assets/data/diwan_sharb.json).
+
+/// بيانات ديوان في قائمة الدواوين.
+class DiwanInfo {
+  final String asset, title, byline, about;
+  /// ديوان لشاعر واحد: لا يُكرَّر اسمه تحت كل قصيدة.
+  final bool oneAuthor;
+  const DiwanInfo(this.asset, this.title, this.byline, this.about,
+      {this.oneAuthor = false});
+}
+
+/// عدد الأبيات بصيغته العربية: بيت واحد، بيتان، ٣ أبيات، ١١ بيتًا.
+String versesLabel(AppState app, int n) => switch (n) {
+  1 => 'بيت واحد',
+  2 => 'بيتان',
+  >= 3 && <= 10 => '${app.num(n)} أبيات',
+  _ => '${app.num(n)} بيتًا',
+};
+
+const diwans = [
+  DiwanInfo(
+    'assets/data/diwan.json',
+    'رشفات المدام',
+    'للشيخ قريب الله',
+    'قصائد مرتبة على حروف القافية، مع البحث بالقصيدة أو البيت',
+  ),
+  DiwanInfo(
+    'assets/data/diwan_sharb.json',
+    'شرب الكاس',
+    'للشيخ عبد المحمود نور الدائم',
+    'مشكول كما طُبع، مع البحث بالقصيدة أو البيت',
+    oneAuthor: true,
+  ),
+];
 
 /// بيت: صدر وعجز، أو أجزاء الموشّح (ثلاثة = سطر دور، واحد = قفل في الوسط).
 class DVerse {
@@ -76,18 +110,21 @@ String normalizeAr(String s) {
 
 /// عنوان القسم: "حرف الهمزة"، أما أقسام المنظومات فتُعرض باسمها.
 String letterTitle(String l) =>
-    l.startsWith('منظوم') || l.split(' ').length > 3 ? l : 'حرف $l';
+    l.startsWith('منظوم') || l.startsWith('الجزء') || l.split(' ').length > 3
+        ? l
+        : 'حرف $l';
 
 class Diwan {
   final String title;
   final List<Poem> poems;
   Diwan(this.title, this.poems);
 
-  static Diwan? _cache;
-  static Future<Diwan> load() async {
-    if (_cache != null) return _cache!;
+  static final _cache = <String, Diwan>{};
+  static Future<Diwan> load([String asset = 'assets/data/diwan.json']) async {
+    final hit = _cache[asset];
+    if (hit != null) return hit;
     final j = jsonDecode(
-      await rootBundle.loadString('assets/data/diwan.json'),
+      await rootBundle.loadString(asset),
     ) as Map<String, dynamic>;
     final book = j['book'];
     final title = book is Map
@@ -108,7 +145,7 @@ class Diwan {
           ],
         ),
     ];
-    return _cache = Diwan(title, poems);
+    return _cache[asset] = Diwan(title, poems);
   }
 }
 
@@ -123,56 +160,59 @@ class DiwansScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const DiwanScreen())),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: c.green,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: c.gold, width: 2),
+          for (final d in diwans) ...[
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => DiwanScreen(info: d))),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 56,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: c.green,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: c.gold, width: 2),
+                        ),
+                        child: Icon(Icons.auto_stories, color: c.gold),
                       ),
-                      child: Icon(Icons.auto_stories, color: c.gold),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'رشفات المدام',
-                            style: TextStyle(
-                              fontFamily: fDisplay,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              d.title,
+                              style: TextStyle(
+                                fontFamily: fDisplay,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          Text(
-                            'للشيخ قريب الله',
-                            style: TextStyle(color: c.gold, fontSize: 14),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'قصائد مرتبة على حروف القافية، مع البحث بالقصيدة أو البيت',
-                            style: TextStyle(color: c.muted, fontSize: 12),
-                          ),
-                        ],
+                            Text(
+                              d.byline,
+                              style: TextStyle(color: c.gold, fontSize: 14),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              d.about,
+                              style: TextStyle(color: c.muted, fontSize: 12),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(Icons.chevron_left, color: c.muted),
-                  ],
+                      Icon(Icons.chevron_left, color: c.muted),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+            const SizedBox(height: 12),
+          ],
           const SizedBox(height: 14),
           Text(
             'ستُضاف دواوين أخرى لاحقًا بإذن الله.',
@@ -186,13 +226,15 @@ class DiwansScreen extends StatelessWidget {
 }
 
 class DiwanScreen extends StatefulWidget {
-  const DiwanScreen({super.key});
+  final DiwanInfo info;
+  const DiwanScreen({super.key, this.info = const DiwanInfo(
+    'assets/data/diwan.json', 'رشفات المدام', 'للشيخ قريب الله', '')});
   @override
   State<DiwanScreen> createState() => _DiwanScreenState();
 }
 
 class _DiwanScreenState extends State<DiwanScreen> {
-  late final Future<Diwan> _f = Diwan.load();
+  late final Future<Diwan> _f = Diwan.load(widget.info.asset);
   String q = '';
 
   @override
@@ -200,7 +242,7 @@ class _DiwanScreenState extends State<DiwanScreen> {
     final c = context.c;
     final app = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('رشفات المدام')),
+      appBar: AppBar(title: Text(widget.info.title)),
       body: FutureBuilder<Diwan>(
         future: _f,
         builder: (context, snap) {
@@ -238,7 +280,7 @@ class _DiwanScreenState extends State<DiwanScreen> {
               ArchHeader(
                 over: 'ديوان',
                 title: d.title,
-                under: 'للشيخ قريب الله · ${app.num(d.poems.length)} قصيدة',
+                under: '${widget.info.byline}، ${app.num(d.poems.length)} قصيدة',
               ),
               const SizedBox(height: 12),
               TextField(
@@ -261,7 +303,7 @@ class _DiwanScreenState extends State<DiwanScreen> {
                 for (final r in results) _tile(context, app, r.$1, r.$2),
               ] else
                 for (final e in byLetter.entries) ...[
-                  SecTitle(letterTitle(e.key)),
+                  if (e.key.isNotEmpty) SecTitle(letterTitle(e.key)) else const SizedBox(height: 12),
                   for (final p in e.value) _tile(context, app, p, null),
                 ],
             ],
@@ -297,7 +339,9 @@ class _DiwanScreenState extends State<DiwanScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${p.author} · ${app.num(p.verses.length)} بيتًا',
+                widget.info.oneAuthor
+                    ? versesLabel(app, p.verses.length)
+                    : '${p.author}، ${versesLabel(app, p.verses.length)}',
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
               if (hit != null)
@@ -383,7 +427,7 @@ class _PoemScreenState extends State<PoemScreen> {
                   over: p.intro.trim().isEmpty ? null : p.intro,
                   title: p.title,
                   under:
-                      '${p.author}${p.page != null ? ' · ص ${app.num(p.page!)}' : ''}',
+                      '${p.author}${p.page != null ? '، ص ${app.num(p.page!)}' : ''}',
                 ),
                 const SizedBox(height: 10),
                 for (final v in p.verses)
