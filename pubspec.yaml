@@ -53,6 +53,7 @@ dependencies:
   crypto: ^3.0.6
   geocoding: ^5.1.0
   package_info_plus: ^10.2.2
+  pdfrx: ^3.7.1
 
 dev_dependencies:
   flutter_test:
