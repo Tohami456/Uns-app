@@ -32,7 +32,7 @@ class NususCard extends StatefulWidget {
 
 class _NususCardState extends State<NususCard> with WidgetsBindingObserver {
   /// مدة بقاء كل نص قبل أن يتبدّل وحده.
-  static const _every = Duration(minutes: 10);
+  static const _every = Duration(minutes: 1);
 
   // يبدأ من موضع مختلف في كل فتح للتطبيق.
   int _n = Random().nextInt(1 << 16);
@@ -89,18 +89,15 @@ class _NususCardState extends State<NususCard> with WidgetsBindingObserver {
         if (p == null) return const SizedBox.shrink();
         return Card(
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _next,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: _NassView(
-                  key: ValueKey(p.nass.id),
-                  pick: p,
-                  c: c,
-                  num: app.num,
-                ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: _NassView(
+                key: ValueKey(p.nass.id),
+                pick: p,
+                c: c,
+                num: app.num,
               ),
             ),
           ),

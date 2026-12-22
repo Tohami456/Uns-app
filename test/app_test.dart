@@ -525,14 +525,12 @@ void main() {
       before.any((s) => RegExp('^(سورة|رواه|رشفات المدام|شرب الكاس)').hasMatch(s)),
       isTrue,
     );
-    await tester.ensureVisible(find.byType(NususCard));
-    await settle(tester);
-    await tester.tap(find.byType(NususCard));
-    await settle(tester);
+    await tester.pump(const Duration(minutes: 1, seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(shown(), isNot(equals(before)));
   });
 
-  testWidgets('the home text changes by itself every ten minutes', (
+  testWidgets('the home text changes by itself every minute', (
     tester,
   ) async {
     await start(tester, size: const Size(390, 3200));
@@ -563,12 +561,12 @@ void main() {
       findsNothing,
     );
     final first = shown();
-    await tester.pump(const Duration(minutes: 9));
+    await tester.pump(const Duration(seconds: 50));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(shown(), equals(first), reason: 'قبل انقضاء عشر دقائق');
-    await tester.pump(const Duration(minutes: 1, seconds: 1));
+    expect(shown(), equals(first), reason: 'قبل انقضاء دقيقة');
+    await tester.pump(const Duration(seconds: 11));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(shown(), isNot(equals(first)), reason: 'بعد عشر دقائق');
+    expect(shown(), isNot(equals(first)), reason: 'بعد دقيقة');
   });
 
   testWidgets('the library holds the wasaya instead of the book front matter', (
