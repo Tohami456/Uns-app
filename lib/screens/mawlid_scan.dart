@@ -2,18 +2,40 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ui/theme.dart';
 
-/// عدد صفحات الطبعة المصورة لمولد السمان في assets/mawalid/samman.
-const sammanPages = 16;
+/// مولد معروض صورًا كصفحات طبعته، يُقلَّب بالسحب ويُكبَّر بالقرص.
+class MawlidScan {
+  final String id, title, subtitle;
+  final int pages;
+  const MawlidScan({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.pages,
+  });
 
-/// مولد الشيخ محمد بن عبد الكريم السمان: صور صفحات الطبعة (١٣٢٦هـ) كما هي،
-/// لأن نصه غير مشكول ولم يُنقل نصًّا بعد؛ يُقلَّب بالسحب ويُكبَّر بالقرص.
-class SammanScanReader extends StatefulWidget {
-  const SammanScanReader({super.key});
-  @override
-  State<SammanScanReader> createState() => _SammanScanReaderState();
+  /// مسار صورة الصفحة، والترقيم من ١.
+  String asset(int page) =>
+      'assets/mawalid/$id/${page.toString().padLeft(2, '0')}.jpg';
 }
 
-class _SammanScanReaderState extends State<SammanScanReader> {
+/// مولد السمان: صور الطبعة (١٣٢٦هـ) كما هي، لأن نصها غير مشكول.
+const sammanScan = MawlidScan(
+  id: 'samman',
+  title: 'مولد السمان',
+  subtitle: 'الشيخ محمد بن عبد الكريم السمان · نسخة مصورة',
+  pages: 16,
+);
+
+const mawlidScans = [sammanScan];
+
+class MawlidScanReader extends StatefulWidget {
+  final MawlidScan scan;
+  const MawlidScanReader(this.scan, {super.key});
+  @override
+  State<MawlidScanReader> createState() => _MawlidScanReaderState();
+}
+
+class _MawlidScanReaderState extends State<MawlidScanReader> {
   final _ctl = PageController();
   int page = 0;
 
@@ -26,16 +48,17 @@ class _SammanScanReaderState extends State<SammanScanReader> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final scan = widget.scan;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('مولد السمان'),
+        title: Text(scan.title),
         actions: [
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 16),
             child: Center(
               child: Text(
-                '${page + 1} / $sammanPages',
-                key: const Key('samman-page'),
+                '${page + 1} / ${scan.pages}',
+                key: const Key('scan-page'),
               ),
             ),
           ),
@@ -43,19 +66,19 @@ class _SammanScanReaderState extends State<SammanScanReader> {
       ),
       backgroundColor: c.bg,
       body: PageView.builder(
-        key: const Key('samman-pages'),
+        key: const Key('scan-pages'),
         controller: _ctl,
-        itemCount: sammanPages,
+        itemCount: scan.pages,
         onPageChanged: (i) => setState(() => page = i),
         itemBuilder: (_, i) => InteractiveViewer(
           minScale: 1,
           maxScale: 4,
           child: Center(
             child: Image.asset(
-              'assets/mawalid/samman/${(i + 1).toString().padLeft(2, '0')}.jpg',
+              scan.asset(i + 1),
               fit: BoxFit.contain,
               width: double.infinity,
-              semanticLabel: 'صفحة ${i + 1} من مولد السمان',
+              semanticLabel: 'صفحة ${i + 1} من ${scan.title}',
             ),
           ),
         ),
