@@ -11,6 +11,11 @@
   "lessons": [],
   "sama": [],
   "news": [],
+  "newsPage": {
+    "title": "أخبار المسيد على فيسبوك",
+    "about": "جديد الأخبار والمناسبات من صفحة المسيد",
+    "url": "https://www.facebook.com/fatehna"
+  },
   "wasaya": [
     {
       "id": "qarib-1",
