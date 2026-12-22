@@ -5,11 +5,11 @@ import 'package:ons/screens/mawlid.dart';
 import 'package:ons/screens/mawlid_scan.dart';
 
 void main() {
-  test('كتب المولد: البرزنجي والعثماني بنص مشكول', () {
+  test('الموالد النبوية: البرزنجي والعثماني ورياض الخيرات بنص مشكول', () {
     final books = MawlidBook.parse(
       File('assets/data/mawalid.json').readAsStringSync(),
     );
-    expect(books.map((b) => b.id), ['barzanji', 'uthmani']);
+    expect(books.map((b) => b.id), ['barzanji', 'uthmani', 'riyad']);
     for (final b in books) {
       expect(b.blocks.length, greaterThan(50));
       final prose = b.blocks.where((x) => x.t == 'p').map((x) => x.x).join();
@@ -18,7 +18,11 @@ void main() {
       final letters = RegExp('[ء-ي]').allMatches(prose).length;
       expect(marks / letters, greaterThan(.6));
     }
-    expect(books.last.chapters.length, greaterThan(10));
+    expect(books[1].chapters.length, greaterThan(10));
+    // رياض الخيرات: ١٦ فصلًا، واللازمة بعد كل فصل إلا قصيدة القيام.
+    final riyad = books.last.blocks;
+    expect(books.last.chapters.length, 16);
+    expect(riyad.where((x) => x.t == 'r').length, 15);
   });
 
   test('الموالد المصورة: صور الصفحات كلها موجودة', () {

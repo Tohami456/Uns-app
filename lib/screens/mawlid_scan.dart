@@ -4,30 +4,19 @@ import '../ui/theme.dart';
 
 /// مولد معروض صورًا كصفحات طبعته، يُقلَّب بالسحب ويُكبَّر بالقرص.
 class MawlidScan {
-  final String id, title, subtitle, ext;
+  final String id, title, subtitle;
   final int pages;
   const MawlidScan({
     required this.id,
     required this.title,
     required this.subtitle,
     required this.pages,
-    this.ext = 'jpg',
   });
 
   /// مسار صورة الصفحة، والترقيم من ١.
   String asset(int page) =>
-      'assets/mawalid/$id/${page.toString().padLeft(2, '0')}.$ext';
+      'assets/mawalid/$id/${page.toString().padLeft(2, '0')}.jpg';
 }
-
-/// رياض الخيرات في مولد سيد السادات: نسخة بخط اليد مشكولة كاملة، غلافها ثم ٥٧ صفحة،
-/// قُصَّ إطارها المزخرف ليكبر النص على الجوال.
-const riyadScan = MawlidScan(
-  id: 'riyad',
-  title: 'رياض الخيرات',
-  subtitle: 'الأستاذ الشيخ عبد المحمود بن نور الدائم الطيبي',
-  pages: 58,
-  ext: 'webp',
-);
 
 /// مولد السمان: صور الطبعة (١٣٢٦هـ) كما هي، لأن نصها غير مشكول.
 const sammanScan = MawlidScan(
@@ -37,7 +26,7 @@ const sammanScan = MawlidScan(
   pages: 16,
 );
 
-const mawlidScans = [riyadScan, sammanScan];
+const mawlidScans = [sammanScan];
 
 class MawlidScanReader extends StatefulWidget {
   final MawlidScan scan;
