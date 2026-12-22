@@ -8,7 +8,6 @@ import '../data/categories.dart';
 import '../data/day_cycle.dart';
 import '../data/models.dart';
 import '../services/speech.dart';
-import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
 
@@ -228,8 +227,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       ArchHeader(
+                        // بلا ذكر الوقت: بعض الأوراد يُقرأ في أكثر من وقت.
                         over: s.slot != null
-                            ? 'وِرد ${app.book.slotName(s.slot!)} · ${slotHint[s.slot]}'
+                            ? null
                             : categoryTitleOf(s.id) ??
                                   (isWird ? 'أذكار وتحصين' : 'منظومات وأدعية'),
                         title: s.title,
