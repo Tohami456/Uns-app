@@ -221,7 +221,7 @@ void main() {
     final app = await start(tester, size: const Size(390, 3600));
     // محتويات المكتبة أيقونات مباشرة في آخر الرئيسية بلا عنوان ولا تصنيف.
     expect(find.text('من رحاب المسيد'), findsNothing);
-    expect(find.text('كتب المولد'), findsOneWidget);
+    expect(find.text('الموالد النبوية'), findsOneWidget);
     expect(find.text('الكتب'), findsNothing);
     expect(find.text('صوتيات ومرئيات'), findsNothing);
     expect(find.textContaining('وردي اليوم'), findsOneWidget);
@@ -698,14 +698,14 @@ void main() {
   ) async {
     await start(tester);
     final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    nav.push(MaterialPageRoute(builder: (_) => const SammanScanReader()));
+    nav.push(MaterialPageRoute(builder: (_) => const MawlidScanReader(sammanScan)));
     await settle(tester);
-    expect(find.text('1 / $sammanPages'), findsOneWidget);
+    expect(find.text('1 / ${sammanScan.pages}'), findsOneWidget);
     await tester.drag(
-      find.byKey(const Key('samman-pages')),
+      find.byKey(const Key('scan-pages')),
       const Offset(500, 0),
     );
     await tester.pumpAndSettle();
-    expect(find.text('2 / $sammanPages'), findsOneWidget);
+    expect(find.text('2 / ${sammanScan.pages}'), findsOneWidget);
   });
 }

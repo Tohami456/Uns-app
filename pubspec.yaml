@@ -82,6 +82,7 @@ flutter:
     - assets/data/nusus.json
     - assets/data/mawalid.json
     - assets/mawalid/samman/
+    - assets/mawalid/riyad/
     - assets/images/icon.png
     - assets/images/word.png
     - assets/images/tariqa.png

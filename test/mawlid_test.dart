@@ -21,13 +21,16 @@ void main() {
     expect(books.last.chapters.length, greaterThan(10));
   });
 
-  test('مولد السمان: صور الصفحات كلها موجودة', () {
-    for (var i = 1; i <= sammanPages; i++) {
-      final f = File(
-        'assets/mawalid/samman/${i.toString().padLeft(2, '0')}.jpg',
+  test('الموالد المصورة: صور الصفحات كلها موجودة', () {
+    for (final s in mawlidScans) {
+      for (var i = 1; i <= s.pages; i++) {
+        expect(File(s.asset(i)).existsSync(), isTrue, reason: s.asset(i));
+      }
+      expect(
+        Directory('assets/mawalid/${s.id}').listSync().length,
+        s.pages,
+        reason: s.id,
       );
-      expect(f.existsSync(), isTrue, reason: '$i');
     }
-    expect(Directory('assets/mawalid/samman').listSync().length, sammanPages);
   });
 }
