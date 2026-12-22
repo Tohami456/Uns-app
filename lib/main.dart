@@ -4,6 +4,7 @@ import 'data/day_cycle.dart';
 import 'screens/awrad.dart';
 import 'screens/home.dart';
 import 'screens/location_setup.dart';
+import 'screens/more.dart';
 import 'screens/quran.dart';
 import 'screens/reader.dart';
 import 'screens/subha.dart';
@@ -133,7 +134,7 @@ class _ShellState extends State<Shell> {
       const AwradScreen(),
       SubhaScreen(active: tab == 2),
       const QuranScreen(),
-      const LibraryScreen(),
+      const SettingsScreen(),
     ];
     return PopScope(
       canPop: tab == 0,

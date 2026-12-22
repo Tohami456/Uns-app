@@ -73,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Positioned.fill(
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 64),
+            padding: EdgeInsets.zero,
             children: [
               _Header(now: now),
               Padding(
@@ -103,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const TodayTasks(),
-                    // محتويات المكتبة أيقونات مباشرة بلا عنوان ولا تصنيف.
+                    // الكتب والصوتيات والمرئيات أيقونات مباشرة بلا عنوان ولا تصنيف.
                     const SizedBox(height: 20),
                     const _Realm(),
                     const SizedBox(height: 18),
@@ -114,35 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        const Positioned(left: 16, bottom: 14, child: _SettingsButton()),
       ],
-    );
-  }
-}
-
-/// زر الإعدادات العائم أسفل يسار الصفحة الأولى.
-class _SettingsButton extends StatelessWidget {
-  const _SettingsButton();
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Tooltip(
-      message: 'الإعدادات والمزيد',
-      child: Material(
-        color: c.green,
-        shape: CircleBorder(side: BorderSide(color: c.lite, width: 1.5)),
-        elevation: 4,
-        shadowColor: Colors.black45,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => push(context, const MoreScreen()),
-          child: SizedBox(
-            width: 50,
-            height: 50,
-            child: Icon(Icons.settings_rounded, color: c.lite, size: 26),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -636,7 +608,7 @@ class _Realm extends StatelessWidget {
     final news = app.content.news;
     // الأيقونات كلها ظاهرة؛ ما لا محتوى فيه يفتح «قريبًا بإذن الله».
     final tiles = [
-      ...bookTiles(context, withSanad: false),
+      ...bookTiles(context),
       ...mediaTiles(context, app),
       LibraryTile(
         icon: Ic.news,

@@ -74,7 +74,7 @@ final wirdCategories = <WirdCategory>[
     WirdEntry('حزب الأمان', ['hizb_aman'], Ic.shield),
     WirdEntry('الجيش المنصور', ['jaysh_mansur'], Ic.shield),
   ]),
-  // من الكتاب، تُقرأ ضمن ورد الغروب وراتب السعادة؛ كانت في المكتبة فصارت هنا مع الأوراد.
+  // من الكتاب، تُقرأ ضمن ورد الغروب وراتب السعادة؛ ومكانها هنا مع الأوراد.
   const WirdCategory('منظومات وأدعية', Ic.dua, 0xFF8A5A14, [
     WirdEntry('منظومة الحروف', ['manzumat_huruf'], Ic.book),
     WirdEntry('دعاء مبارك', ['dua_mubarak'], Ic.dua),
@@ -86,7 +86,7 @@ final wirdCategories = <WirdCategory>[
   ]),
 ];
 
-/// المقدمة والخاتمة لا تُعرضان (وصاياهما في «وصايا» بالمكتبة)، والسند صورة في شاشته.
+/// المقدمة والخاتمة لا تُعرضان (وصاياهما في «وصايا»)، والسند صورة في شاشته.
 const hiddenSections = {'muqaddima', 'khatima', 'sanad'};
 
 /// صيغ من ورد المغرب لها نسخة مستقلة بتعريفها في «الصلاة على الحبيب ﷺ»،

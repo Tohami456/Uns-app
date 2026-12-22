@@ -368,10 +368,8 @@ class SectionListScreen extends StatelessWidget {
   );
 }
 
-/// المكتبة: الكتب (الدواوين والمولد والوصايا والسند)، ثم الصوتيات والمرئيات.
-/// الدروس والسماع لا تظهر حتى يُنشر فيها شيء.
-/// مربعات «الكتب» في المكتبة، وهي نفسها تظهر في آخر الرئيسية.
-List<Widget> bookTiles(BuildContext context, {bool withSanad = true}) => [
+/// مربعات الكتب في آخر الرئيسية: الدواوين والموالد والوصايا.
+List<Widget> bookTiles(BuildContext context) => [
   LibraryTile(
     icon: Ic.book,
     title: 'دواوين شعرية',
@@ -390,7 +388,6 @@ List<Widget> bookTiles(BuildContext context, {bool withSanad = true}) => [
     subtitle: 'نصح وإرشاد القوم',
     onTap: () => push(context, const WasayaScreen()),
   ),
-  if (withSanad) sanadTile(context),
 ];
 
 LibraryTile sanadTile(BuildContext context) => LibraryTile(
@@ -432,35 +429,6 @@ List<Widget> mediaTiles(BuildContext context, AppState app) => [
   ),
 ];
 
-class LibraryScreen extends StatelessWidget {
-  const LibraryScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    return Scaffold(
-      body: Column(
-        children: [
-          const GreenHeader(
-            title: 'المكتبة',
-            subtitle: 'الكتب والدواوين والصوتيات والمرئيات',
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              children: [
-                const SecTitle('الكتب'),
-                TileGrid(children: bookTiles(context)),
-                const SecTitle('صوتيات ومرئيات'),
-                TileGrid(children: mediaTiles(context, app)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// شبكة من ثلاثة أعمدة يأخذ كل صف فيها ارتفاع أطول مربعاته.
 class TileGrid extends StatelessWidget {
   final List<Widget> children;
@@ -494,7 +462,7 @@ class TileGrid extends StatelessWidget {
   }
 }
 
-/// مربع في شبكة المكتبة: أيقونة وعنوان عريض وتحته وصف صغير.
+/// مربع في شبكة الرئيسية: أيقونة وعنوان عريض وتحته وصف صغير.
 class LibraryTile extends StatelessWidget {
   final String icon, title, subtitle;
   final VoidCallback onTap;

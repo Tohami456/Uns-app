@@ -241,8 +241,7 @@ void main() {
     tester,
   ) async {
     final app = await start(tester);
-    String pct() =>
-        tester.widget<Text>(find.byKey(const Key('day-pct'))).data!;
+    String pct() => tester.widget<Text>(find.byKey(const Key('day-pct'))).data!;
     expect(pct(), '${app.num(0)}٪');
 
     // إتمام ورد واحد يرفع نسبة اليوم، ولا يغيّر يوم أمس.
@@ -278,9 +277,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the five tabs and the more page open', (tester) async {
+  testWidgets('the five tabs open and the last one is the settings', (
+    tester,
+  ) async {
     final app = await start(tester, size: const Size(390, 3600));
-    // محتويات المكتبة أيقونات مباشرة في آخر الرئيسية بلا عنوان ولا تصنيف.
+    // الكتب والصوتيات والمرئيات أيقونات مباشرة في آخر الرئيسية بلا عنوان ولا تصنيف.
     expect(find.text('من رحاب المسيد'), findsNothing);
     expect(find.text('الموالد النبوية'), findsOneWidget);
     expect(find.text('الكتب'), findsNothing);
@@ -292,15 +293,25 @@ void main() {
       await settle(tester);
       expect(tester.takeException(), isNull, reason: 'tab $i');
     }
-    await tester.tap(find.byTooltip('الإعدادات والمزيد'));
-    await settle(tester);
-    await settle(tester);
-    // «المزيد» لما ليس له مكان غيره فقط.
-    expect(find.text('مواعيد الأوراد والتنبيه'), findsOneWidget);
-    expect(find.text('وفائي'), findsOneWidget);
-    expect(find.text('الإعدادات'), findsOneWidget);
+    // كل ما كان في المكتبة ظاهر في الرئيسية، فلا تبويب لها ولا زر عائم.
+    for (final t in [
+      'دواوين شعرية',
+      'الموالد النبوية',
+      'وصايا',
+      'سند الطريقة',
+      'الدروس',
+      'السماع',
+      'فيديوهات',
+    ]) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
     expect(find.text('المكتبة'), findsNothing);
-    expect(find.text('السماع'), findsNothing);
+    expect(find.byIcon(Icons.settings_rounded), findsNothing);
+    await tester.tap(find.byKey(const Key('nav-4')));
+    await settle(tester);
+    expect(find.text('الموقع'), findsOneWidget);
+    expect(find.text('عن أُنْس'), findsOneWidget);
+    expect(find.text('مواعيد الأوراد والتنبيه'), findsOneWidget);
     await tester.tap(find.text('مواعيد الأوراد والتنبيه'));
     await settle(tester);
     await settle(tester);
@@ -436,10 +447,7 @@ void main() {
     app.content = Content.parse('{}');
     app.updatePrefs((_) {});
     await settle(tester);
-    expect(find.text('السماع'), findsWidgets);
-    await tester.tap(find.byKey(const Key('nav-4')));
-    await settle(tester);
-    expect(find.text('صوتيات ومرئيات'), findsOneWidget);
+    expect(find.text('السماع'), findsOneWidget);
     expect(find.text('فيديوهات'), findsOneWidget);
     await tester.tap(find.text('السماع'));
     await settle(tester);
@@ -462,8 +470,6 @@ void main() {
 
   testWidgets('the book poems and prayers sit with the awrad', (tester) async {
     await start(tester, size: const Size(390, 2400));
-    await tester.tap(find.byKey(const Key('nav-4')));
-    await settle(tester);
     expect(find.text('منظومات وأدعية'), findsNothing);
     await tester.tap(find.byKey(const Key('nav-1')));
     await settle(tester);
@@ -581,7 +587,9 @@ void main() {
     ];
     final before = shown();
     expect(
-      before.any((s) => RegExp('^(سورة|رواه|رشفات المدام|شرب الكاس)').hasMatch(s)),
+      before.any(
+        (s) => RegExp('^(سورة|رواه|رشفات المدام|شرب الكاس)').hasMatch(s),
+      ),
       isTrue,
     );
     await tester.pump(const Duration(minutes: 1, seconds: 1));
@@ -589,9 +597,7 @@ void main() {
     expect(shown(), isNot(equals(before)));
   });
 
-  testWidgets('the home text changes by itself every minute', (
-    tester,
-  ) async {
+  testWidgets('the home text changes by itself every minute', (tester) async {
     await start(tester, size: const Size(390, 3200));
     for (var i = 0; i < 10 && find.byType(NususCard).evaluate().isEmpty; i++) {
       await settle(tester);
@@ -645,8 +651,7 @@ void main() {
           .every((w) => w.sheikh == 'البروفيسور الشيخ الفاتح الحبر'),
       isTrue,
     );
-    await tester.tap(find.byKey(const Key('nav-4')));
-    await settle(tester);
+    await tester.tap(find.byKey(const Key('nav-0')));
     await settle(tester);
     expect(find.text('المقدمة'), findsNothing);
     expect(find.text('الخاتِمةُ'), findsNothing);
@@ -665,7 +670,7 @@ void main() {
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
-    await tester.tap(find.byTooltip('الإعدادات والمزيد'));
+    await tester.tap(find.byKey(const Key('nav-4')));
     await settle(tester);
     await settle(tester);
     await tester.tap(find.text('عن أُنْس'));
@@ -688,9 +693,6 @@ void main() {
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 2400));
-    await tester.tap(find.byKey(const Key('nav-4')));
-    await settle(tester);
-    await settle(tester);
     await tester.tap(find.text('وصايا'));
     await settle(tester);
     await settle(tester);
@@ -815,7 +817,9 @@ void main() {
   ) async {
     await start(tester);
     final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    nav.push(MaterialPageRoute(builder: (_) => const MawlidScanReader(sammanScan)));
+    nav.push(
+      MaterialPageRoute(builder: (_) => const MawlidScanReader(sammanScan)),
+    );
     await settle(tester);
     expect(find.text('1 / ${sammanScan.pages}'), findsOneWidget);
     await tester.drag(
