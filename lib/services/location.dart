@@ -14,7 +14,17 @@ class Located {
   final LocateStatus status;
   final double lat, lng;
   final String name;
-  const Located(this.status, {this.lat = 0, this.lng = 0, this.name = ''});
+
+  /// رمز البلد (ISO) واسمه، فارغان إن لم يُعرف.
+  final String country, countryName;
+  const Located(
+    this.status, {
+    this.lat = 0,
+    this.lng = 0,
+    this.name = '',
+    this.country = '',
+    this.countryName = '',
+  });
 }
 
 /// تحديد موقع المستخدم من إذن الموقع، مع اسم المكان.
@@ -41,12 +51,14 @@ class LocationService {
           timeLimit: Duration(seconds: 20),
         ),
       );
-      final name = await placeName(pos.latitude, pos.longitude);
+      final place = await placeOf(pos.latitude, pos.longitude);
       return Located(
         LocateStatus.ok,
         lat: pos.latitude,
         lng: pos.longitude,
-        name: name,
+        name: place.name,
+        country: place.country,
+        countryName: place.countryName,
       );
     } catch (e) {
       debugPrint('locate failed: $e');
@@ -54,8 +66,14 @@ class LocationService {
     }
   }
 
-  /// اسم المدينة: من خدمة الهاتف بالعربية، وإلا أقرب مدينة معروفة، وإلا «موقعي الحالي».
-  static Future<String> placeName(double lat, double lng) async {
+  /// اسم المدينة وبلدها: من خدمة الهاتف بالعربية، وإلا أقرب مدينة معروفة، وإلا «موقعي الحالي».
+  static Future<({String name, String country, String countryName})> placeOf(
+    double lat,
+    double lng,
+  ) async {
+    final near = nearestCity(lat, lng);
+    var country = near?.country ?? '';
+    var countryName = near?.countryName ?? '';
     if (!kIsWeb) {
       try {
         final ps = await Geocoding(
@@ -63,21 +81,34 @@ class LocationService {
         ).placemarkFromCoordinates(lat, lng);
         if (ps.isNotEmpty) {
           final p = ps.first;
+          final code = p.isoCountryCode?.trim() ?? '';
+          if (code.isNotEmpty) {
+            country = code.toUpperCase();
+            countryName = p.country?.trim() ?? '';
+          }
           for (final s in [
             p.locality,
             p.subAdministrativeArea,
             p.administrativeArea,
           ]) {
-            if (s != null && s.trim().isNotEmpty) return s.trim();
+            if (s != null && s.trim().isNotEmpty) {
+              return (
+                name: s.trim(),
+                country: country,
+                countryName: countryName,
+              );
+            }
           }
         }
       } catch (e) {
         debugPrint('geocode failed: $e');
       }
     }
-    final near = nearestCity(lat, lng);
-    if (near != null) return near.name;
-    return 'موقعي الحالي';
+    return (
+      name: near?.name ?? 'موقعي الحالي',
+      country: country,
+      countryName: countryName,
+    );
   }
 
   /// أقرب مدينة من القائمة إن كانت على بعد [maxKm] أو أقل.
