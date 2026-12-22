@@ -2,53 +2,56 @@ import 'package:adhan/adhan.dart';
 import 'package:hijri/hijri_calendar.dart';
 
 import '../state/prefs.dart';
+import 'calc_method.dart';
 
 class City {
   final String id;
   final String name;
   final double lat;
   final double lng;
-  const City(this.id, this.name, this.lat, this.lng);
+
+  /// رمز البلد (ISO).
+  final String country;
+  const City(this.id, this.name, this.lat, this.lng, this.country);
+
+  String get countryName => _countryNames[country]!;
 }
 
-const cities = <City>[
-  City('khartoum', 'الخرطوم', 15.5007, 32.5599),
-  City('omdurman', 'أم درمان', 15.6445, 32.4777),
-  City('wadmadani', 'ود مدني', 14.4012, 33.5199),
-  City('portsudan', 'بورتسودان', 19.6158, 37.2164),
-  City('atbara', 'عطبرة', 17.7022, 33.9864),
-  City('kassala', 'كسلا', 15.4510, 36.4000),
-  City('elobeid', 'الأبيض', 13.1833, 30.2167),
-  City('cairo', 'القاهرة', 30.0444, 31.2357),
-  City('makkah', 'مكة المكرمة', 21.4225, 39.8262),
-  City('madinah', 'المدينة المنورة', 24.4672, 39.6111),
-  City('riyadh', 'الرياض', 24.7136, 46.6753),
-  City('dubai', 'دبي', 25.2048, 55.2708),
-  City('doha', 'الدوحة', 25.2854, 51.5310),
-  City('london', 'لندن', 51.5074, -0.1278),
-];
-
-const methods = <String, String>{
-  'egyptian': 'الهيئة المصرية العامة للمساحة',
-  'mwl': 'رابطة العالم الإسلامي',
-  'umm_al_qura': 'أم القرى',
-  'karachi': 'جامعة العلوم الإسلامية بكراتشي',
-  'isna': 'أمريكا الشمالية ISNA',
-  'dubai': 'دبي',
+const _countryNames = {
+  'SD': 'السودان',
+  'EG': 'مصر',
+  'SA': 'السعودية',
+  'AE': 'الإمارات',
+  'QA': 'قطر',
+  'GB': 'بريطانيا',
 };
 
-CalculationParameters _params(Prefs p) {
-  final m = switch (p.method) {
-    'mwl' => CalculationMethod.muslim_world_league,
-    'umm_al_qura' => CalculationMethod.umm_al_qura,
-    'karachi' => CalculationMethod.karachi,
-    'isna' => CalculationMethod.north_america,
-    'dubai' => CalculationMethod.dubai,
-    _ => CalculationMethod.egyptian,
-  };
-  final params = m.getParameters();
-  params.madhab = p.hanafiAsr ? Madhab.hanafi : Madhab.shafi;
-  return params;
+const cities = <City>[
+  City('khartoum', 'الخرطوم', 15.5007, 32.5599, 'SD'),
+  City('omdurman', 'أم درمان', 15.6445, 32.4777, 'SD'),
+  City('wadmadani', 'ود مدني', 14.4012, 33.5199, 'SD'),
+  City('portsudan', 'بورتسودان', 19.6158, 37.2164, 'SD'),
+  City('atbara', 'عطبرة', 17.7022, 33.9864, 'SD'),
+  City('kassala', 'كسلا', 15.4510, 36.4000, 'SD'),
+  City('elobeid', 'الأبيض', 13.1833, 30.2167, 'SD'),
+  City('cairo', 'القاهرة', 30.0444, 31.2357, 'EG'),
+  City('makkah', 'مكة المكرمة', 21.4225, 39.8262, 'SA'),
+  City('madinah', 'المدينة المنورة', 24.4672, 39.6111, 'SA'),
+  City('riyadh', 'الرياض', 24.7136, 46.6753, 'SA'),
+  City('dubai', 'دبي', 25.2048, 55.2708, 'AE'),
+  City('doha', 'الدوحة', 25.2854, 51.5310, 'QA'),
+  City('london', 'لندن', 51.5074, -0.1278, 'GB'),
+];
+
+/// يجعل [c] موقع المستخدم.
+void useCity(Prefs p, City c) {
+  p.cityId = c.id;
+  p.lat = c.lat;
+  p.lng = c.lng;
+  p.placeName = c.name;
+  p.country = c.country;
+  p.countryName = c.countryName;
+  p.locationSet = true;
 }
 
 const prayerKeys = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -126,7 +129,7 @@ class TimesService {
     final pt = PrayerTimes(
       _coords,
       DateComponents(day.year, day.month, day.day),
-      _params(prefs),
+      calcParams(prefs, ramadan: hijriOf(day, prefs.hijriAdjust).m == 9),
     );
     return {
       'fajr': pt.fajr,

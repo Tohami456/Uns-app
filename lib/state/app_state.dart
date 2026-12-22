@@ -10,6 +10,7 @@ import '../data/day_cycle.dart';
 import '../data/fasting.dart';
 import '../data/models.dart';
 import '../data/quran.dart';
+import '../services/calc_method.dart';
 import '../services/location.dart';
 import '../services/notifications.dart';
 import '../services/times.dart';
@@ -136,6 +137,12 @@ class AppState extends ChangeNotifier {
     final r = await LocationService.locate(ask: ask);
     if (r.status == LocateStatus.ok) {
       updatePrefs((p) {
+        // إن تعذّرت معرفة البلد (بلا إنترنت) أبقينا السابق ما لم يبتعد المستخدم.
+        final old = countryOf(p);
+        final near = LocationService.distanceKm(p.lat, p.lng, r.lat, r.lng);
+        final keep = r.country.isEmpty && p.locationSet && near < 100;
+        p.country = keep ? old.code : r.country;
+        p.countryName = keep ? old.name : r.countryName;
         p.cityId = 'gps';
         p.lat = r.lat;
         p.lng = r.lng;
@@ -152,7 +159,8 @@ class AppState extends ChangeNotifier {
     final r = await LocationService.locate(ask: false);
     if (r.status != LocateStatus.ok) return;
     if (LocationService.distanceKm(prefs.lat, prefs.lng, r.lat, r.lng) < 5 &&
-        prefs.placeName != 'موقعي الحالي') {
+        prefs.placeName != 'موقعي الحالي' &&
+        prefs.country.isNotEmpty) {
       return;
     }
     await locate(ask: false);
