@@ -729,7 +729,7 @@ class _EntryRow extends StatelessWidget {
     final VoidCallback? open = mawlid != null
         ? () async {
             if (mawlid == 'samman') {
-              push(context, const SammanScanReader());
+              push(context, const MawlidScanReader(sammanScan));
               return;
             }
             final b = (await MawlidBook.load())

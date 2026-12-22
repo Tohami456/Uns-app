@@ -60,7 +60,7 @@ class MawlidBook {
       _cache ??= rootBundle.loadString('assets/data/mawalid.json').then(parse);
 }
 
-/// تبويب «كتب المولد» في المكتبة.
+/// تبويب «الموالد النبوية» في المكتبة.
 class MawalidScreen extends StatelessWidget {
   const MawalidScreen({super.key});
   @override
@@ -69,7 +69,7 @@ class MawalidScreen extends StatelessWidget {
       body: Column(
         children: [
           const GreenHeader(
-            title: 'كتب المولد',
+            title: 'الموالد النبوية',
             subtitle: 'في مولد الحبيب المصطفى ﷺ',
           ),
           Expanded(
@@ -93,16 +93,16 @@ class MawalidScreen extends StatelessWidget {
                           onTap: () => push(context, MawlidReader(book: b)),
                         ),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: IconRow(
-                        icon: Ic.book,
-                        title: 'مولد السمان',
-                        subtitle:
-                            'الشيخ محمد بن عبد الكريم السمان · نسخة مصورة',
-                        onTap: () => push(context, const SammanScanReader()),
+                    for (final s in mawlidScans)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: IconRow(
+                          icon: Ic.book,
+                          title: s.title,
+                          subtitle: s.subtitle,
+                          onTap: () => push(context, MawlidScanReader(s)),
+                        ),
                       ),
-                    ),
                   ],
                 );
               },
