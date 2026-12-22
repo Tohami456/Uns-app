@@ -115,6 +115,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
+  /// بعد «أتممتُ» ننزل إلى آخر الصفحة ليبقى «التالي» ظاهرًا فوق رسالة الإتمام.
+  void _scrollToEnd() {
+    // بعد الإطار التالي، لأن نص الزر يتغيّر عند الإتمام فقد يتغيّر طول الصفحة.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   bool _watch(ScrollMetrics m) {
     _canGoDown.value = m.extentAfter > 24;
     return false;
@@ -130,6 +143,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     // كل ورد يمكن إتمامه، ولو لم يرتبط بوقت من أوقات اليوم.
     final isWird = s.kind == 'wird';
     final done = isWird && app.isDone(s);
+    // فراغ آخر الصفحة: يسع رسالة «تقبّل الله منك» (ولو في سطرين) فلا تغطي الأزرار.
+    final endSpace = isWird
+        ? MediaQuery.viewPaddingOf(context).bottom +
+              52 +
+              MediaQuery.textScalerOf(context).scale(44)
+        : 72.0;
     final g = widget.group;
     final Section? next;
     if (g != null) {
@@ -204,7 +223,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 listenable: Speech.instance,
                 builder: (context, _) => SingleChildScrollView(
                   controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 72),
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, endSpace),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -216,15 +235,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         title: s.title,
                         under: s.author,
                       ),
-                      if (s.counters.isNotEmpty && s.slot != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(
-                            'اضغط على الذكر المعدود لتعدّه، وينتقل بك التطبيق إلى ما بعده عند تمامه.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: c.muted, fontSize: 12),
-                          ),
-                        ),
                       if (s.items.isEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 20),
@@ -265,6 +275,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                     ),
                                   ),
                                 );
+                              _scrollToEnd();
                             },
                             icon: const Icon(Icons.check),
                             label: Text(
