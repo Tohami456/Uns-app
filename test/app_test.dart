@@ -13,8 +13,10 @@ import 'package:ons/services/times.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
 import 'package:ons/screens/mawlid_scan.dart';
+import 'package:ons/screens/more.dart';
 import 'package:ons/screens/nusus_card.dart';
 import 'package:ons/screens/subha.dart';
+import 'package:ons/screens/tasks.dart';
 import 'package:ons/state/app_state.dart';
 import 'package:ons/state/prefs.dart';
 import 'package:ons/state/stats.dart';
@@ -268,6 +270,25 @@ void main() {
     expect(find.byIcon(Icons.notifications_off_outlined), findsNWidgets(3));
     // يبقى الاختيار محفوظًا إن أعيد تشغيل الجرس.
     expect(app.prefs.soundOf('dhuhr'), 'vibrate');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home services: tasks and reminders open their screens', (
+    tester,
+  ) async {
+    // شاشة ضيقة: الأسماء الستة ظاهرة بلا تجاوز.
+    await start(tester, size: const Size(320, 3000));
+    await tester.tap(find.text('مهامي').first);
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(TasksScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await settle(tester);
+    await tester.tap(find.text('التنبيهات'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(RemindersScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
