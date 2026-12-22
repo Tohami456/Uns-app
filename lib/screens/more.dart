@@ -10,77 +10,10 @@ import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'awrad.dart';
 import 'calc_method.dart';
-import 'calendar.dart';
 import 'location_setup.dart';
-import 'tasks.dart';
-import 'wafa.dart';
 
 void push(BuildContext context, Widget w) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
-
-class MoreScreen extends StatelessWidget {
-  const MoreScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final items = <(String, String, String, Widget)>[
-      (Ic.tasks, 'مهامي', 'قائمة مهامك اليومية', const TasksScreen()),
-      (
-        Ic.bell,
-        'مواعيد الأوراد والتنبيه',
-        'موعد كل وِرد وتنبيهه عند الموعد أو قبله',
-        const RemindersScreen(),
-      ),
-      (
-        Ic.awrad,
-        'الإعدادات',
-        'الموقع وحساب المواقيت والقراءة والمظهر',
-        const SettingsScreen(),
-      ),
-      (
-        Ic.calendar,
-        'التقويم',
-        'التاريخ الهجري والمناسبات',
-        const BarePage('التقويم', CalendarScreen()),
-      ),
-      (
-        Ic.wafa,
-        'وفائي',
-        'متابعة أورادك وإنجازك',
-        const Scaffold(body: WafaScreen()),
-      ),
-      (
-        Ic.heart,
-        'عن أُنْس',
-        'مقدمة الشيخ والتعريف بالتطبيق',
-        const AboutScreen(),
-      ),
-    ];
-    return Scaffold(
-      body: Column(
-        children: [
-          const GreenHeader(title: 'المزيد'),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              children: [
-                for (final it in items)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: IconRow(
-                      icon: it.$1,
-                      title: it.$2,
-                      subtitle: it.$3,
-                      onTap: () => push(context, it.$4),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// صفحة بشريط علوي لشاشة لا تحمل شريطها.
 class BarePage extends StatelessWidget {
@@ -428,161 +361,195 @@ class SettingsScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Column(
         children: [
-          const SecTitle('الموقع'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: cities.any((x) => x.id == p.cityId)
-                        ? p.cityId
-                        : null,
-                    decoration: const InputDecoration(labelText: 'المدينة'),
-                    hint: Text(p.placeName),
-                    items: [
-                      for (final x in cities)
-                        DropdownMenuItem(value: x.id, child: Text(x.name)),
-                    ],
-                    onChanged: (id) {
-                      final x = cities.firstWhere((e) => e.id == id);
-                      app.updatePrefs((p) => useCity(p, x), reschedule: true);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: () => _useGps(context, app),
-                    icon: const Icon(Icons.my_location),
-                    label: const Text('استخدم موقعي الحالي'),
-                  ),
-                ],
-              ),
-            ),
+          const GreenHeader(
+            title: 'الإعدادات',
+            subtitle: 'الموقع والمواقيت والتنبيه والمظهر',
           ),
-          const SecTitle('حساب المواقيت'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const CalcMethodTile(),
-                  seg(
-                    'العصر',
-                    [
-                      (false, 'الجمهور (الظل مثله)'),
-                      (true, 'الحنفي (الظل مثلاه)'),
-                    ],
-                    p.hanafiAsr,
-                    (v) => app.updatePrefs(
-                      (p) => p.hanafiAsr = v,
-                      reschedule: true,
-                    ),
-                  ),
-                  seg(
-                    'تعديل التاريخ الهجري',
-                    [
-                      for (final d in [-2, -1, 0, 1, 2])
-                        (
-                          d,
-                          d == 0
-                              ? 'بلا'
-                              : (d > 0 ? '+${app.num(d)}' : '−${app.num(-d)}'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              children: [
+                const SecTitle('الموقع'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        DropdownButtonFormField<String>(
+                          initialValue: cities.any((x) => x.id == p.cityId)
+                              ? p.cityId
+                              : null,
+                          decoration: const InputDecoration(
+                            labelText: 'المدينة',
+                          ),
+                          hint: Text(p.placeName),
+                          items: [
+                            for (final x in cities)
+                              DropdownMenuItem(
+                                value: x.id,
+                                child: Text(x.name),
+                              ),
+                          ],
+                          onChanged: (id) {
+                            final x = cities.firstWhere((e) => e.id == id);
+                            app.updatePrefs(
+                              (p) => useCity(p, x),
+                              reschedule: true,
+                            );
+                          },
                         ),
-                    ],
-                    p.hijriAdjust,
-                    (v) => app.updatePrefs((p) => p.hijriAdjust = v),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SecTitle('مواعيد الأوراد'),
-          IconRow(
-            icon: Ic.bell,
-            title: 'مواعيد الأوراد والتنبيه',
-            subtitle: 'متى يُقرأ كل وِرد، ومتى يُنبَّه له',
-            onTap: () => push(context, const RemindersScreen()),
-          ),
-          const SecTitle('القراءة والمظهر'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  seg(
-                    'المظهر',
-                    [('auto', 'تلقائي'), ('light', 'نهاري'), ('dark', 'ليلي')],
-                    p.theme,
-                    (v) => app.updatePrefs((p) => p.theme = v),
-                  ),
-                  seg(
-                    'حجم الخط',
-                    [
-                      for (var i = 0; i < 5; i++)
-                        (i, ['ص', 'م', 'ك', 'أكبر', 'الأكبر'][i]),
-                    ],
-                    p.fontStep,
-                    (v) => app.updatePrefs((p) => p.fontStep = v),
-                  ),
-                  seg(
-                    'الأرقام',
-                    [(false, '123'), (true, '١٢٣')],
-                    p.arabicDigits,
-                    (v) => app.updatePrefs((p) => p.arabicDigits = v),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('الانتقال التلقائي إلى الذكر التالي'),
-                    value: p.autoAdvance,
-                    onChanged: (v) => app.updatePrefs((p) => p.autoAdvance = v),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('الاهتزاز عند العدّ'),
-                    value: p.vibrate,
-                    onChanged: (v) => app.updatePrefs((p) => p.vibrate = v),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(foregroundColor: c.danger),
-            onPressed: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('إعادة تعيين أوراد اليوم؟'),
-                  content: const Text(
-                    'سيُمسح العدّ والإتمام لأوراد اليوم فقط.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      child: const Text('إلغاء'),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: () => _useGps(context, app),
+                          icon: const Icon(Icons.my_location),
+                          label: const Text('استخدم موقعي الحالي'),
+                        ),
+                      ],
                     ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text('نعم، امسح'),
-                    ),
-                  ],
+                  ),
                 ),
-              );
-              if (ok == true) app.resetToday();
-            },
-            child: const Text('إعادة تعيين أوراد اليوم'),
+                const SecTitle('حساب المواقيت'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const CalcMethodTile(),
+                        seg(
+                          'العصر',
+                          [
+                            (false, 'الجمهور (الظل مثله)'),
+                            (true, 'الحنفي (الظل مثلاه)'),
+                          ],
+                          p.hanafiAsr,
+                          (v) => app.updatePrefs(
+                            (p) => p.hanafiAsr = v,
+                            reschedule: true,
+                          ),
+                        ),
+                        seg(
+                          'تعديل التاريخ الهجري',
+                          [
+                            for (final d in [-2, -1, 0, 1, 2])
+                              (
+                                d,
+                                d == 0
+                                    ? 'بلا'
+                                    : (d > 0
+                                          ? '+${app.num(d)}'
+                                          : '−${app.num(-d)}'),
+                              ),
+                          ],
+                          p.hijriAdjust,
+                          (v) => app.updatePrefs((p) => p.hijriAdjust = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SecTitle('مواعيد الأوراد'),
+                IconRow(
+                  icon: Ic.bell,
+                  title: 'مواعيد الأوراد والتنبيه',
+                  subtitle: 'متى يُقرأ كل وِرد، ومتى يُنبَّه له',
+                  onTap: () => push(context, const RemindersScreen()),
+                ),
+                const SecTitle('القراءة والمظهر'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        seg(
+                          'المظهر',
+                          [
+                            ('auto', 'تلقائي'),
+                            ('light', 'نهاري'),
+                            ('dark', 'ليلي'),
+                          ],
+                          p.theme,
+                          (v) => app.updatePrefs((p) => p.theme = v),
+                        ),
+                        seg(
+                          'حجم الخط',
+                          [
+                            for (var i = 0; i < 5; i++)
+                              (i, ['ص', 'م', 'ك', 'أكبر', 'الأكبر'][i]),
+                          ],
+                          p.fontStep,
+                          (v) => app.updatePrefs((p) => p.fontStep = v),
+                        ),
+                        seg(
+                          'الأرقام',
+                          [(false, '123'), (true, '١٢٣')],
+                          p.arabicDigits,
+                          (v) => app.updatePrefs((p) => p.arabicDigits = v),
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text(
+                            'الانتقال التلقائي إلى الذكر التالي',
+                          ),
+                          value: p.autoAdvance,
+                          onChanged: (v) =>
+                              app.updatePrefs((p) => p.autoAdvance = v),
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('الاهتزاز عند العدّ'),
+                          value: p.vibrate,
+                          onChanged: (v) =>
+                              app.updatePrefs((p) => p.vibrate = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: c.danger),
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('إعادة تعيين أوراد اليوم؟'),
+                        content: const Text(
+                          'سيُمسح العدّ والإتمام لأوراد اليوم فقط.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('إلغاء'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('نعم، امسح'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (ok == true) app.resetToday();
+                  },
+                  child: const Text('إعادة تعيين أوراد اليوم'),
+                ),
+                const SizedBox(height: 18),
+                const SecTitle('عن التطبيق'),
+                IconRow(
+                  icon: Ic.heart,
+                  title: 'عن أُنْس',
+                  subtitle: 'مقدمة الشيخ والتعريف بالتطبيق',
+                  onTap: () => push(context, const AboutScreen()),
+                ),
+                const SizedBox(height: 8),
+                const _VersionCard(),
+              ],
+            ),
           ),
-          const SizedBox(height: 18),
-          const SecTitle('عن التطبيق'),
-          const _VersionCard(),
         ],
       ),
     );

@@ -11,7 +11,7 @@ class CycleEntry {
   /// متى يظهر في «أوراد اليوم»؛ بلا قاعدة يظهر كل يوم.
   final When? when;
 
-  /// كتاب مولد يُفتح من المكتبة بدل أقسام الأوراد.
+  /// كتاب مولد يُفتح مباشرة بدل أقسام الأوراد.
   final String? mawlid;
 
   const CycleEntry(this.label, this.ids, {this.when, this.mawlid});

@@ -60,7 +60,7 @@ class MawlidBook {
       _cache ??= rootBundle.loadString('assets/data/mawalid.json').then(parse);
 }
 
-/// تبويب «الموالد النبوية» في المكتبة.
+/// تبويب «الموالد النبوية».
 class MawalidScreen extends StatelessWidget {
   const MawalidScreen({super.key});
   @override
