@@ -5,7 +5,7 @@ import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
 
-/// تقويم هجري مع التاريخ الميلادي والمناسبات.
+/// تقويم بالشهر الهجري أو الميلادي، مع التاريخ المقابل والمناسبات.
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
   @override
@@ -13,26 +13,48 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  int offset = 0; // بالأشهر الهجرية
+  /// يوم يقع في الشهر المعروض، هجريًّا كان العرض أو ميلاديًّا.
+  DateTime shown = dateOnly(DateTime.now());
   DateTime? selected;
 
-  /// أول يوم ميلادي في الشهر الهجري المطلوب.
-  DateTime _monthStart(int adj) {
-    var d = dateOnly(DateTime.now());
-    var h = hijriOf(d, adj);
-    d = d.subtract(Duration(days: h.d - 1));
-    for (var i = 0; i < offset.abs(); i++) {
-      if (offset > 0) {
-        d = d.add(const Duration(days: 30));
-        h = hijriOf(d, adj);
-        d = d.subtract(Duration(days: h.d - 1));
-      } else {
-        d = d.subtract(const Duration(days: 1));
-        h = hijriOf(d, adj);
-        d = d.subtract(Duration(days: h.d - 1));
-      }
+  static DateTime _plus(DateTime d, int days) =>
+      DateTime(d.year, d.month, d.day + days);
+
+  /// أيام الشهر (الهجري أو الميلادي) الذي يقع فيه [shown].
+  List<DateTime> _monthDays(bool greg, int adj) {
+    if (greg) {
+      final n = DateTime(shown.year, shown.month + 1, 0).day;
+      return [
+        for (var i = 1; i <= n; i++) DateTime(shown.year, shown.month, i),
+      ];
     }
-    return d;
+    final first = _plus(shown, 1 - hijriOf(shown, adj).d);
+    final m = hijriOf(first, adj).m;
+    return [for (var d = first; hijriOf(d, adj).m == m; d = _plus(d, 1)) d];
+  }
+
+  /// يبدّل العرض ويبقى على اليوم المختار إن كان ظاهرًا، وإلا فعلى الشهر المعروض.
+  void _setGreg(AppState app, List<DateTime> days, bool greg) {
+    final sel = selected ?? dateOnly(DateTime.now());
+    shown = days.contains(sel) ? sel : days[days.length ~/ 2];
+    app.updatePrefs((p) => p.calendarGreg = greg);
+  }
+
+  /// اسم الشهر وسنته، أو الشهران إن امتدّت الأيام على شهرين.
+  String _hijriTitle(AppState app, List<DateTime> days, int adj) {
+    final a = hijriOf(days.first, adj), b = hijriOf(days.last, adj);
+    if (a.m == b.m) return '${a.monthName} ${app.num(a.y)}هـ';
+    final y = a.y == b.y ? '' : ' ${app.num(a.y)}';
+    return '${a.monthName}$y – ${b.monthName} ${app.num(b.y)}هـ';
+  }
+
+  String _gregTitle(AppState app, List<DateTime> days) {
+    final a = days.first, b = days.last;
+    if (a.month == b.month) {
+      return '${gregMonths[a.month - 1]} ${app.num(a.year)}م';
+    }
+    final y = a.year == b.year ? '' : ' ${app.num(a.year)}';
+    return '${gregMonths[a.month - 1]}$y – ${gregMonths[b.month - 1]} ${app.num(b.year)}م';
   }
 
   @override
@@ -40,19 +62,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final app = AppScope.of(context);
     final c = context.c;
     final adj = app.prefs.hijriAdjust;
-    final start = _monthStart(adj);
-    final h0 = hijriOf(start, adj);
-    final days = <DateTime>[];
-    for (
-      var d = start;
-      hijriOf(d, adj).m == h0.m;
-      d = d.add(const Duration(days: 1))
-    ) {
-      days.add(d);
-    }
+    final greg = app.prefs.calendarGreg;
+    final days = _monthDays(greg, adj);
+    final hijriTitle = _hijriTitle(app, days, adj);
+    final gregTitle = _gregTitle(app, days);
     final today = dateOnly(DateTime.now());
     // الأحد أول الأسبوع
-    final lead = start.weekday % 7;
+    final lead = days.first.weekday % 7;
     final events = <(DateTime, List<String>)>[
       for (final d in days)
         if (occasionsOf(hijriOf(d, adj)).isNotEmpty)
@@ -65,17 +81,30 @@ class _CalendarScreenState extends State<CalendarScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
+          SegmentedButton<bool>(
+            key: const Key('cal-mode'),
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('هجري')),
+              ButtonSegment(value: true, label: Text('ميلادي')),
+            ],
+            selected: {greg},
+            onSelectionChanged: (v) => _setGreg(app, days, v.first),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               IconButton(
-                onPressed: () => setState(() => offset--),
+                onPressed: () => setState(() => shown = _plus(days.first, -1)),
                 icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
                 child: Column(
                   children: [
                     Text(
-                      '${h0.monthName} ${app.num(h0.y)}هـ',
+                      greg ? gregTitle : hijriTitle,
+                      key: const Key('cal-title'),
+                      textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontFamily: fDisplay,
                         fontSize: 20,
@@ -83,14 +112,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       ),
                     ),
                     Text(
-                      '${gregMonths[days.first.month - 1]}${days.first.month != days.last.month ? ' – ${gregMonths[days.last.month - 1]}' : ''} ${app.num(days.last.year)}',
+                      greg ? hijriTitle : gregTitle,
                       style: TextStyle(color: c.muted, fontSize: 12),
                     ),
                   ],
                 ),
               ),
               IconButton(
-                onPressed: () => setState(() => offset++),
+                onPressed: () => setState(() => shown = _plus(days.last, 1)),
                 icon: const Icon(Icons.chevron_right),
               ),
             ],
@@ -151,11 +180,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 builder: (context) {
                   final h = hijriOf(sel, adj);
                   final o = occasionsOf(h);
+                  final hijri =
+                      '${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ';
+                  final gregorian =
+                      '${app.num(sel.day)} ${gregMonths[sel.month - 1]} ${app.num(sel.year)}م';
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${weekdays[sel.weekday - 1]} ${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ',
+                        '${weekdays[sel.weekday - 1]} ${greg ? gregorian : hijri}',
                         style: const TextStyle(
                           fontFamily: fDisplay,
                           fontSize: 16,
@@ -163,7 +196,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                       ),
                       Text(
-                        '${app.num(sel.day)} ${gregMonths[sel.month - 1]} ${app.num(sel.year)}م',
+                        greg ? hijri : gregorian,
                         style: TextStyle(color: c.muted, fontSize: 13),
                       ),
                       if (o.isNotEmpty) ...[
@@ -268,6 +301,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   ) {
     final c = context.c;
     final h = hijriOf(d, app.prefs.hijriAdjust);
+    final greg = app.prefs.calendarGreg;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => setState(() => selected = d),
@@ -293,7 +327,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    app.num(h.d),
+                    app.num(greg ? d.day : h.d),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -301,7 +335,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     ),
                   ),
                   Text(
-                    app.num(d.day),
+                    app.num(greg ? h.d : d.day),
                     style: TextStyle(
                       fontSize: 10,
                       color: isToday ? c.lite : c.muted,

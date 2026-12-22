@@ -570,36 +570,51 @@ class _Realm extends StatelessWidget {
   }
 }
 
+/// الخدمات في شبكة من صفين، ثلاثٌ في كل صف.
 class _Services extends StatelessWidget {
   const _Services();
   @override
   Widget build(BuildContext context) {
-    Widget tile(String icon, String label, VoidCallback onTap) =>
-        Expanded(child: _Tile(icon, label, onTap));
-    return Row(
+    Widget row(List<_Tile> tiles) => Row(
       children: [
-        tile(
-          Ic.compass,
-          'القبلة',
-          () => push(context, const BarePage('القبلة', QiblaScreen())),
-        ),
-        const SizedBox(width: 10),
-        tile(
-          Ic.calendar,
-          'التقويم',
-          () => push(context, const BarePage('التقويم', CalendarScreen())),
-        ),
-        const SizedBox(width: 10),
-        tile(
-          Ic.clock,
-          'مواقيت الصلاة',
-          () => push(
-            context,
-            const BarePage('مواقيت الصلاة', PrayerTimesScreen()),
+        for (final (i, t) in tiles.indexed) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: t),
+        ],
+      ],
+    );
+    return Column(
+      children: [
+        row([
+          _Tile(
+            Ic.compass,
+            'القبلة',
+            () => push(context, const BarePage('القبلة', QiblaScreen())),
           ),
-        ),
-        const SizedBox(width: 10),
-        tile(Ic.mosque, 'المساجد', () => openNearbyMosques(context)),
+          _Tile(
+            Ic.calendar,
+            'التقويم',
+            () => push(context, const BarePage('التقويم', CalendarScreen())),
+          ),
+          _Tile(
+            Ic.clock,
+            'مواقيت الصلاة',
+            () => push(
+              context,
+              const BarePage('مواقيت الصلاة', PrayerTimesScreen()),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        row([
+          _Tile(Ic.mosque, 'المساجد', () => openNearbyMosques(context)),
+          _Tile(Ic.tasks, 'مهامي', () => push(context, const TasksScreen())),
+          _Tile(
+            Ic.bell,
+            'التنبيهات',
+            () => push(context, const RemindersScreen()),
+          ),
+        ]),
       ],
     );
   }
@@ -729,7 +744,7 @@ class _EntryRow extends StatelessWidget {
     final VoidCallback? open = mawlid != null
         ? () async {
             if (mawlid == 'samman') {
-              push(context, const SammanScanReader());
+              push(context, const MawlidScanReader(sammanScan));
               return;
             }
             final b = (await MawlidBook.load())

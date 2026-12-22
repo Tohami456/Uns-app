@@ -12,9 +12,18 @@ class Prefs {
 
   /// هل حُدّد الموقع (تلقائيًا أو يدويًا)؟ إن لم يُحدّد سُئل المستخدم عند التشغيل.
   bool locationSet;
+
+  /// بلد الموقع: رمزه (ISO) واسمه. فارغ إن لم يُعرف بعد.
+  String country;
+  String countryName;
+
+  /// طريقة حساب المواقيت: auto (حسب البلد)، أو معرّف طريقة اختارها المستخدم.
   String method;
   bool hanafiAsr;
   int hijriAdjust; // -2..2
+
+  /// عرض التقويم بالشهر الميلادي، والأصل الهجري.
+  bool calendarGreg;
   bool autoAdvance;
   bool vibrate;
 
@@ -42,9 +51,12 @@ class Prefs {
     this.lng = 32.5599,
     this.placeName = 'الخرطوم',
     this.locationSet = false,
-    this.method = 'egyptian',
+    this.country = '',
+    this.countryName = '',
+    this.method = 'auto',
     this.hanafiAsr = false,
     this.hijriAdjust = 0,
+    this.calendarGreg = false,
     this.autoAdvance = true,
     this.vibrate = true,
     this.fastRemind = true,
@@ -90,7 +102,7 @@ class Prefs {
     'nabi': (on: true, before: 0),
   };
 
-  static const version = 2;
+  static const version = 3;
 
   Map<String, dynamic> toJson() => {
     'v': version,
@@ -102,9 +114,12 @@ class Prefs {
     'lng': lng,
     'placeName': placeName,
     'locationSet': locationSet,
+    'country': country,
+    'countryName': countryName,
     'method': method,
     'hanafiAsr': hanafiAsr,
     'hijriAdjust': hijriAdjust,
+    'calendarGreg': calendarGreg,
     'autoAdvance': autoAdvance,
     'vibrate': vibrate,
     'fastRemind': fastRemind,
@@ -125,12 +140,14 @@ class Prefs {
         before: (v['before'] as num?)?.toInt() ?? 0,
       );
     });
+    final v = (j['v'] as num?) ?? 1;
+    final method = j['method'] as String? ?? 'auto';
     return Prefs(
       theme: j['theme'] as String? ?? 'auto',
       fontStep: (j['fontStep'] as num?)?.toInt() ?? 2,
       // الإصدار ٢ جعل الأرقام العربية هي الأصل، فلا نعتدّ بالقيمة المحفوظة قبله.
       arabicDigits:
-          ((j['v'] as num?) ?? 1) < version || j['arabicDigits'] == true,
+          v < 2 || j['arabicDigits'] == true,
       cityId: j['cityId'] as String? ?? 'khartoum',
       lat: (j['lat'] as num?)?.toDouble() ?? 15.5007,
       lng: (j['lng'] as num?)?.toDouble() ?? 32.5599,
@@ -141,9 +158,13 @@ class Prefs {
           (j['locationSet'] == null &&
               j['cityId'] != null &&
               j['cityId'] != 'khartoum'),
-      method: j['method'] as String? ?? 'egyptian',
+      country: j['country'] as String? ?? '',
+      countryName: j['countryName'] as String? ?? '',
+      // قبل الإصدار ٣ كانت المصرية هي الأصل لا اختيارًا، فتصير تلقائية.
+      method: v < 3 && method == 'egyptian' ? 'auto' : method,
       hanafiAsr: j['hanafiAsr'] == true,
       hijriAdjust: (j['hijriAdjust'] as num?)?.toInt() ?? 0,
+      calendarGreg: j['calendarGreg'] == true,
       autoAdvance: j['autoAdvance'] != false,
       vibrate: j['vibrate'] != false,
       fastRemind: j['fastRemind'] != false,

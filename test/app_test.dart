@@ -13,8 +13,10 @@ import 'package:ons/services/times.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
 import 'package:ons/screens/mawlid_scan.dart';
+import 'package:ons/screens/more.dart';
 import 'package:ons/screens/nusus_card.dart';
 import 'package:ons/screens/subha.dart';
+import 'package:ons/screens/tasks.dart';
 import 'package:ons/state/app_state.dart';
 import 'package:ons/state/prefs.dart';
 import 'package:ons/state/stats.dart';
@@ -221,7 +223,7 @@ void main() {
     final app = await start(tester, size: const Size(390, 3600));
     // محتويات المكتبة أيقونات مباشرة في آخر الرئيسية بلا عنوان ولا تصنيف.
     expect(find.text('من رحاب المسيد'), findsNothing);
-    expect(find.text('كتب المولد'), findsOneWidget);
+    expect(find.text('الموالد النبوية'), findsOneWidget);
     expect(find.text('الكتب'), findsNothing);
     expect(find.text('صوتيات ومرئيات'), findsNothing);
     expect(find.textContaining('وردي اليوم'), findsOneWidget);
@@ -268,6 +270,25 @@ void main() {
     expect(find.byIcon(Icons.notifications_off_outlined), findsNWidgets(3));
     // يبقى الاختيار محفوظًا إن أعيد تشغيل الجرس.
     expect(app.prefs.soundOf('dhuhr'), 'vibrate');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home services: tasks and reminders open their screens', (
+    tester,
+  ) async {
+    // شاشة ضيقة: الأسماء الستة ظاهرة بلا تجاوز.
+    await start(tester, size: const Size(320, 3000));
+    await tester.tap(find.text('مهامي').first);
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(TasksScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    await settle(tester);
+    await tester.tap(find.text('التنبيهات'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(RemindersScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -698,14 +719,14 @@ void main() {
   ) async {
     await start(tester);
     final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    nav.push(MaterialPageRoute(builder: (_) => const SammanScanReader()));
+    nav.push(MaterialPageRoute(builder: (_) => const MawlidScanReader(sammanScan)));
     await settle(tester);
-    expect(find.text('1 / $sammanPages'), findsOneWidget);
+    expect(find.text('1 / ${sammanScan.pages}'), findsOneWidget);
     await tester.drag(
-      find.byKey(const Key('samman-pages')),
+      find.byKey(const Key('scan-pages')),
       const Offset(500, 0),
     );
     await tester.pumpAndSettle();
-    expect(find.text('2 / $sammanPages'), findsOneWidget);
+    expect(find.text('2 / ${sammanScan.pages}'), findsOneWidget);
   });
 }

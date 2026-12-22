@@ -89,13 +89,7 @@ class _ManualCitySheet extends StatelessWidget {
                     ListTile(
                       title: Text(x.name),
                       onTap: () {
-                        app.updatePrefs((p) {
-                          p.cityId = x.id;
-                          p.lat = x.lat;
-                          p.lng = x.lng;
-                          p.placeName = x.name;
-                          p.locationSet = true;
-                        }, reschedule: true);
+                        app.updatePrefs((p) => useCity(p, x), reschedule: true);
                         Navigator.pop(context);
                       },
                     ),
