@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../state/app_state.dart';
+import '../services/originals.dart';
 import '../ui/theme.dart';
+import 'original.dart';
 
 // الدواوين الشعرية: «رشفات المدام» (assets/data/diwan.json)
 // و«شرب الكاس» (assets/data/diwan_sharb.json).
@@ -15,8 +17,14 @@ class DiwanInfo {
   final String asset, title, byline, about;
   /// ديوان لشاعر واحد: لا يُكرَّر اسمه تحت كل قصيدة.
   final bool oneAuthor;
+  /// الأصل المطبوع (PDF يُحمَّل عند الطلب)، ملف لكل جزء إن تعددت الأجزاء.
+  final List<OriginalPdf> pdfs;
   const DiwanInfo(this.asset, this.title, this.byline, this.about,
-      {this.oneAuthor = false});
+      {this.oneAuthor = false, this.pdfs = const []});
+
+  /// ملف الأصل الذي فيه القصيدة.
+  OriginalPdf? pdfFor(Poem p) =>
+      pdfs.where((f) => f.part == null || f.part == p.letter).firstOrNull;
 }
 
 /// عدد الأبيات بصيغته العربية: بيت واحد، بيتان، ٣ أبيات، ١١ بيتًا.
@@ -27,12 +35,15 @@ String versesLabel(AppState app, int n) => switch (n) {
   _ => '${app.num(n)} بيتًا',
 };
 
+const rashafatPdf = OriginalPdf('rashafat-almudam.pdf', sizeMb: 45, offset: 2);
+
 const diwans = [
   DiwanInfo(
     'assets/data/diwan.json',
     'رشفات المدام',
     'للشيخ قريب الله',
     'قصائد مرتبة على حروف القافية، مع البحث بالقصيدة أو البيت',
+    pdfs: [rashafatPdf],
   ),
   DiwanInfo(
     'assets/data/diwan_sharb.json',
@@ -40,6 +51,12 @@ const diwans = [
     'للشيخ عبد المحمود نور الدائم',
     'مشكول كما طُبع، مع البحث بالقصيدة أو البيت',
     oneAuthor: true,
+    pdfs: [
+      OriginalPdf('sharb-alkas-1.pdf', sizeMb: 16, part: 'الجزء الأول'),
+      // صفحة المطبوع ٨ ليست في النسخة المصوّرة، فيتغير الفرق بعدها.
+      OriginalPdf('sharb-alkas-2.pdf', sizeMb: 15, offset: -1,
+          offsetsFrom: {9: -2}, part: 'الجزء الثاني'),
+    ],
   ),
 ];
 
@@ -228,7 +245,8 @@ class DiwansScreen extends StatelessWidget {
 class DiwanScreen extends StatefulWidget {
   final DiwanInfo info;
   const DiwanScreen({super.key, this.info = const DiwanInfo(
-    'assets/data/diwan.json', 'رشفات المدام', 'للشيخ قريب الله', '')});
+    'assets/data/diwan.json', 'رشفات المدام', 'للشيخ قريب الله', '',
+    pdfs: [rashafatPdf])});
   @override
   State<DiwanScreen> createState() => _DiwanScreenState();
 }
@@ -282,7 +300,13 @@ class _DiwanScreenState extends State<DiwanScreen> {
                 title: d.title,
                 under: '${widget.info.byline}، ${app.num(d.poems.length)} قصيدة',
               ),
-              const SizedBox(height: 12),
+              for (final f in widget.info.pdfs)
+                OriginalButton(
+                  pdf: f,
+                  title: widget.info.title,
+                  label: f.part == null ? null : 'عرض الأصل المطبوع: ${f.part}',
+                ),
+              if (widget.info.pdfs.isEmpty) const SizedBox(height: 12),
               TextField(
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
@@ -368,7 +392,7 @@ class _DiwanScreenState extends State<DiwanScreen> {
           ),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => PoemScreen(poem: p, focus: hit?.n),
+              builder: (_) => PoemScreen(poem: p, focus: hit?.n, info: widget.info),
             ),
           ),
         ),
@@ -380,7 +404,8 @@ class _DiwanScreenState extends State<DiwanScreen> {
 class PoemScreen extends StatefulWidget {
   final Poem poem;
   final int? focus;
-  const PoemScreen({super.key, required this.poem, this.focus});
+  final DiwanInfo? info;
+  const PoemScreen({super.key, required this.poem, this.focus, this.info});
   @override
   State<PoemScreen> createState() => _PoemScreenState();
 }
@@ -429,7 +454,14 @@ class _PoemScreenState extends State<PoemScreen> {
                   under:
                       '${p.author}${p.page != null ? '، ص ${app.num(p.page!)}' : ''}',
                 ),
-                const SizedBox(height: 10),
+                if (widget.info?.pdfFor(p) != null && p.page != null)
+                  OriginalButton(
+                    pdf: widget.info!.pdfFor(p)!,
+                    title: widget.info!.title,
+                    page: p.page,
+                  )
+                else
+                  const SizedBox(height: 10),
                 for (final v in p.verses)
                   Container(
                     key: v.n == widget.focus ? _focusKey : null,
