@@ -6,6 +6,7 @@ import '../data/content.dart';
 import '../data/day_cycle.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
+import '../state/stats.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'awrad.dart';
@@ -19,6 +20,7 @@ import 'occasions.dart';
 import 'reader.dart';
 import 'tasks.dart';
 import 'times.dart';
+import 'wafa.dart';
 
 String fmtCountdown(AppState app, Duration d) {
   final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
@@ -155,7 +157,6 @@ class _Header extends StatelessWidget {
     final c = context.c;
     final np = app.times.nextPrayer(now);
     final occ = occasionsOf(hijriOf(now, app.prefs.hijriAdjust));
-    final done = dayCycle.where((w) => app.cyclePct(w) >= 1).length;
     const soft = Color(0xFFE4F3EB);
 
     return GreenPanel(
@@ -186,38 +187,9 @@ class _Header extends StatelessWidget {
             const SizedBox(height: 14),
             _CycleStrip(now: now),
             // ملخص الدوائر تحتها مباشرة، ثم الصلاة القادمة.
-            const SizedBox(height: 4),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 6,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < dayCycle.length; i++)
-                      Container(
-                        width: 14,
-                        height: 14,
-                        margin: const EdgeInsets.only(left: 4),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: i < done
-                              ? null
-                              : Colors.white.withValues(alpha: .22),
-                          gradient: i < done ? beadGradient : null,
-                        ),
-                      ),
-                  ],
-                ),
-                Text(
-                  'وردي اليوم: ${app.num(done)} من ${app.num(dayCycle.length)}',
-                  style: TextStyle(color: c.lite, fontSize: 13),
-                ),
-              ],
-            ),
-            Divider(color: Colors.white.withValues(alpha: .2), height: 26),
+            const SizedBox(height: 2),
+            _DayProgress(now: now),
+            Divider(color: Colors.white.withValues(alpha: .2), height: 18),
             if (np != null)
               Row(
                 children: [
@@ -252,6 +224,167 @@ class _Header extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// تقدّم ورد اليوم تحت الدوائر: خط ذهبي، ثم نسبته، ثم «وفائي» مصغّرًا.
+class _DayProgress extends StatelessWidget {
+  final DateTime now;
+  const _DayProgress({required this.now});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final v = app.dayPct(now);
+    // بلا تقريب إلى أعلى، فلا تظهر المئة إلا عند التمام.
+    final pct = '${app.num((v * 100 + 1e-6).floor())}٪';
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            label: 'ورد اليوم',
+            value: pct,
+            child: ExcludeSemantics(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: v),
+                      duration: const Duration(milliseconds: 600),
+                      curve: Curves.easeOut,
+                      builder: (_, t, _) => CustomPaint(
+                        size: const Size.fromHeight(8),
+                        painter: GoldLinePainter(t),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    pct,
+                    key: const Key('day-pct'),
+                    style: TextStyle(
+                      color: c.lite,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Semantics(
+          button: true,
+          label: 'وفائي، إنجاز آخر سبعة أيام',
+          child: InkWell(
+            key: const Key('home-wafa'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => push(context, const Scaffold(body: WafaScreen())),
+            child: ExcludeSemantics(
+              child: SizedBox(
+                width: 56,
+                height: 48,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CustomPaint(
+                      size: const Size(40, 22),
+                      painter: MiniWafaPainter([
+                        for (final d in lastDays(now)) app.dayPct(d),
+                      ]),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'وفائي',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// خط ذهبي يمتلئ من اليمين، فاتح في أوله ويزداد عمقًا إلى اليسار.
+/// التدرج على طول الخط كله، فيعمق اللون كلما تقدّم الورد.
+class GoldLinePainter extends CustomPainter {
+  final double value;
+  const GoldLinePainter(this.value);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Radius.circular(size.height / 2);
+    final all = Offset.zero & size;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(all, r),
+      Paint()..color = Colors.white.withValues(alpha: .2),
+    );
+    if (value <= 0) return;
+    // لا يقل المملوء عن دائرة، ليظهر أول التقدم.
+    final w = (size.width * value).clamp(size.height, size.width);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(size.width - w, 0, size.width, size.height),
+        r,
+      ),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.centerRight,
+          end: Alignment.centerLeft,
+          colors: [Color(0xFFFFF0B8), Color(0xFFE3B23C), Color(0xFFB87A14)],
+        ).createShader(all),
+    );
+  }
+
+  @override
+  bool shouldRepaint(GoldLinePainter old) => old.value != value;
+}
+
+/// «وفائي» مصغّرًا: عمود لكل يوم من آخر سبعة، من اليمين (الأقدم) إلى اليوم.
+class MiniWafaPainter extends CustomPainter {
+  final List<double> days;
+  const MiniWafaPainter(this.days);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final step = size.width / days.length, w = step - 2;
+    for (final (i, v) in days.indexed) {
+      final x = size.width - (i + 1) * step + 1;
+      RRect bar(double h) => RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, size.height - h, w, h),
+        const Radius.circular(1.5),
+      );
+      canvas.drawRRect(
+        bar(size.height),
+        Paint()..color = Colors.white.withValues(alpha: .16),
+      );
+      if (v <= 0) continue;
+      canvas.drawRRect(
+        bar((size.height * v).clamp(2, size.height)),
+        Paint()
+          ..color = i == days.length - 1
+              ? const Color(0xFFFFE08A)
+              : const Color(0xFFE3B23C),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(MiniWafaPainter old) {
+    for (var i = 0; i < days.length; i++) {
+      if (old.days[i] != days[i]) return true;
+    }
+    return false;
   }
 }
 

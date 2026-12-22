@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -29,12 +30,52 @@ class NususCard extends StatefulWidget {
   State<NususCard> createState() => _NususCardState();
 }
 
-class _NususCardState extends State<NususCard> {
+class _NususCardState extends State<NususCard> with WidgetsBindingObserver {
+  /// مدة بقاء كل نص قبل أن يتبدّل وحده.
+  static const _every = Duration(minutes: 1);
+
   // يبدأ من موضع مختلف في كل فتح للتطبيق.
   int _n = Random().nextInt(1 << 16);
   final Future<NususLibrary> _library = rootBundle
       .loadString('assets/data/nusus.json', cache: false)
       .then(NususLibrary.parse);
+  Timer? _timer;
+  DateTime _since = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _restartTimer();
+  }
+
+  void _restartTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(_every, (_) => _next());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// يعرض النص التالي ويبدأ عدّ المدة من جديد.
+  void _next([int by = 1]) {
+    if (!mounted) return;
+    _since = DateTime.now();
+    _restartTimer();
+    setState(() => _n += by);
+  }
+
+  /// عند العودة إلى التطبيق بعد غياب: يتقدّم بعدد المدد التي مضت.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final gone = DateTime.now().difference(_since).inMinutes;
+    if (gone >= _every.inMinutes) _next(gone ~/ _every.inMinutes);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,18 +89,15 @@ class _NususCardState extends State<NususCard> {
         if (p == null) return const SizedBox.shrink();
         return Card(
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => setState(() => _n++),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: _NassView(
-                  key: ValueKey(p.nass.id),
-                  pick: p,
-                  c: c,
-                  num: app.num,
-                ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: _NassView(
+                key: ValueKey(p.nass.id),
+                pick: p,
+                c: c,
+                num: app.num,
               ),
             ),
           ),
@@ -134,18 +172,10 @@ class _NassView extends StatelessWidget {
       children: [
         body,
         const SizedBox(height: 4),
-        Row(
-          children: [
-            Icon(Icons.autorenew_rounded, size: 16, color: c.muted),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                num(n.source),
-                textAlign: TextAlign.end,
-                style: TextStyle(color: c.muted, fontSize: 12, height: 1.6),
-              ),
-            ),
-          ],
+        Text(
+          num(n.source),
+          textAlign: TextAlign.end,
+          style: TextStyle(color: c.muted, fontSize: 12, height: 1.6),
         ),
       ],
     );

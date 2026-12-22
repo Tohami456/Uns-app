@@ -63,6 +63,9 @@ const _oldIds = [
 /// سرعة الجرد: ألف عدّة في الدقيقة.
 const jardInterval = Duration(milliseconds: 60);
 
+/// عدد الأيام التي يُحفظ إنجازها، وتكفي أربعة أسابيع في «وفائي».
+const historyDays = 35;
+
 /// حالة السبحة. العدّ محفوظ لكل يوم، فيبدأ كل يوم من الصفر عند منتصف الليل
 /// ويبقى عدّ الأيام السابقة إنجازًا في «وفائي».
 class SubhaState {
@@ -101,7 +104,7 @@ class SubhaState {
     final l = log.putIfAbsent(day, () => List.filled(subhaFormulas.length, 0));
     l[k] = v;
     final days = log.keys.toList()..sort();
-    while (days.length > 14) {
+    while (days.length > historyDays) {
       log.remove(days.removeAt(0));
     }
   }
