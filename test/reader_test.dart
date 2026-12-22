@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -148,6 +151,77 @@ void main() {
     await tester.tap(done);
     await tester.pump();
     expect(app.isDone(sec), isTrue);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('the completion message never covers the next button', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.padding = const FakeViewPadding(bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 48);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    SharedPreferences.setMockInitialValues({});
+    final app = AppState();
+    await tester.runAsync(() async {
+      // خطوط التطبيق الفعلية، ليكون عدد أسطر الرسالة كما على الجهاز.
+      final fonts =
+          jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+      for (final f in fonts) {
+        final loader = FontLoader(f['family'] as String);
+        for (final x in f['fonts'] as List) {
+          loader.addFont(rootBundle.load(x['asset'] as String));
+        }
+        await loader.load();
+      }
+      await app.init();
+    });
+    // أطول العناوين: رسالته أكثر أسطرًا.
+    final slotted = app.book.sections.where((s) => s.slot != null).toList();
+    final sec = slotted
+        .take(slotted.length - 1) // الأخير لا «التالي» بعده
+        .where((s) => s.kind == 'wird')
+        .reduce((a, b) => b.title.length > a.title.length ? b : a);
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: ReaderScreen(section: sec),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final done = find.text('أتممتُ هذا الورد');
+    await tester.ensureVisible(done);
+    await tester.pump();
+    await tester.tap(done);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    final next = find.byType(OutlinedButton);
+    // الجزء المرئي من الرسالة (SnackBar نفسه قد يشمل هامشًا حوله).
+    final message = find.descendant(
+      of: find.byType(SnackBar),
+      matching: find.byType(Material),
+    );
+    expect(
+      tester.getRect(next).bottom,
+      lessThanOrEqualTo(tester.getRect(message.first).top),
+    );
+    await tester.tap(next);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      tester.widget<ReaderScreen>(find.byType(ReaderScreen).last).section.id,
+      isNot(sec.id),
+    );
     await tester.pump(const Duration(seconds: 5));
   });
 
