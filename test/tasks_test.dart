@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ons/screens/calendar.dart';
 import 'package:ons/screens/tasks.dart';
+import 'package:ons/services/times.dart';
+import 'package:ons/state/prefs.dart';
 import 'package:ons/state/tasks.dart';
 
 import 'app_test.dart' show start, settle;
@@ -200,5 +202,47 @@ void main() {
     await tester.tap(find.byKey(Key('cal-task-${tomorrow.day}')));
     await settle(tester);
     expect(find.text('مهمة الغد'), findsOneWidget);
+  });
+
+  testWidgets('calendar switches between hijri and gregorian months', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    final nav = tester.element(find.byType(Scaffold).first);
+    Navigator.of(nav).push(
+      MaterialPageRoute(builder: (_) => const Scaffold(body: CalendarScreen())),
+    );
+    await settle(tester);
+    final now = DateTime.now();
+    final h = hijriOf(now, app.prefs.hijriAdjust);
+    String title() =>
+        tester.widget<Text>(find.byKey(const Key('cal-title'))).data!;
+    String greg(DateTime d) => '${gregMonths[d.month - 1]} ${app.num(d.year)}م';
+    final hijri = '${h.monthName} ${app.num(h.y)}هـ';
+
+    // الأصل هجري.
+    expect(title(), hijri);
+    await tester.tap(find.text('ميلادي'));
+    await settle(tester);
+    expect(title(), greg(now));
+    expect(Prefs.decode(app.prefs.encode()).calendarGreg, isTrue);
+
+    // التنقل بالشهر الميلادي، والعودة إلى الهجري من الشهر نفسه.
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await settle(tester);
+    expect(title(), greg(DateTime(now.year, now.month + 1)));
+    await tester.tap(find.byIcon(Icons.chevron_left));
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.chevron_left));
+    await settle(tester);
+    expect(title(), greg(DateTime(now.year, now.month - 1)));
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await settle(tester);
+    await tester.tap(find.text('هجري'));
+    await settle(tester);
+    // اليوم ظاهر في الشهر فيُفتح شهره الهجري.
+    expect(title(), hijri);
+    expect(app.prefs.calendarGreg, isFalse);
+    expect(tester.takeException(), isNull);
   });
 }

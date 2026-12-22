@@ -72,7 +72,19 @@ void main() {
         }
       }
     }
-    expect(n, 30);
+    expect(n, 31);
+
+    // راتب السعادة: التكرار للتسبيح وحده لا للمقطع كله (تصحيح المستخدم).
+    final p = book.sections
+        .firstWhere((s) => s.id == 'ratib_saada')
+        .items
+        .expand((it) => it.parts)
+        .firstWhere((p) => p.text.startsWith('لَا إِلَٰهَ'));
+    expect(p.count, 3);
+    expect(
+      p.text.substring(p.repeatSpan![0], p.repeatSpan![1]),
+      'سُبْحَانَ اللَّهِ مَا أَعْظَمَ اللَّهِ',
+    );
   });
 
   test('slot times are ordered for Khartoum', () {

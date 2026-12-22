@@ -15,6 +15,9 @@ class Prefs {
   String method;
   bool hanafiAsr;
   int hijriAdjust; // -2..2
+
+  /// عرض التقويم بالشهر الميلادي، والأصل الهجري.
+  bool calendarGreg;
   bool autoAdvance;
   bool vibrate;
 
@@ -45,6 +48,7 @@ class Prefs {
     this.method = 'egyptian',
     this.hanafiAsr = false,
     this.hijriAdjust = 0,
+    this.calendarGreg = false,
     this.autoAdvance = true,
     this.vibrate = true,
     this.fastRemind = true,
@@ -105,6 +109,7 @@ class Prefs {
     'method': method,
     'hanafiAsr': hanafiAsr,
     'hijriAdjust': hijriAdjust,
+    'calendarGreg': calendarGreg,
     'autoAdvance': autoAdvance,
     'vibrate': vibrate,
     'fastRemind': fastRemind,
@@ -144,6 +149,7 @@ class Prefs {
       method: j['method'] as String? ?? 'egyptian',
       hanafiAsr: j['hanafiAsr'] == true,
       hijriAdjust: (j['hijriAdjust'] as num?)?.toInt() ?? 0,
+      calendarGreg: j['calendarGreg'] == true,
       autoAdvance: j['autoAdvance'] != false,
       vibrate: j['vibrate'] != false,
       fastRemind: j['fastRemind'] != false,
