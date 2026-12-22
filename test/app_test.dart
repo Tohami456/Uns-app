@@ -220,6 +220,23 @@ void main() {
     expect(ch.first.telegramName, 'abc');
   });
 
+  testWidgets('the news tile opens the Facebook page card', (tester) async {
+    await start(tester, size: const Size(390, 3600));
+    await tester.tap(find.text('أخبار المسيد'));
+    await settle(tester);
+    expect(find.text('فتح الصفحة في فيسبوك'), findsOneWidget);
+    // لا تصنيف ولا تنبيه فراغ ما لم تُنشر أخبار.
+    expect(find.text('المريدون'), findsNothing);
+    expect(find.textContaining('لا أخبار منشورة'), findsNothing);
+  });
+
+  test('a news page needs a title and an https link', () {
+    NewsPage? p(String j) => Content.parse('{"newsPage":$j}').newsPage;
+    expect(p('{"title":"a","url":"https://x.test"}')?.title, 'a');
+    expect(p('{"title":"a","url":"http://x.test"}'), isNull);
+    expect(p('null'), isNull);
+  });
+
   testWidgets('the five tabs and the more page open', (tester) async {
     final app = await start(tester, size: const Size(390, 3600));
     // محتويات المكتبة أيقونات مباشرة في آخر الرئيسية بلا عنوان ولا تصنيف.

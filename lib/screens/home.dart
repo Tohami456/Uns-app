@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/content.dart';
 import '../data/day_cycle.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
@@ -510,7 +511,7 @@ class _Realm extends StatelessWidget {
         subtitle: 'جديد المسيد',
         onTap: () => push(
           context,
-          news.isNotEmpty
+          hasNews(app.content)
               ? const NewsScreen()
               : const ComingSoonScreen('أخبار المسيد'),
         ),
