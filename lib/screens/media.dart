@@ -377,6 +377,58 @@ class _SamaScreenState extends State<SamaScreen> {
   );
 }
 
+/// تعريف صفحة الأخبار وزر فتحها في فيسبوك.
+class _NewsPageCard extends StatelessWidget {
+  final NewsPage page;
+  const _NewsPageCard(this.page);
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: LineIcon(Ic.news, color: c.greenText, size: 34)),
+              const SizedBox(height: 8),
+              Text(
+                app.num(page.title),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: fTitle,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (page.about.isNotEmpty)
+                Text(
+                  app.num(page.about),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: c.muted, fontSize: 14, height: 1.6),
+                ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF1877F2),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () => openExternal(context, page.url),
+                icon: const Icon(Icons.facebook, size: 22),
+                label: const Text('فتح الصفحة في فيسبوك'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class NewsScreen extends StatefulWidget {
   const NewsScreen({super.key});
   @override
@@ -396,11 +448,17 @@ class _NewsScreenState extends State<NewsScreen> {
       final list = app.content.news
           .where((n) => tab == 0 || n.category == tabs[tab])
           .toList();
+      final page = app.content.newsPage;
+      final empty = app.content.news.isEmpty;
       return [
-        _Tabs(tabs, tab, (i) => setState(() => tab = i)),
-        const SizedBox(height: 8),
-        if (list.isEmpty)
-          const EmptyNote('لا أخبار منشورة بعد.\nاسحب إلى أسفل للتحديث.'),
+        if (page != null) _NewsPageCard(page),
+        // لا معنى للتصنيف ولا لتنبيه الفراغ ما دامت الصفحة وحدها هي المعروضة.
+        if (!empty || page == null) ...[
+          _Tabs(tabs, tab, (i) => setState(() => tab = i)),
+          const SizedBox(height: 8),
+          if (list.isEmpty)
+            const EmptyNote('لا أخبار منشورة بعد.\nاسحب إلى أسفل للتحديث.'),
+        ],
         for (final n in list)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

@@ -79,6 +79,19 @@ class Channel {
   }
 }
 
+/// صفحة الأخبار على فيسبوك، تُفتح خارج التطبيق.
+class NewsPage {
+  final String title, about, url;
+  const NewsPage({required this.title, required this.url, this.about = ''});
+
+  static NewsPage? fromJson(Object? j) {
+    if (j is! Map) return null;
+    String f(String k) => j[k] is String ? (j[k] as String).trim() : '';
+    if (f('title').isEmpty || !f('url').startsWith('https://')) return null;
+    return NewsPage(title: f('title'), about: f('about'), url: f('url'));
+  }
+}
+
 class NewsItem {
   final String id, title, body, category, date;
   const NewsItem({
@@ -142,12 +155,14 @@ class Content {
 
   /// الأحدث أولًا.
   final List<NewsItem> news;
+  final NewsPage? newsPage;
   const Content({
     this.lessons = const [],
     this.sama = const [],
     this.news = const [],
     this.wasaya = const [],
     this.channels = const [],
+    this.newsPage,
   });
 
   /// يرمي [FormatException] إن لم يكن النص ملف محتوى صالحًا.
@@ -163,6 +178,7 @@ class Content {
       sama: list('sama', MediaItem.fromJson),
       wasaya: list('wasaya', Wasiyya.fromJson),
       channels: list('channels', Channel.fromJson),
+      newsPage: NewsPage.fromJson(j['newsPage']),
       news: list('news', NewsItem.fromJson)
         ..sort((a, b) => b.date.compareTo(a.date)),
     );
@@ -211,4 +227,7 @@ bool hasLessons(Content c) => c.lessons.isNotEmpty || c.channels.isNotEmpty;
 
 /// في «من رحاب المسيد» شيء منشور؟ وإلا لم يُعرض القسم.
 bool realmHasContent(Content c) =>
-    hasLessons(c) || c.sama.isNotEmpty || c.news.isNotEmpty;
+    hasLessons(c) || c.sama.isNotEmpty || hasNews(c);
+
+/// في «أخبار المسيد» خبر أو صفحة منشورة؟
+bool hasNews(Content c) => c.news.isNotEmpty || c.newsPage != null;
