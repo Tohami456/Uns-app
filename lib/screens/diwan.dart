@@ -17,10 +17,14 @@ class DiwanInfo {
   final String asset, title, byline, about;
   /// ديوان لشاعر واحد: لا يُكرَّر اسمه تحت كل قصيدة.
   final bool oneAuthor;
-  /// الأصل المطبوع (PDF يُحمَّل عند الطلب)، إن توفّر.
-  final OriginalPdf? pdf;
+  /// الأصل المطبوع (PDF يُحمَّل عند الطلب)، ملف لكل جزء إن تعددت الأجزاء.
+  final List<OriginalPdf> pdfs;
   const DiwanInfo(this.asset, this.title, this.byline, this.about,
-      {this.oneAuthor = false, this.pdf});
+      {this.oneAuthor = false, this.pdfs = const []});
+
+  /// ملف الأصل الذي فيه القصيدة.
+  OriginalPdf? pdfFor(Poem p) =>
+      pdfs.where((f) => f.part == null || f.part == p.letter).firstOrNull;
 }
 
 /// عدد الأبيات بصيغته العربية: بيت واحد، بيتان، ٣ أبيات، ١١ بيتًا.
@@ -39,7 +43,7 @@ const diwans = [
     'رشفات المدام',
     'للشيخ قريب الله',
     'قصائد مرتبة على حروف القافية، مع البحث بالقصيدة أو البيت',
-    pdf: rashafatPdf,
+    pdfs: [rashafatPdf],
   ),
   DiwanInfo(
     'assets/data/diwan_sharb.json',
@@ -47,6 +51,12 @@ const diwans = [
     'للشيخ عبد المحمود نور الدائم',
     'مشكول كما طُبع، مع البحث بالقصيدة أو البيت',
     oneAuthor: true,
+    pdfs: [
+      OriginalPdf('sharb-alkas-1.pdf', sizeMb: 16, part: 'الجزء الأول'),
+      // صفحة المطبوع ٨ ليست في النسخة المصوّرة، فيتغير الفرق بعدها.
+      OriginalPdf('sharb-alkas-2.pdf', sizeMb: 15, offset: -1,
+          offsetsFrom: {9: -2}, part: 'الجزء الثاني'),
+    ],
   ),
 ];
 
@@ -236,7 +246,7 @@ class DiwanScreen extends StatefulWidget {
   final DiwanInfo info;
   const DiwanScreen({super.key, this.info = const DiwanInfo(
     'assets/data/diwan.json', 'رشفات المدام', 'للشيخ قريب الله', '',
-    pdf: rashafatPdf)});
+    pdfs: [rashafatPdf])});
   @override
   State<DiwanScreen> createState() => _DiwanScreenState();
 }
@@ -290,10 +300,13 @@ class _DiwanScreenState extends State<DiwanScreen> {
                 title: d.title,
                 under: '${widget.info.byline}، ${app.num(d.poems.length)} قصيدة',
               ),
-              if (widget.info.pdf != null)
-                OriginalButton(pdf: widget.info.pdf!, title: widget.info.title)
-              else
-                const SizedBox(height: 12),
+              for (final f in widget.info.pdfs)
+                OriginalButton(
+                  pdf: f,
+                  title: widget.info.title,
+                  label: f.part == null ? null : 'عرض الأصل المطبوع: ${f.part}',
+                ),
+              if (widget.info.pdfs.isEmpty) const SizedBox(height: 12),
               TextField(
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
@@ -441,9 +454,9 @@ class _PoemScreenState extends State<PoemScreen> {
                   under:
                       '${p.author}${p.page != null ? '، ص ${app.num(p.page!)}' : ''}',
                 ),
-                if (widget.info?.pdf != null && p.page != null)
+                if (widget.info?.pdfFor(p) != null && p.page != null)
                   OriginalButton(
-                    pdf: widget.info!.pdf!,
+                    pdf: widget.info!.pdfFor(p)!,
                     title: widget.info!.title,
                     page: p.page,
                   )

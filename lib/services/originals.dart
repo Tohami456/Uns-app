@@ -14,12 +14,40 @@ class OriginalPdf {
   final int sizeMb;
   /// رقم صفحة الـPDF = رقم الصفحة المطبوعة + offset.
   final int offset;
-  const OriginalPdf(this.file, {required this.sizeMb, this.offset = 0});
+  /// فروق إضافية تبدأ من صفحة مطبوعة معيّنة (حين تنقص النسخة المصوّرة صفحة):
+  /// {الصفحة المطبوعة: الفرق من عندها فصاعدًا}.
+  final Map<int, int> offsetsFrom;
+  /// الجزء الذي يخصّه هذا الملف في ديوان متعدد الأجزاء (يطابق Poem.letter).
+  final String? part;
+  const OriginalPdf(
+    this.file, {
+    required this.sizeMb,
+    this.offset = 0,
+    this.offsetsFrom = const {},
+    this.part,
+  });
 
   List<Uri> get urls => [for (final r in contentRoots) Uri.parse('${r}pdf/$file')];
 
-  int pdfPage(int printed) => printed + offset;
-  int printedPage(int pdfPage) => pdfPage - offset;
+  int _offsetAt(int printed) {
+    var o = offset;
+    for (final e in offsetsFrom.entries) {
+      if (printed >= e.key) o = e.value;
+    }
+    return o;
+  }
+
+  int pdfPage(int printed) => printed + _offsetAt(printed);
+
+  int printedPage(int pdfPage) {
+    // أكبر صفحة مطبوعة تقع على صفحة الـPDF هذه أو قبلها.
+    var best = pdfPage - offset;
+    for (final e in offsetsFrom.entries) {
+      final p = pdfPage - e.value;
+      if (p >= e.key) best = p;
+    }
+    return best;
+  }
 }
 
 abstract class OriginalStore {

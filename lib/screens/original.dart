@@ -10,7 +10,9 @@ class OriginalButton extends StatelessWidget {
   final OriginalPdf pdf;
   final String title;
   final int? page;
-  const OriginalButton({super.key, required this.pdf, required this.title, this.page});
+  /// نص الزر بدل «عرض الأصل المطبوع» (مثل اسم الجزء).
+  final String? label;
+  const OriginalButton({super.key, required this.pdf, required this.title, this.page, this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +23,9 @@ class OriginalButton extends StatelessWidget {
         style: TextButton.styleFrom(foregroundColor: c.greenText),
         icon: const Icon(Icons.menu_book_outlined, size: 18),
         label: Text(
-          page == null ? 'عرض الأصل المطبوع' : 'عرض الأصل المطبوع، ص ${app.num(page!)}',
+          page == null
+              ? (label ?? 'عرض الأصل المطبوع')
+              : 'عرض الأصل المطبوع${pdf.part == null ? '' : '، ${pdf.part}'}، ص ${app.num(page!)}',
           style: const TextStyle(fontSize: 13.5),
         ),
         onPressed: () => Navigator.of(context).push(
@@ -96,7 +100,7 @@ class _OriginalScreenState extends State<OriginalScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${widget.title}: الأصل المطبوع'),
+            Text('${widget.title}: ${widget.pdf.part ?? 'الأصل المطبوع'}'),
             if (ready && _shown != null && _shown! > 0)
               Text(
                 'ص ${app.num(_shown!)}',
