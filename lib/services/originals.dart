@@ -27,7 +27,7 @@ class OriginalPdf {
     this.part,
   });
 
-  List<Uri> get urls => [for (final r in contentRoots) Uri.parse('${r}pdf/$file')];
+  List<Uri> get urls => [for (final r in contentRoots.reversed) Uri.parse('${r}pdf/$file')];
 
   int _offsetAt(int printed) {
     var o = offset;

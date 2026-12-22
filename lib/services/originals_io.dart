@@ -31,8 +31,20 @@ class _FileStore implements OriginalStore {
     if (await f.exists()) await f.delete();
   }
 
+  /// التحميلات الجارية، ومن ينتظر تقدّم كل منها.
+  final _running = <String, Future<String>>{};
+  final _listeners = <String, void Function(double)>{};
+
   @override
-  Future<String> download(OriginalPdf pdf, void Function(double) onProgress) async {
+  Future<String> download(OriginalPdf pdf, void Function(double) onProgress) {
+    _listeners[pdf.file] = onProgress;
+    return _running[pdf.file] ??= _fetch(pdf).whenComplete(() {
+      _running.remove(pdf.file);
+      _listeners.remove(pdf.file);
+    });
+  }
+
+  Future<String> _fetch(OriginalPdf pdf) async {
     final f = await _file(pdf);
     final part = File('${f.path}.part');
     final client = http.Client();
@@ -45,7 +57,7 @@ class _FileStore implements OriginalStore {
         await for (final chunk in r.stream) {
           sink.add(chunk);
           got += chunk.length;
-          onProgress((got / total).clamp(0, 1).toDouble());
+          _listeners[pdf.file]?.call((got / total).clamp(0, 1).toDouble());
         }
         await sink.flush();
       } finally {
