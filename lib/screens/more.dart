@@ -9,6 +9,7 @@ import '../state/prefs.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import 'awrad.dart';
+import 'calc_method.dart';
 import 'calendar.dart';
 import 'location_setup.dart';
 import 'tasks.dart';
@@ -450,13 +451,7 @@ class SettingsScreen extends StatelessWidget {
                     ],
                     onChanged: (id) {
                       final x = cities.firstWhere((e) => e.id == id);
-                      app.updatePrefs((p) {
-                        p.cityId = x.id;
-                        p.lat = x.lat;
-                        p.lng = x.lng;
-                        p.placeName = x.name;
-                        p.locationSet = true;
-                      }, reschedule: true);
+                      app.updatePrefs((p) => useCity(p, x), reschedule: true);
                     },
                   ),
                   const SizedBox(height: 10),
@@ -476,13 +471,7 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  seg(
-                    'طريقة الحساب',
-                    [for (final e in methods.entries) (e.key, e.value)],
-                    p.method,
-                    (v) =>
-                        app.updatePrefs((p) => p.method = v, reschedule: true),
-                  ),
+                  const CalcMethodTile(),
                   seg(
                     'العصر',
                     [
