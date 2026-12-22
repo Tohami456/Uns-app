@@ -522,7 +522,7 @@ void main() {
     ];
     final before = shown();
     expect(
-      before.any((s) => RegExp('^(سورة|رواه|رشفات المدام)').hasMatch(s)),
+      before.any((s) => RegExp('^(سورة|رواه|رشفات المدام|شرب الكاس)').hasMatch(s)),
       isTrue,
     );
     await tester.ensureVisible(find.byType(NususCard));
@@ -530,6 +530,45 @@ void main() {
     await tester.tap(find.byType(NususCard));
     await settle(tester);
     expect(shown(), isNot(equals(before)));
+  });
+
+  testWidgets('the home text changes by itself every ten minutes', (
+    tester,
+  ) async {
+    await start(tester, size: const Size(390, 3200));
+    for (var i = 0; i < 10 && find.byType(NususCard).evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    List<String> shown() => [
+      for (final t in tester.widgetList<Text>(
+        find.descendant(
+          of: find.byType(NususCard),
+          matching: find.byType(Text),
+        ),
+      ))
+        t.data ?? t.textSpan?.toPlainText() ?? '',
+    ];
+    // لا علامة تجديد على البطاقة: التبديل تلقائي.
+    expect(
+      find.descendant(
+        of: find.byType(NususCard),
+        matching: find.byIcon(Icons.autorenew_rounded),
+      ),
+      findsNothing,
+    );
+    final first = shown();
+    await tester.pump(const Duration(minutes: 9));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(shown(), equals(first), reason: 'قبل انقضاء عشر دقائق');
+    await tester.pump(const Duration(minutes: 1, seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(shown(), isNot(equals(first)), reason: 'بعد عشر دقائق');
   });
 
   testWidgets('the library holds the wasaya instead of the book front matter', (

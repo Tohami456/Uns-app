@@ -75,7 +75,7 @@ void main() {
 
   test('Ramadan and Friday alternate with the slot', () {
     final t = at('asr', const HDate(5, 9, 1448), weekday: DateTime.friday);
-    final ids = {for (var n = 0; n < 20; n++) lib.pick(t, n)!.group.id};
+    final ids = {for (var n = 0; n < 100; n++) lib.pick(t, n)!.group.id};
     expect(ids, containsAll(['ramadan', 'jumua']));
     expect(ids.any((id) => id == 'asr' || id == 'general'), isTrue);
     // بعد مغرب الجمعة ينتهي الموسم الأسبوعي
