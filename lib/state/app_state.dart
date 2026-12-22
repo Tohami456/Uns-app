@@ -63,7 +63,7 @@ class AppState extends ChangeNotifier {
   String? lastRead;
   Set<String> favorites = {}, saved = {}, mediaFavorites = {};
 
-  /// day -> sectionId -> progress (يُحتفظ بآخر 14 يومًا)
+  /// day -> sectionId -> progress (يُحتفظ بآخر [historyDays] يومًا)
   Map<String, Map<String, SecProgress>> _progress = {};
 
   bool ready = false;
@@ -191,6 +191,12 @@ class AppState extends ChangeNotifier {
   String dayKey([DateTime? d]) {
     final x = d ?? DateTime.now();
     return '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}';
+  }
+
+  /// أقدم يوم محفوظ له قراءة أو تسبيح.
+  String? get firstUsedDay {
+    final l = [..._progress.keys, ...subha.log.keys]..sort();
+    return l.isEmpty ? null : l.first;
   }
 
   SecProgress progressOf(Section s, [String? day]) {
@@ -354,7 +360,7 @@ class AppState extends ChangeNotifier {
   void _saveProgress() {
     if (ready) _checkNabi();
     final keys = _progress.keys.toList()..sort();
-    while (keys.length > 14) {
+    while (keys.length > historyDays) {
       _progress.remove(keys.removeAt(0));
     }
     _sp.setString(

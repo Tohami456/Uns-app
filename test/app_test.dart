@@ -17,6 +17,7 @@ import 'package:ons/screens/more.dart';
 import 'package:ons/screens/nusus_card.dart';
 import 'package:ons/screens/subha.dart';
 import 'package:ons/screens/tasks.dart';
+import 'package:ons/screens/wafa.dart';
 import 'package:ons/state/app_state.dart';
 import 'package:ons/state/prefs.dart';
 import 'package:ons/state/stats.dart';
@@ -580,14 +581,51 @@ void main() {
     ];
     final before = shown();
     expect(
-      before.any((s) => RegExp('^(سورة|رواه|رشفات المدام)').hasMatch(s)),
+      before.any((s) => RegExp('^(سورة|رواه|رشفات المدام|شرب الكاس)').hasMatch(s)),
       isTrue,
     );
-    await tester.ensureVisible(find.byType(NususCard));
-    await settle(tester);
-    await tester.tap(find.byType(NususCard));
-    await settle(tester);
+    await tester.pump(const Duration(minutes: 1, seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(shown(), isNot(equals(before)));
+  });
+
+  testWidgets('the home text changes by itself every minute', (
+    tester,
+  ) async {
+    await start(tester, size: const Size(390, 3200));
+    for (var i = 0; i < 10 && find.byType(NususCard).evaluate().isEmpty; i++) {
+      await settle(tester);
+    }
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    List<String> shown() => [
+      for (final t in tester.widgetList<Text>(
+        find.descendant(
+          of: find.byType(NususCard),
+          matching: find.byType(Text),
+        ),
+      ))
+        t.data ?? t.textSpan?.toPlainText() ?? '',
+    ];
+    // لا علامة تجديد على البطاقة: التبديل تلقائي.
+    expect(
+      find.descendant(
+        of: find.byType(NususCard),
+        matching: find.byIcon(Icons.autorenew_rounded),
+      ),
+      findsNothing,
+    );
+    final first = shown();
+    await tester.pump(const Duration(seconds: 50));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(shown(), equals(first), reason: 'قبل انقضاء دقيقة');
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(shown(), isNot(equals(first)), reason: 'بعد دقيقة');
   });
 
   testWidgets('the library holds the wasaya instead of the book front matter', (
@@ -786,5 +824,44 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('2 / ${sammanScan.pages}'), findsOneWidget);
+  });
+
+  testWidgets('wafa: month averages weeks and skips days before first use', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    final now = DateTime.now();
+    String day(int ago) =>
+        app.dayKey(DateTime(now.year, now.month, now.day - ago));
+    // عشرة أيام استخدام، في كل يوم منها مئة تسبيحة.
+    for (var i = 0; i < 10; i++) {
+      app.subha.setCount(0, day(i), subhaDefaultGoal);
+    }
+    expect(app.firstUsedDay, day(9));
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: WafaScreen()),
+          ),
+        );
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('آخر ٧ أيام'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('wafa-month')));
+    await settle(tester);
+    expect(find.text('آخر ٤ أسابيع'), findsOneWidget);
+    // الأيام السابقة لأول استخدام لا تُنقص النسبة.
+    expect(find.text('١٠٠٪'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('subha log keeps four weeks for wafa', () {
+    final s = SubhaState();
+    for (var i = 1; i <= 40; i++) {
+      s.setCount(0, 'd${i.toString().padLeft(2, '0')}', 1);
+    }
+    expect(s.log.length, historyDays);
+    expect(s.log.containsKey('d40'), isTrue);
   });
 }

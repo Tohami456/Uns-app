@@ -15,14 +15,32 @@ typedef _Detail = (String, double?, String);
 class _Series {
   final String title, caption;
   final Color color;
-  final List<double> days;
+  final List<double?> points;
+  final double total;
   final List<_Detail> details;
-  const _Series(this.title, this.color, this.days, this.caption, this.details);
+  const _Series(
+    this.title,
+    this.color,
+    this.points,
+    this.total,
+    this.caption,
+    this.details,
+  );
 }
 
 const _subhaColor = Color(0xFF7A4320);
 
-/// «وفائي»: التزام الأيام السبعة الأخيرة من القراءة والتسبيح على هذا الجهاز.
+/// فترة المخطط: عدد أيامها، وكم يومًا تجمع كل نقطة فيه.
+enum WafaPeriod {
+  week('الأسبوع', 7, 1),
+  month('الشهر', 28, 7);
+
+  final String label;
+  final int days, perPoint;
+  const WafaPeriod(this.label, this.days, this.perPoint);
+}
+
+/// «وفائي»: الالتزام بالقراءة والتسبيح على هذا الجهاز خلال أسبوع أو شهر.
 class WafaScreen extends StatefulWidget {
   const WafaScreen({super.key});
   @override
@@ -31,13 +49,28 @@ class WafaScreen extends StatefulWidget {
 
 class _WafaScreenState extends State<WafaScreen> {
   int? open;
+  WafaPeriod period = WafaPeriod.week;
 
-  List<_Series> _series(AppState app, List<String> keys) {
+  String _span(AppState app) =>
+      period == WafaPeriod.week ? '${app.num(7)} أيام' : '${app.num(4)} أسابيع';
+
+  /// [keys] أيام الفترة كلها، و[used] ما كان منها بعد بدء استخدام التطبيق.
+  List<_Series> _series(AppState app, List<String> keys, List<String> used) {
+    final span = _span(app);
+    // نقاط المخطط: متوسط كل مجموعة أيام، وما سبق أول استخدام بلا نقطة.
+    List<double?> points(double Function(String day) pct) => [
+      for (var i = 0; i < keys.length; i += period.perPoint)
+        switch (keys.sublist(i, i + period.perPoint).where(used.contains)) {
+          final l when l.isEmpty => null,
+          final l => average(l.map(pct)),
+        },
+    ];
+
     String pct(double v) => '${app.num((v * 100).round())}٪';
 
     _Detail entry(WirdEntry e) {
       if (e.pending) return (e.label, null, 'لم يُضف نصه');
-      final v = average(keys.map((d) => entryPct(app, e, d)));
+      final v = average(used.map((d) => entryPct(app, e, d)));
       return (e.label, v, pct(v));
     }
 
@@ -45,11 +78,11 @@ class _WafaScreenState extends State<WafaScreen> {
       final s = app.subha;
       if (s.target(k) > 0) {
         final v = average(
-          keys.map((d) => math.min<double>(s.countsOn(d)[k] / s.target(k), 1)),
+          used.map((d) => math.min<double>(s.countsOn(d)[k] / s.target(k), 1)),
         );
         return (subhaShort[k], v, pct(v));
       }
-      final total = keys.fold<int>(0, (a, d) => a + s.countsOn(d)[k]);
+      final total = used.fold<int>(0, (a, d) => a + s.countsOn(d)[k]);
       return (subhaShort[k], null, app.num(total));
     }
 
@@ -59,17 +92,19 @@ class _WafaScreenState extends State<WafaScreen> {
         _Series(
           cat.title,
           Color(cat.color),
-          [for (final d in keys) categoryPct(app, cat, d)],
+          points((d) => categoryPct(app, cat, d)),
+          average(used.map((d) => categoryPct(app, cat, d))),
           cat == wirdCategories.first
-              ? 'الالتزام بقراءة كل وقت خلال ${app.num(7)} أيام'
-              : 'نسبة الإنجاز التفصيلية خلال ${app.num(7)} أيام',
+              ? 'الالتزام بقراءة كل وقت خلال $span'
+              : 'نسبة الإنجاز التفصيلية خلال $span',
           [for (final e in cat.entries) entry(e)],
         ),
       _Series(
         'السبحة',
         _subhaColor,
-        [for (final d in keys) subhaPct(app.subha, d)],
-        'بـ«وِرْدِي» تظهر النسبة، وبدونه مجموع التسبيح خلال ${app.num(7)} أيام',
+        points((d) => subhaPct(app.subha, d)),
+        average(used.map((d) => subhaPct(app.subha, d))),
+        'بـ«وِرْدِي» تظهر النسبة، وبدونه مجموع التسبيح خلال $span',
         [for (var k = 0; k < subhaFormulas.length; k++) formula(k)],
       ),
     ];
@@ -80,9 +115,14 @@ class _WafaScreenState extends State<WafaScreen> {
     final app = AppScope.of(context);
     final c = context.c;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final days = lastDays(DateTime.now());
+    final days = lastDays(DateTime.now(), period.days);
     final keys = [for (final d in days) app.dayKey(d)];
-    final series = _series(app, keys);
+    final first = app.firstUsedDay;
+    final used = [
+      for (final k in keys)
+        if (k == keys.last || (first != null && k.compareTo(first) >= 0)) k,
+    ];
+    final series = _series(app, keys, used);
     Color tone(Color x) => dark ? Color.lerp(x, Colors.white, .4)! : x;
 
     return Column(
@@ -100,12 +140,37 @@ class _WafaScreenState extends State<WafaScreen> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          'آخر ${app.num(7)} أيام',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'آخر ${_span(app)}',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            for (final p in WafaPeriod.values)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 6,
+                                ),
+                                child: ChoiceChip(
+                                  key: Key('wafa-${p.name}'),
+                                  label: Text(p.label),
+                                  selected: period == p,
+                                  showCheckmark: false,
+                                  visualDensity: VisualDensity.compact,
+                                  selectedColor: c.green,
+                                  labelStyle: TextStyle(
+                                    fontSize: 13,
+                                    color: period == p ? c.greenInk : c.ink,
+                                  ),
+                                  onSelected: (_) => setState(() => period = p),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -116,11 +181,20 @@ class _WafaScreenState extends State<WafaScreen> {
                           child: CustomPaint(
                             painter: _Chart(
                               lines: [
-                                for (final s in series) (tone(s.color), s.days),
+                                for (final s in series)
+                                  (tone(s.color), s.points),
                               ],
-                              labels: [
-                                for (final d in days) weekdays[d.weekday - 1],
-                              ],
+                              labels: period == WafaPeriod.week
+                                  ? [
+                                      for (final d in days)
+                                        weekdays[d.weekday - 1],
+                                    ]
+                                  : [
+                                      'قبل ${app.num(3)} أسابيع',
+                                      'قبل أسبوعين',
+                                      'قبل أسبوع',
+                                      'آخر ${app.num(7)} أيام',
+                                    ],
                               percents: [
                                 for (final v in [0, 50, 100]) '${app.num(v)}٪',
                               ],
@@ -195,7 +269,7 @@ class _WafaScreenState extends State<WafaScreen> {
                       ),
                     ),
                     Text(
-                      '${app.num((average(s.days) * 100).round())}٪',
+                      '${app.num((s.total * 100).round())}٪',
                       style: TextStyle(
                         color: color,
                         fontSize: 15,
@@ -266,7 +340,7 @@ class _WafaScreenState extends State<WafaScreen> {
 
 /// مخطط خطي من اليمين (الأقدم) إلى اليسار (اليوم).
 class _Chart extends CustomPainter {
-  final List<(Color, List<double>)> lines;
+  final List<(Color, List<double?>)> lines;
   final List<String> labels, percents;
   final int? selected;
   final Color grid, text;
@@ -326,13 +400,19 @@ class _Chart extends CustomPainter {
         ..strokeWidth = selected == k ? 3.5 : 2
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
-      final path = Path()..moveTo(x(0), y(values[0]));
-      for (var i = 1; i < values.length; i++) {
-        path.lineTo(x(i), y(values[i]));
+      final path = Path();
+      var started = false;
+      for (var i = 0; i < values.length; i++) {
+        final v = values[i];
+        if (v == null) continue;
+        started ? path.lineTo(x(i), y(v)) : path.moveTo(x(i), y(v));
+        started = true;
       }
       canvas.drawPath(path, p);
+      final last = values.last;
+      if (last == null) continue;
       canvas.drawCircle(
-        Offset(x(values.length - 1), y(values.last)),
+        Offset(x(values.length - 1), y(last)),
         selected == k ? 4 : 2.5,
         Paint()..color = p.color,
       );

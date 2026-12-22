@@ -4,6 +4,8 @@ import os
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 diwan = json.load(open(f'{REPO}/assets/data/diwan.json'))
 POEMS = {p['number']: p for p in diwan['poems']}
+sharb = json.load(open(f'{REPO}/assets/data/diwan_sharb.json'))
+SHARB = {p['number']: p for p in sharb['poems']}
 SURAH = {s['n']: s['name'] for s in json.load(open(f'{REPO}/assets/data/surahs.json'))['surahs']}
 
 def Q(s, a, b=None, part=None):
@@ -42,6 +44,38 @@ def S(n, a, b=None, fix=()):
     return {'kind': 'shiir', 'verses': verses,
             'source': f'رشفات المدام، القصيدة {n}، البيت {a}' + (f'–{b}' if b != a else '') + f' (ص {p["page"]})',
             'poem': n, 'lines': [a, b]}
+
+HARAKAT = re.compile('[\u064B-\u0652\u0670]')
+LETTERS = re.compile('[\u0621-\u064A]')
+
+def K(n, a, b=None, tashkeel=None, fix=()):
+    """أبيات من «شرب الكاس» بتشكيلها المطبوع في الديوان.
+    tashkeel: [[صدر، عجز], ...] تشكيل مقترح لأبيات غير مشكولة في المطبوع (يحتاج مراجعة)."""
+    p = SHARB[n]; b = b or a
+    assert 'نور الدائم' in p['author'], n
+    vs = [v for v in p['verses'] if a <= v['n'] <= b]
+    assert vs and all(v.get('sadr') or v.get('parts') for v in vs), (n, a, b)
+    # الشطر المنفرد يُخزَّن في parts، ويُعرض في الوسط (عجزه فارغ)
+    verses = [[v.get('sadr') or ' '.join(v['parts']), v.get('ajz', '')] for v in vs]
+    if tashkeel:
+        assert len(tashkeel) == len(verses)
+        for old, new in zip(verses, tashkeel):  # الحروف نفسها بلا زيادة ولا نقص
+            for o, w in zip(old, new):
+                assert HARAKAT.sub('', o).replace('ـ', '') == HARAKAT.sub('', w).replace('ـ', ''), (o, w)
+        verses = [list(t) for t in tashkeel]
+    else:  # لا نقبل إلا ما طُبع مشكولًا
+        for v in verses:
+            for h in filter(None, v):
+                r = len(HARAKAT.findall(h)) / max(1, len(LETTERS.findall(h)))
+                assert r >= 0.5, (n, a, h, round(r, 2))
+    for old, new in fix:  # تصحيحات المراجع (٢٠٢٦-١٢-٢٢)
+        hits = [(i, j) for i, l in enumerate(verses) for j, h in enumerate(l) if old in h]
+        assert len(hits) == 1, (n, old)
+        i, j = hits[0]; verses[i][j] = verses[i][j].replace(old, new)
+    part = '' if not p.get('letter') else '، ' + p['letter']
+    return {'kind': 'shiir', 'verses': verses,
+            'source': f'شرب الكاس{part}، القصيدة {n}، البيت {a}' + (f'–{b}' if b != a else ''),
+            'diwan': 'sharb', 'poem': n, 'lines': [a, b]}
 
 G = []  # (id, title, when, items)
 def group(gid, title, when, *items): G.append((gid, title, when, list(items)))
@@ -195,6 +229,38 @@ group('adha', 'عيد الأضحى', {'hijri': [12, 10]},
   H('«إن أعظم الأيام عند الله تبارك وتعالى يوم النحر، ثم يوم القَرّ»', 'رواه أبو داود'),
   S(119, 1), S(64, 5),
 )
+
+def add(gid, *items):
+    """إضافة نصوص إلى آخر مجموعة قائمة (فتبقى معرّفات ما قبلها كما هي)."""
+    g = [x for x in G if x[0] == gid]
+    assert len(g) == 1, gid
+    g[0][3].extend(items)
+
+# ---------------- أبيات من «شرب الكاس» ----------------
+add('sahar', K(77, 12, 13), K(77, 43, 44), K(85, 16), K(86, 30), K(159, 2))
+add('fajr', K(85, 120), K(61, 18), K(61, 3), K(86, 29))
+add('ishraq', K(68, 3))
+add('duha', K(86, 22), K(78, 31, 33), K(224, 1, 2))
+add('dhuhr', K(202, 1, 2), K(202, 7))
+add('asr', K(202, 14), K(202, 19), K(202, 20))
+add('ghurub', K(77, 22, 23), K(77, 54), K(86, 2, 3))
+add('maghrib', K(202, 5, 6), K(77, 24), K(86, 1))
+add('isha', K(2, 3), K(77, 1), K(77, 28), K(205, 1, 2))
+add('general', K(86, 6), K(123, 1), K(162, 3, 4), K(55, 1, 2), K(216, 1, 2), K(83, 26), K(68, 1))
+add('jumua', K(33, 1, 2), K(77, 78, 79, fix=[('مُحَمَّدٍ الْعَرَبِىِّ', 'مُحَمَّدِ الْعَرَبِىِّ')]), K(86, 63), K(144, 1, 2))
+add('hijri_new', K(86, 52), K(86, 3))
+add('ashura', K(224, 5))
+add('mawlid', K(10, 1), K(144, 1, 2), K(159, 6, 7), K(104, 6), K(47, 1))
+add('isra', K(213, 36, 37, tashkeel=[
+    ['بِحَبِيبِنَا مَجْلَى الْبَرِيَّةِ أَحْمَدَ الْـ', 'ـمَحْمُودِ مِنْ تَحْتٍ وَفَوْقٍ طِبَاقِ'],
+    ['الْمُسْتَضَاءِ بِوَجْهِهِ وَالْمَقْصِدِ الْـ', 'ـمَخْصُوصِ بِالْإِسْرَاءِ فَوْقَ بُرَاقِ']]))
+add('nisf_shaban', K(224, 6), K(77, 13))
+add('ramadan', K(86, 25), K(124, 13), K(205, 1, 2))
+add('qadr', K(85, 33), K(2, 3), K(77, 1))
+add('fitr', K(224, 4))
+add('ashr_hijja', K(87, 23, 24))
+add('arafa', K(87, 26), K(224, 5))
+add('adha', K(87, 27, 28))
 
 out = []
 n = 0
