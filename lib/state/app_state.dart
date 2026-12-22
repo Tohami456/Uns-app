@@ -314,24 +314,31 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// نسبة إتمام ورد من أوراد اليوم والليلة لليوم الحالي: متوسط أقسامه
-  /// مع البنود اليدوية الظاهرة اليوم.
+  /// نسبة إتمام ورد من أوراد اليوم والليلة في يوم [d] (اليوم إن لم يُحدد):
+  /// متوسط أقسامه مع البنود اليدوية الظاهرة في ذلك اليوم.
   /// التقدم محفوظ بتاريخ اليوم، فيبدأ من الصفر تلقائيًا عند منتصف الليل.
-  double cyclePct(CycleWird w) {
+  double cyclePct(CycleWird w, [DateTime? d]) {
+    final day = dayKey(d);
     // الأوراد الإضافية في أيامها (المولد، التسابيح، الصيام) لا تدخل في الاكتمال.
     final es = [
-      for (final e in w.entriesOn())
+      for (final e in w.entriesOn(d))
         if (!e.extra) e,
     ];
     final l = [
       for (final e in es)
-        for (final s in w.entrySections(book, e)) isDone(s) ? 1.0 : pct(s),
+        for (final s in w.entrySections(book, e)) pctOn(s, day),
       for (final e in es)
-        if (e.manual) entryDone(w, e) ? 1.0 : 0.0,
+        if (e.manual)
+          (_progress[day]?['x/${w.key}/${e.key}']?.done ?? false) ? 1.0 : 0.0,
     ];
     if (l.isEmpty) return 0;
     return l.reduce((a, b) => a + b) / l.length;
   }
+
+  /// نسبة قراءة ورد اليوم والليلة كله في يوم [d]: لكل دائرة نصيب متساوٍ،
+  /// والورد المقروء بعضه يُحسب بقدر ما قُرئ منه.
+  double dayPct([DateTime? d]) =>
+      dayCycle.fold(0.0, (a, w) => a + cyclePct(w, d)) / dayCycle.length;
 
   void saveProgressNow() => _saveProgress();
 

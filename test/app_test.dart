@@ -236,6 +236,47 @@ void main() {
     expect(p('null'), isNull);
   });
 
+  testWidgets('the gold line shows the day percent and opens wafa', (
+    tester,
+  ) async {
+    final app = await start(tester);
+    String pct() =>
+        tester.widget<Text>(find.byKey(const Key('day-pct'))).data!;
+    expect(pct(), '${app.num(0)}٪');
+
+    // إتمام ورد واحد يرفع نسبة اليوم، ولا يغيّر يوم أمس.
+    final w = dayCycle.first;
+    for (final s in w.sections(app.book)) {
+      app.markDone(s);
+    }
+    await settle(tester);
+    expect(app.dayPct(), closeTo(app.cyclePct(w) / dayCycle.length, .1));
+    expect(app.dayPct(), greaterThan(0));
+    final now = DateTime.now();
+    expect(app.dayPct(DateTime(now.year, now.month, now.day - 1)), 0);
+
+    // المئة لا تظهر إلا عند تمام كل الأوراد.
+    for (final w in dayCycle) {
+      for (final s in w.sections(app.book)) {
+        app.markDone(s);
+      }
+    }
+    for (final w in dayCycle) {
+      for (final e in w.entriesOn().where((e) => e.manual && !e.extra)) {
+        expect(app.dayPct(), lessThan(1));
+        app.toggleEntry(w, e);
+      }
+    }
+    await settle(tester);
+    expect(pct(), '${app.num(100)}٪');
+
+    await tester.tap(find.byKey(const Key('home-wafa')));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('وفائِي'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the five tabs and the more page open', (tester) async {
     final app = await start(tester, size: const Size(390, 3600));
     // محتويات المكتبة أيقونات مباشرة في آخر الرئيسية بلا عنوان ولا تصنيف.
@@ -243,7 +284,7 @@ void main() {
     expect(find.text('الموالد النبوية'), findsOneWidget);
     expect(find.text('الكتب'), findsNothing);
     expect(find.text('صوتيات ومرئيات'), findsNothing);
-    expect(find.textContaining('وردي اليوم'), findsOneWidget);
+    expect(find.byKey(const Key('day-pct')), findsOneWidget);
     expect(find.text('الدعاء'), findsNothing);
     for (final i in [1, 2, 3, 4, 0]) {
       await tester.tap(find.byKey(Key('nav-$i')));
