@@ -380,8 +380,8 @@ List<Widget> bookTiles(BuildContext context, {bool withSanad = true}) => [
   ),
   LibraryTile(
     icon: Ic.book,
-    title: 'كتب المولد',
-    subtitle: 'البرزنجي والعثماني',
+    title: 'الموالد النبوية',
+    subtitle: 'في مولد الحبيب ﷺ',
     onTap: () => push(context, const MawalidScreen()),
   ),
   LibraryTile(
