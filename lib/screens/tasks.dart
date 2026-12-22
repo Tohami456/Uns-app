@@ -19,6 +19,21 @@ class _TasksScreenState extends State<TasksScreen> {
 
   DateTime get _today => dateOnly(DateTime.now());
 
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
+  void dispose() {
+    // لا يبقى شريط «حُذفت… تراجع» معلّقًا بعد مغادرة شاشة المهام.
+    _messenger?.hideCurrentSnackBar();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -326,6 +341,10 @@ void _delete(BuildContext context, OnsTask t) {
     ..showSnackBar(
       SnackBar(
         content: Text('حُذفت «${t.title}»'),
+        // منذ Flutter 3.29 يبقى الشريط ذو الزر ظاهرًا حتى يُغلق يدويًا؛
+        // هنا يختفي وحده بعد أربع ثوانٍ.
+        persist: false,
+        duration: const Duration(seconds: 4),
         action: SnackBarAction(
           label: 'تراجع',
           onPressed: () => app.restoreTask(t, i),
