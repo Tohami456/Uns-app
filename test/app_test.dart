@@ -311,6 +311,7 @@ void main() {
     await settle(tester);
     expect(find.text('الموقع'), findsOneWidget);
     expect(find.text('عن أُنْس'), findsOneWidget);
+    expect(find.text('سياسة الخصوصية'), findsOneWidget);
     expect(find.text('مواعيد الأوراد والتنبيه'), findsOneWidget);
     await tester.tap(find.text('مواعيد الأوراد والتنبيه'));
     await settle(tester);
