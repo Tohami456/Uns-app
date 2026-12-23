@@ -190,4 +190,22 @@ void main() {
     }
     expect(slots, ['dhuhr', 'asr', 'maghrib', 'isha', 'subh']);
   });
+
+  test('«فاعلم أنه لا إله إلا الله» in راتب السعادة counts 13 (3 then 10)', () {
+    final j =
+        jsonDecode(File('assets/data/awrad.min.json').readAsStringSync())
+            as Map;
+    var found = 0;
+    for (final s in j['sections'] as List) {
+      for (final it in s['items'] as List) {
+        for (final p in (it['p'] as List?) ?? const []) {
+          if ((p['raw'] as String? ?? '').contains('ثم يكررها عشرًا')) {
+            expect(p['c'], 13);
+            found++;
+          }
+        }
+      }
+    }
+    expect(found, 1);
+  });
 }
