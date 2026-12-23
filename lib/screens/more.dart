@@ -11,6 +11,11 @@ import '../ui/theme.dart';
 import 'awrad.dart';
 import 'calc_method.dart';
 import 'location_setup.dart';
+import 'media.dart';
+
+/// صفحة سياسة الخصوصية المنشورة (من مجلد docs عبر GitHub Pages).
+/// المتجران يشترطان رابطها داخل التطبيق.
+const privacyUrl = 'https://tohami456.github.io/Uns-app/privacy/';
 
 void push(BuildContext context, Widget w) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
@@ -544,6 +549,13 @@ class SettingsScreen extends StatelessWidget {
                   title: 'عن أُنْس',
                   subtitle: 'مقدمة الشيخ والتعريف بالتطبيق',
                   onTap: () => push(context, const AboutScreen()),
+                ),
+                const SizedBox(height: 8),
+                IconRow(
+                  icon: Ic.shield,
+                  title: 'سياسة الخصوصية',
+                  subtitle: 'ما يستخدمه التطبيق من بياناتك',
+                  onTap: () => openExternal(context, privacyUrl),
                 ),
                 const SizedBox(height: 8),
                 const _VersionCard(),
