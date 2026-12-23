@@ -82,6 +82,10 @@ abstract final class UpdateService {
   static const snooze = Duration(days: 3);
   static const _kLater = 'updateLater';
 
+  /// نسخة المتجر تُحدَّث من المتجر نفسه، وقوقل بلاي تمنع التحديث من خارجه،
+  /// فلا تحقق فيها ولا نافذة. تُضبط عند البناء بـ --dart-define=STORE_BUILD=true.
+  static bool storeBuild = const bool.fromEnvironment('STORE_BUILD');
+
   /// يقرأ آخر نسخة منشورة؛ null إن لم يتيسّر (بلا إنترنت مثلًا).
   static Future<UpdateInfo?> fetch() async {
     for (final root in contentRoots) {
@@ -106,6 +110,7 @@ abstract final class UpdateService {
 
   /// عند فتح التطبيق: يُظهر التنبيه بصمت إن وُجدت نسخة أحدث ولم تؤجَّل.
   static Future<void> checkOnLaunch(BuildContext context) async {
+    if (storeBuild) return;
     final u = await fetch();
     if (u == null || !context.mounted) return;
     final v = await AppVersion.current();

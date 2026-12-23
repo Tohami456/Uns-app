@@ -622,12 +622,14 @@ class _VersionCard extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: () => UpdateService.checkManually(context),
-              icon: const Icon(Icons.refresh_rounded, size: 20),
-              label: const Text('التحقق من التحديثات'),
-            ),
+            if (!UpdateService.storeBuild) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => UpdateService.checkManually(context),
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+                label: const Text('التحقق من التحديثات'),
+              ),
+            ],
           ],
         ),
       ),
