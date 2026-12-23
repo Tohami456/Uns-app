@@ -72,7 +72,7 @@ void main() {
         }
       }
     }
-    expect(n, 31);
+    expect(n, 32);
 
     // راتب السعادة: التكرار للتسبيح وحده لا للمقطع كله (تصحيح المستخدم).
     final p = book.sections
@@ -171,5 +171,23 @@ void main() {
       }
     }
     expect(found, 2);
+  });
+
+  test('the closing tahlil of every prayer counts 10 (3 drawn out, then 7)', () {
+    final j =
+        jsonDecode(File('assets/data/awrad.min.json').readAsStringSync())
+            as Map;
+    final slots = <String>[];
+    for (final s in j['sections'] as List) {
+      for (final it in s['items'] as List) {
+        for (final p in (it['p'] as List?) ?? const []) {
+          if ((p['raw'] as String? ?? '').contains('ثمّ يُكرّرها سبعًا')) {
+            expect(p['c'], 10, reason: s['title'] as String);
+            slots.add(s['slot'] as String);
+          }
+        }
+      }
+    }
+    expect(slots, ['dhuhr', 'asr', 'maghrib', 'isha', 'subh']);
   });
 }
