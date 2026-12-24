@@ -10,6 +10,7 @@ import '../data/models.dart';
 import '../services/speech.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
+import 'muhasaba.dart';
 
 /// العدد الذي يتحوّل بعده العدّاد إلى عدّ تلقائي بضغطة واحدة (بطلب المستخدم).
 const fastThreshold = 150;
@@ -28,6 +29,18 @@ void openReader(BuildContext context, Section s, {CycleWird? group}) {
       builder: (_) => ReaderScreen(section: sec, group: group),
     ),
   );
+}
+
+/// ما يُفتح من مجموعة: أول ما لم يكتمل منها، ومنه بندها الختامي؛ وإن اكتملت فأولها.
+Widget? groupPage(AppState app, CycleWird w) {
+  final secs = w.sections(app.book);
+  if (secs.isEmpty) return null;
+  final left = secs.where((s) => !app.isDone(s)).firstOrNull;
+  final closing = w.closing;
+  if (left == null && closing != null && !app.entryDone(w, closing)) {
+    return ClosingEntryScreen(group: w, entry: closing);
+  }
+  return ReaderScreen(section: left ?? secs.first, group: w);
 }
 
 class ReaderScreen extends StatefulWidget {
@@ -186,11 +199,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
               MediaQuery.textScalerOf(context).scale(44)
         : 72.0;
     final g = widget.group;
+    // بعد آخر أقسام المجموعة تأتي صفحة بندها الختامي (محاسبة النفس).
+    CycleEntry? closing;
     final Section? next;
     if (g != null) {
       final l = g.sections(app.book);
       final i = l.indexWhere((x) => x.id == s.id);
       next = i >= 0 && i + 1 < l.length ? l[i + 1] : null;
+      if (i == l.length - 1) closing = g.closing;
     } else {
       next = s.slot == null
           ? null
@@ -320,7 +336,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             ),
                           ),
                         ),
-                        if (next != null)
+                        if (next != null || closing != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 12),
                             child: Center(
@@ -328,14 +344,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 onPressed: () => Navigator.of(context)
                                     .pushReplacement(
                                       MaterialPageRoute(
-                                        builder: (_) => ReaderScreen(
-                                          section: next!,
-                                          group: g,
-                                        ),
+                                        builder: (_) => next != null
+                                            ? ReaderScreen(
+                                                section: next,
+                                                group: g,
+                                              )
+                                            : ClosingEntryScreen(
+                                                group: g!,
+                                                entry: closing!,
+                                              ),
                                       ),
                                     ),
                                 child: Text(
-                                  'التالي: ${app.num(next.title)}',
+                                  'التالي: ${app.num(next?.title ?? closing!.label)}',
                                   style: const TextStyle(
                                     fontFamily: fUi,
                                     fontSize: 16,
