@@ -127,7 +127,12 @@ class _WafaScreenState extends State<WafaScreen> {
 
     return Column(
       children: [
-        const GreenHeader(title: 'وفائِي', subtitle: 'أرزاقه مربوطةٌ بوفائهِ'),
+        // البيت بنصه وتشكيله كما أرسله صاحب التطبيق، كل شطر في سطر.
+        const GreenHeader(
+          title: 'وفائِي',
+          subtitle:
+              'أَرزاقُهُ مَربُوطةٌ بِوفَائهِ\nومتى تأخَّرَ دُونَ عُذرٍ يُحْرمِ',
+        ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
