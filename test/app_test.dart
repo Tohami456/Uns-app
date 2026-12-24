@@ -14,7 +14,9 @@ import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
 import 'package:ons/screens/mawlid_scan.dart';
 import 'package:ons/screens/more.dart';
+import 'package:ons/screens/muhasaba.dart';
 import 'package:ons/screens/nusus_card.dart';
+import 'package:ons/screens/reader.dart';
 import 'package:ons/screens/subha.dart';
 import 'package:ons/screens/tasks.dart';
 import 'package:ons/screens/wafa.dart';
@@ -434,6 +436,61 @@ void main() {
     expect(app.isDone(masa.sections(app.book)[3]), isFalse);
     expect(app.groupStat(sabah).done, 1);
     expect(app.groupStat(masa).done, 0);
+  });
+
+  testWidgets('muhasaba is the last page of the morning and evening awrad', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 3200));
+    // الكلمة المعروضة منقولة من وصية الشيخ بحروفها.
+    final wasaya = File('assets/data/wasaya.json').readAsStringSync();
+    for (final key in ['sabah', 'masa']) {
+      final w = dayCycle.firstWhere((w) => w.key == key);
+      final e = w.closing!;
+      expect(e.label, 'محاسبة النفس');
+      expect(wasaya, contains(e.quote!.$1));
+      final secs = w.sections(app.book);
+      for (final s in secs.take(secs.length - 1)) {
+        app.markDone(s);
+      }
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+      // آخر قسم: «التالي» يقود إلى محاسبة النفس.
+      final page = groupPage(app, w)!;
+      nav.push(MaterialPageRoute<void>(builder: (_) => page));
+      await settle(tester);
+      await settle(tester);
+      app.markDone(secs.last);
+      await settle(tester);
+      expect(app.cyclePct(w), lessThan(1));
+      final next = find.text('التالي: محاسبة النفس');
+      await tester.ensureVisible(next);
+      await settle(tester);
+      await tester.tap(next);
+      await settle(tester);
+      await settle(tester);
+      expect(find.byType(ClosingEntryScreen), findsOneWidget);
+      final button = find.text('أتممتُ هذا الورد');
+      await tester.tap(button);
+      await settle(tester);
+      expect(app.entryDone(w, e), isTrue);
+      expect(app.cyclePct(w), 1);
+      expect(find.textContaining('اكتملت ${w.title}'), findsOneWidget);
+      // ضغطة ثانية لا ترفع العلامة.
+      await tester.tap(find.text('تمّ هذا الورد اليوم'));
+      await settle(tester);
+      expect(app.entryDone(w, e), isTrue);
+      expect(tester.takeException(), isNull);
+      nav.pop();
+      await tester.pump(const Duration(seconds: 6));
+      await settle(tester);
+      // وإن لم يبق إلا هي فتحتها الدائرة مباشرة.
+      app.toggleEntry(w, e);
+      expect(groupPage(app, w), isA<ClosingEntryScreen>());
+      app.toggleEntry(w, e);
+    }
+    // وردٌ من غيرهما لا صفحة ختامية له.
+    expect(dayCycle.first.closing, isNull);
+    expect(dayCycle.firstWhere((w) => w.key == 'sahar').closing, isNull);
   });
 
   testWidgets('the wird of the time glows until it is done', (tester) async {

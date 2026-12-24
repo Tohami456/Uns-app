@@ -15,6 +15,7 @@ import 'mawlid.dart';
 import 'mawlid_scan.dart';
 import 'media.dart';
 import 'more.dart';
+import 'muhasaba.dart';
 import 'nusus_card.dart';
 import 'occasions.dart';
 import 'reader.dart';
@@ -437,16 +438,8 @@ class _CycleStripState extends State<_CycleStrip>
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () {
-                final secs = w.sections(app.book);
-                if (secs.isEmpty) return;
-                openReader(
-                  context,
-                  secs.firstWhere(
-                    (s) => !app.isDone(s),
-                    orElse: () => secs.first,
-                  ),
-                  group: w,
-                );
+                final page = groupPage(app, w);
+                if (page != null) push(context, page);
               },
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(4, 9, 4, 2),
@@ -860,6 +853,8 @@ class _EntryRow extends StatelessWidget {
               push(context, MawlidReader(book: b));
             }
           }
+        : entry == group.closing
+        ? () => push(context, ClosingEntryScreen(group: group, entry: entry))
         : entry.manual
         ? toggle
         : secs.isEmpty
@@ -927,7 +922,7 @@ class _EntryRow extends StatelessWidget {
                 '${app.num((pct * 100 + 1e-6).floor())}٪',
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
-            if (mawlid != null || !entry.manual)
+            if (open != toggle)
               Icon(Icons.chevron_left, color: c.muted, size: 20),
           ],
         ),
