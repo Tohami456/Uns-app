@@ -100,7 +100,7 @@ Future<void> main() async {
 
   final g = groupOfSlot('subh')!;
   await page('6-reader', ReaderScreen(section: g.sections(app.book).first, group: g));
-  final closing = groupOfSlot('ishraq')!;
+  final closing = groupOfSlot('ghurub')!;
   for (final e in closing.entries.where((e) => e.label.contains('محاسبة'))) {
     await page('12-muhasaba', ClosingEntryScreen(group: closing, entry: e));
   }
