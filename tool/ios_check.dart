@@ -13,6 +13,7 @@ import 'package:ons/data/day_cycle.dart';
 import 'package:ons/main.dart' as ons;
 import 'package:ons/screens/calendar.dart';
 import 'package:ons/screens/more.dart';
+import 'package:ons/screens/muhasaba.dart';
 import 'package:ons/screens/reader.dart';
 import 'package:ons/screens/times.dart';
 import 'package:ons/services/compass.dart';
@@ -99,6 +100,10 @@ Future<void> main() async {
 
   final g = groupOfSlot('subh')!;
   await page('6-reader', ReaderScreen(section: g.sections(app.book).first, group: g));
+  final closing = groupOfSlot('ishraq')!;
+  for (final e in closing.entries.where((e) => e.label.contains('محاسبة'))) {
+    await page('12-muhasaba', ClosingEntryScreen(group: closing, entry: e));
+  }
   await page('7-times', const PrayerTimesScreen());
   await page('8-qibla', const QiblaScreen());
   await page('9-calendar', const CalendarScreen());
