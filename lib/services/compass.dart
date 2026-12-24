@@ -25,7 +25,9 @@ const _ch = EventChannel('ons/compass');
 
 /// تيار قراءات البوصلة؛ يعطي خطأ إن لم يكن في الجهاز حساس.
 Stream<CompassReading> compassStream(double lat, double lng) {
-  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+  if (kIsWeb ||
+      (defaultTargetPlatform != TargetPlatform.android &&
+          defaultTargetPlatform != TargetPlatform.iOS)) {
     return Stream.error('unsupported');
   }
   return _ch.receiveBroadcastStream({'lat': lat, 'lng': lng}).map((e) {
