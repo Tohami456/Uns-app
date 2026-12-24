@@ -32,17 +32,9 @@ void main() async {
     }
     final w = groupOfSlot(slot);
     if (w == null) return;
-    final secs = w.sections(state.book);
-    if (secs.isEmpty) return;
-    final s = secs.firstWhere(
-      (s) => !state.isDone(s),
-      orElse: () => secs.first,
-    );
-    navKey.currentState?.push(
-      MaterialPageRoute(
-        builder: (_) => ReaderScreen(section: s, group: w),
-      ),
-    );
+    final page = groupPage(state, w);
+    if (page == null) return;
+    navKey.currentState?.push(MaterialPageRoute(builder: (_) => page));
   };
 }
 
