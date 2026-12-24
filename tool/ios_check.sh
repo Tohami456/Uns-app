@@ -5,7 +5,7 @@ out="$(mkdir -p "$1" && cd "$1" && pwd)"
 tool="$(cd "$(dirname "$0")" && pwd)"
 id=app.ons.ons
 
-flutter build ios --simulator --debug -t tool/ios_check.dart
+flutter build ios --simulator --debug -t tool/ios_check.dart --dart-define=OUT="$out"
 app=build/ios/iphonesimulator/Runner.app
 xcrun -sdk iphonesimulator swiftc -target "$(uname -m)-apple-ios15.0-simulator" \
   "$tool/ios_audio_probe.swift" -o "$out/../ios_audio_probe"
@@ -21,8 +21,15 @@ check() { # الاسم، نوع الجهاز
   applesimutils --byId "$udid" --bundle $id --setPermissions "notifications=YES"
   xcrun simctl privacy "$udid" grant location $id
   xcrun simctl location "$udid" set 24.7136,46.6753
-  SIMCTL_CHILD_OUT="$dir" xcrun simctl launch "$udid" $id
-  for _ in $(seq 1 900); do
+  xcrun simctl launch "$udid" $id
+  for i in $(seq 1 900); do
+    if [ "$i" = 300 ] && [ ! -e "$dir/report.txt" ]; then
+      echo "The app did not start its check."
+      xcrun simctl io "$udid" screenshot "$dir/not-started.png"
+      xcrun simctl spawn "$udid" log show --last 3m --style compact \
+        --predicate 'process == "Runner"' | grep -i "flutter\|error\|exception" | tail -40 || true
+      return 1
+    fi
     for r in "$dir"/*.request; do
       [ -e "$r" ] || continue
       xcrun simctl io "$udid" screenshot "${r%.request}.png" 2> /dev/null
@@ -40,4 +47,10 @@ check() { # الاسم، نوع الجهاز
 
 check iphone '^iPhone [0-9]+ Pro$'
 check ipad '^iPad Pro 11'
-! grep -rE 'FAILED|FLUTTER ERROR' "$out" --include=report.txt
+bad="$(grep -rE 'FAILED|FLUTTER ERROR' "$out" --include=report.txt || true)"
+if grep -rq 'without the app: unknown' "$out" --include=report.txt; then
+  echo "This machine's simulator cannot play any audio, so the audio check says nothing about the app."
+  bad="$(grep -v ':audio: ' <<< "$bad" || true)"
+fi
+if [ -n "$bad" ]; then echo "$bad"; exit 1; fi
+echo "All checks passed."

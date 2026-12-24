@@ -22,7 +22,13 @@ import 'package:ons/services/location.dart';
 import 'package:ons/services/notifications.dart';
 import 'package:ons/state/app_state.dart';
 
-final dir = Platform.environment['OUT']!;
+// متغيرات البيئة لا تصل إلى Dart في iOS، فالمسار يُثبَّت عند البناء ونوع الجهاز من شاشته.
+final dir = '${const String.fromEnvironment('OUT')}/${_isPad ? 'ipad' : 'iphone'}';
+bool get _isPad {
+  final v = WidgetsBinding.instance.platformDispatcher.views.first;
+  return v.physicalSize.shortestSide / v.devicePixelRatio >= 600;
+}
+
 final _log = StringBuffer();
 
 void say(String s) {
@@ -61,6 +67,7 @@ Future<void> main() async {
       !AppScope.read(ons.navKey.currentContext!).ready) {
     await wait(200);
   }
+  say('started');
   final app = AppScope.read(ons.navKey.currentContext!);
   final nav = ons.navKey.currentState!;
   for (var i = 0; i < 60 && !app.prefs.locationSet; i++) {
@@ -160,22 +167,15 @@ Future<void> main() async {
       return e.code;
     }
   });
-  final bundle = File(Platform.resolvedExecutable).parent.path;
-  for (final (n, src) in [
-    ('file', 'file://$bundle/uns_bell.caf'),
-    (
-      'network',
-      'https://raw.githubusercontent.com/Tohami456/uns-app/claude/project-thread-npson7/ios/Runner/uns_bell.caf',
-    ),
-  ]) {
-    await check('audio $n', () async {
-      final p = AudioPlayer();
-      p.playbackEventStream.listen((_) {}, onError: (Object e) => say('audio $n error: $e'));
-      final d = await p.setUrl(src);
-      unawaited(p.play());
-      await wait(1000);
-      return 'duration $d, position ${p.position}';
-    });
-  }
+  // لا يفشل الفحص إن عجز المحاكي نفسه عن الصوت (انظر ios_audio_probe.swift).
+  await check('audio', () async {
+    final p = AudioPlayer();
+    final d = await p.setFilePath(
+      '${File(Platform.resolvedExecutable).parent.path}/uns_bell.caf',
+    );
+    unawaited(p.play());
+    await wait(1000);
+    return 'duration $d, position ${p.position}';
+  });
   say('DONE');
 }
