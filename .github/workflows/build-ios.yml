@@ -44,6 +44,8 @@ jobs:
   simulator:
     runs-on: macos-26
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -62,3 +64,13 @@ jobs:
         with:
           name: ons-ios-check
           path: ios-check
+      # صور الفحص على رابط ثابت، كملف الـAPK (نسخة أولية لا تظهر «الأحدث»).
+      - name: Publish the screenshots at a fixed link
+        if: always() && github.event.pull_request.head.repo.fork != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -qr ons-ios-check.zip ios-check
+          gh release view ios-check > /dev/null 2>&1 \
+            || gh release create ios-check --prerelease --latest=false --title "فحص نسخة iOS" --notes "صور من المحاكي، للمراجعة فقط."
+          gh release upload ios-check ons-ios-check.zip --clobber
