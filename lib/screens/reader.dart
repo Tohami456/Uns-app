@@ -127,6 +127,43 @@ class _ReaderScreenState extends State<ReaderScreen> {
     });
   }
 
+  /// الفقرة المتصلة تجمع أجزاء في نص واحد: مفتاح أولها -> مفتاح آخرها.
+  final _flowEnd = <String, String>{};
+
+  /// متى توقف التمرير حُفظ موضع القراءة. خط القراءة ينزل من أعلى الشاشة عند
+  /// أول الورد إلى أسفلها عند آخره، فلا يُحسب ما ظهر أول الفتح ولا يضيع آخر النص.
+  bool _onScroll(ScrollNotification n) {
+    if (n is ScrollUpdateNotification) return _watch(n.metrics);
+    // خارج الإشعار: قد يأتي أثناء بناء الشاشة.
+    if (n is ScrollEndNotification && widget.section.kind == 'wird') {
+      Future.microtask(_saveReadPosition);
+    }
+    return false;
+  }
+
+  void _saveReadPosition() {
+    if (!mounted || !_scroll.hasClients) return;
+    final s = widget.section;
+    final pos = _scroll.position;
+    if (s.readLength == 0 || pos.maxScrollExtent <= 0) return;
+    final px = pos.pixels.clamp(0.0, pos.maxScrollExtent);
+    final line = px + pos.viewportDimension * px / pos.maxScrollExtent;
+    var at = 0.0;
+    for (final u in s.units) {
+      final box = keys[u.key]?.currentContext?.findRenderObject();
+      if (box is! RenderBox) continue;
+      final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+      if (line < top) break;
+      final part = box.size.height == 0
+          ? 1.0
+          : math.min((line - top) / box.size.height, 1.0);
+      final end = s.unitByKey[_flowEnd[u.key]]?.end ?? u.end;
+      at = u.start + (end - u.start) * part;
+      if (part < 1) break;
+    }
+    AppScope.read(context).setRead(s, at / s.readLength);
+  }
+
   bool _watch(ScrollMetrics m) {
     _canGoDown.value = m.extentAfter > 24;
     return false;
@@ -216,8 +253,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
         children: [
           NotificationListener<ScrollMetricsNotification>(
             onNotification: (n) => _watch(n.metrics),
-            child: NotificationListener<ScrollUpdateNotification>(
-              onNotification: (n) => _watch(n.metrics),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
               child: ListenableBuilder(
                 listenable: Speech.instance,
                 builder: (context, _) => SingleChildScrollView(
@@ -450,7 +487,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             for (final run in flowRuns(it.parts, slotted: s.slot != null))
               run.length == 1
                   ? _part(context, app, s, ii, run.first, fs, instr)
-                  : _flow(context, app, it.parts, run, fs, instr),
+                  : _flow(context, app, s, ii, run, fs, instr),
           ],
         );
     }
@@ -460,18 +497,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
   Widget _flow(
     BuildContext context,
     AppState app,
-    List<WirdPart> parts,
+    Section s,
+    int ii,
     List<int> run,
     double fs,
     bool instr,
   ) {
     final c = context.c;
+    final parts = s.items[ii].parts;
+    final first = '$ii.${run.first}';
+    _flowEnd[first] = '$ii.${run.last}';
     TextStyle style(WirdPart p) => TextStyle(
       fontFamily: p.quran ? fQuran : fText,
       fontSize: p.quran ? fs * 1.02 : fs,
       color: instr ? c.muted : c.reading,
     );
     return Column(
+      key: keyFor(first),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text.rich(
@@ -526,6 +568,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
     if (!p.counted || s.slot == null) {
       return Column(
+        key: keyFor(key),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(app.num(p.text), style: base, textAlign: TextAlign.justify),
@@ -608,7 +651,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ],
       ),
     );
-    if (!counted) return body;
+    if (!counted) return KeyedSubtree(key: keyFor(key), child: body);
     return CounterBlock(
       key: keyFor(key),
       section: s,

@@ -22,15 +22,19 @@ import 'tasks.dart';
 class SecProgress {
   final Map<String, int> counts;
   bool done;
-  SecProgress({Map<String, int>? counts, this.done = false})
+
+  /// أبعد موضع بلغته القراءة من نص الورد، من صفر إلى واحد.
+  double read;
+  SecProgress({Map<String, int>? counts, this.done = false, this.read = 0})
     : counts = counts ?? {};
 
-  Map<String, dynamic> toJson() => {'c': counts, 'done': done};
+  Map<String, dynamic> toJson() => {'c': counts, 'done': done, 'r': read};
   factory SecProgress.fromJson(Map j) => SecProgress(
     counts: (j['c'] as Map?)?.map(
       (k, v) => MapEntry(k as String, (v as num).toInt()),
     ),
     done: j['done'] == true,
+    read: (j['r'] as num?)?.toDouble() ?? 0,
   );
 }
 
@@ -78,11 +82,22 @@ class AppState extends ChangeNotifier {
     fastingAdjust = prefs.hijriAdjust;
     try {
       final p = jsonDecode(_sp.getString('progress') ?? '{}') as Map;
+      final byId = {for (final s in book.sections) s.id: s};
+      SecProgress load(String key, Map j) {
+        final r = SecProgress.fromJson(j);
+        // سجل من نسخة سابقة (بلا «r»): كان الورد يكتمل بتمام عدّاداته، فيبقى كذلك.
+        final s = byId[key.split('/').last];
+        if (!j.containsKey('r') && s != null && _allCounted(s, r)) {
+          r.done = true;
+        }
+        return r;
+      }
+
       _progress = p.map(
         (day, m) => MapEntry(
           day as String,
           (m as Map).map(
-            (k, v) => MapEntry(k as String, SecProgress.fromJson(v as Map)),
+            (k, v) => MapEntry(k as String, load(k, v as Map)),
           ),
         ),
       );
@@ -245,19 +260,29 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  int countersDone(Section s) {
+  /// يحفظ أبعد موضع بلغته القراءة؛ الرجوع إلى أعلى لا يُنقصه.
+  void setRead(Section s, double v) {
     final p = progressOf(s);
-    return s.counters.where((c) => (p.counts[c.key] ?? 0) >= c.target).length;
+    if (v - p.read < .002) return;
+    p.read = math.min(v, 1);
+    _saveProgress();
+    notifyListeners();
   }
+
+  static bool _allCounted(Section s, SecProgress p) =>
+      s.counters.isNotEmpty &&
+      s.counters.every((c) => (p.counts[c.key] ?? 0) >= c.target);
+
+  /// يكتمل الورد بزر «أتممتُ»، أو بتمام العدّ إن كان آخره ذكرًا معدودًا.
+  /// فإن بقي نص بعد آخر عدّاد لم يكتمل بالعدّ وحده.
+  static bool _complete(Section s, SecProgress p) =>
+      p.done || (s.endsWithCounter && _allCounted(s, p));
 
   bool isDone(Section s) {
     if (s.scope == null && repeatedIds.contains(s.id)) {
       return _readings(s).any(isDone);
     }
-    final p = progressOf(s);
-    if (p.done) return true;
-    if (s.counters.isEmpty) return false;
-    return countersDone(s) >= s.counters.length;
+    return _complete(s, progressOf(s));
   }
 
   double pct(Section s) => pctOn(s, dayKey());
@@ -269,10 +294,28 @@ class AppState extends ChangeNotifier {
     }
     final p = _progress[day]?[s.progressKey];
     if (p == null) return 0;
-    if (p.done) return 1;
-    if (s.counters.isEmpty) return 0;
-    final n = s.counters.where((c) => (p.counts[c.key] ?? 0) >= c.target);
-    return n.length / s.counters.length;
+    if (_complete(s, p)) return 1;
+    return _readPct(s, p);
+  }
+
+  /// ما قُرئ من نص الورد بعدد حروفه: النص بموضع القراءة، والمعدود بقدر ما عُدّ منه.
+  /// لا تبلغ المئة قبل الإتمام.
+  static double _readPct(Section s, SecProgress p) {
+    if (s.readLength == 0) return 0;
+    var at = p.read * s.readLength;
+    // من عدّ ذكرًا فقد قرأ ما قبله، ولو كان ظاهرًا على الشاشة.
+    for (final u in s.units) {
+      if (u.target > 0 && (p.counts[u.key] ?? 0) > 0) {
+        at = math.max(at, u.start.toDouble());
+      }
+    }
+    var sum = 0.0;
+    for (final u in s.units) {
+      sum += u.target > 0
+          ? u.size * math.min((p.counts[u.key] ?? 0) / u.target, 1)
+          : (at - u.start).clamp(0, u.size);
+    }
+    return math.min(sum / s.readLength, .99);
   }
 
   /// بنود مجموعة: كم اكتمل منها.
