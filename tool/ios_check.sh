@@ -18,7 +18,8 @@ check() { # الاسم، نوع الجهاز
   echo "== $name: $(xcrun simctl list devices | grep "$udid")"
   xcrun simctl bootstatus "$udid" -b > /dev/null
   xcrun simctl install "$udid" "$app"
-  applesimutils --byId "$udid" --bundle $id --setPermissions "notifications=YES,location=inuse"
+  applesimutils --byId "$udid" --bundle $id --setPermissions "notifications=YES"
+  xcrun simctl privacy "$udid" grant location $id
   xcrun simctl location "$udid" set 24.7136,46.6753
   SIMCTL_CHILD_OUT="$dir" xcrun simctl launch "$udid" $id
   for _ in $(seq 1 900); do
