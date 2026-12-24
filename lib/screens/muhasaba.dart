@@ -36,6 +36,7 @@ class ClosingEntryScreen extends StatelessWidget {
     final done = app.entryDone(group, entry);
     final fs = fontSteps[app.prefs.fontStep.clamp(0, 4)];
     final quote = entry.quote;
+    final verse = entry.verse;
     return Scaffold(
       appBar: AppBar(
         title: Text(entry.label, style: TextStyle(fontSize: 17, color: c.lite)),
@@ -83,6 +84,37 @@ class ClosingEntryScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         quote.$2,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: c.gold, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (verse != null) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, half) in [verse.$1, verse.$2].indexed)
+                        Text(
+                          half,
+                          // الصدر من أول السطر والعجز من آخره، كما في الدواوين.
+                          textAlign: i == 0 ? TextAlign.start : TextAlign.end,
+                          style: TextStyle(
+                            fontFamily: fText,
+                            fontSize: fs * .95,
+                            height: 2,
+                            color: c.reading,
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      Text(
+                        verse.$3,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: c.gold, fontSize: 13),
                       ),
