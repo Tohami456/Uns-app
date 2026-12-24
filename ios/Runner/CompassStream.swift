@@ -19,8 +19,11 @@ class CompassStream: NSObject, FlutterStreamHandler, CLLocationManagerDelegate {
     guard motion.isDeviceMotionAvailable,
       CMMotionManager.availableAttitudeReferenceFrames().contains(.xMagneticNorthZVertical)
     else {
-      return FlutterError(
-        code: "no_sensor", message: "لا يوجد حساس بوصلة في هذا الجهاز", details: nil)
+      // يُرسل عبر التيار: الخطأ المُعاد من هنا لا يصل إلى مستمعه في Dart.
+      events(
+        FlutterError(
+          code: "no_sensor", message: "لا يوجد حساس بوصلة في هذا الجهاز", details: nil))
+      return nil
     }
     sink = events
 

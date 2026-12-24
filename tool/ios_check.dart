@@ -104,9 +104,9 @@ Future<void> main() async {
   for (final e in closing.entries.where((e) => e.label.contains('محاسبة'))) {
     await page('12-muhasaba', ClosingEntryScreen(group: closing, entry: e));
   }
-  await page('7-times', const PrayerTimesScreen());
-  await page('8-qibla', const QiblaScreen());
-  await page('9-calendar', const CalendarScreen());
+  await page('7-times', const BarePage('مواقيت الصلاة', PrayerTimesScreen()));
+  await page('8-qibla', const BarePage('القبلة', QiblaScreen()));
+  await page('9-calendar', const BarePage('التقويم', CalendarScreen()));
   await page('10-reminders', const RemindersScreen());
 
   await check('notification permission', Notifications.instance.requestPermission);
@@ -143,12 +143,22 @@ Future<void> main() async {
       return e.code;
     }
   });
-  await check('audio', () async {
-    final p = AudioPlayer();
-    final d = await p.setUrl('https://download.quranicaudio.com/quran/abdul_basit_murattal/112.mp3');
-    unawaited(p.play());
-    await wait(3000);
-    return 'duration $d, position ${p.position}';
-  });
+  final bundle = File(Platform.resolvedExecutable).parent.path;
+  for (final (n, src) in [
+    ('file', 'file://$bundle/uns_bell.caf'),
+    (
+      'network',
+      'https://raw.githubusercontent.com/Tohami456/uns-app/claude/project-thread-npson7/ios/Runner/uns_bell.caf',
+    ),
+  ]) {
+    await check('audio $n', () async {
+      final p = AudioPlayer();
+      p.playbackEventStream.listen((_) {}, onError: (Object e) => say('audio $n error: $e'));
+      final d = await p.setUrl(src);
+      unawaited(p.play());
+      await wait(1000);
+      return 'duration $d, position ${p.position}';
+    });
+  }
   say('DONE');
 }
