@@ -159,6 +159,17 @@ class Counter {
   const Counter(this.key, this.target);
 }
 
+/// قطعة تُتلى من الورد (جزء نص أو بيت)، وموضعها فيه بعدد الحروف.
+class ReadUnit {
+  final String key;
+  final int start, end;
+
+  /// عدد تكرارها إن كان لها عدّاد، وإلا صفر.
+  final int target;
+  const ReadUnit(this.key, this.start, this.end, this.target);
+  int get size => end - start;
+}
+
 class Section {
   final int index;
   final String id;
@@ -168,6 +179,14 @@ class Section {
   final String? author;
   final List<WirdItem> items;
   late final List<Counter> counters = _counters();
+
+  /// ما يُتلى من الورد بترتيبه؛ الملاحظات والتوجيهات لا تدخل فيه.
+  late final List<ReadUnit> units = _units();
+  late final Map<String, ReadUnit> unitByKey = {for (final u in units) u.key: u};
+  int get readLength => units.isEmpty ? 0 : units.last.end;
+
+  /// آخر ما في الورد ذكر معدود لا نص بعده، فتمام العدّ تمام القراءة.
+  late final bool endsWithCounter = _endsWithCounter();
 
   /// المجموعة التي يُحسب لها إنجاز هذه القراءة، للقسم المكرر في أكثر من مجموعة.
   final String? scope;
@@ -214,6 +233,36 @@ class Section {
       }
     }
     return out;
+  }
+
+  List<ReadUnit> _units() {
+    final out = <ReadUnit>[];
+    var at = 0;
+    void add(String key, int length, int count) {
+      if (length == 0) return;
+      final target = count > 1 && slot != null ? count : 0;
+      out.add(ReadUnit(key, at, at += length, target));
+    }
+
+    for (var ii = 0; ii < items.length; ii++) {
+      final it = items[ii];
+      if (it.type == ItemType.text) {
+        for (final (pi, p) in it.parts.indexed) {
+          if (!p.isNote) add('$ii.$pi', p.text.length, p.count);
+        }
+      }
+      for (final (vi, v) in it.verses.indexed) {
+        add('${ii}v$vi', v.halves.join().length, v.count);
+      }
+    }
+    return out;
+  }
+
+  bool _endsWithCounter() {
+    if (slot == null || items.isEmpty) return false;
+    final it = items.last;
+    if (it.type == ItemType.poem) return it.verses.lastOrNull?.counted ?? false;
+    return it.parts.lastOrNull?.counted ?? false;
   }
 
   factory Section.fromJson(int index, Map<String, dynamic> j) => Section(

@@ -924,7 +924,7 @@ class _EntryRow extends StatelessWidget {
             ),
             if (!done && pct > 0)
               Text(
-                '${app.num((pct * 100).round())}٪',
+                '${app.num((pct * 100 + 1e-6).floor())}٪',
                 style: TextStyle(color: c.muted, fontSize: 12),
               ),
             if (mawlid != null || !entry.manual)
