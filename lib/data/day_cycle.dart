@@ -17,7 +17,17 @@ class CycleEntry {
   /// كلمة تُعرض في صفحة بند لا نص له، وقائلها.
   final (String, String)? quote;
 
-  const CycleEntry(this.label, this.ids, {this.when, this.mawlid, this.quote});
+  /// بيت يُعرض تحتها: الصدر والعجز وقائله.
+  final (String, String, String)? verse;
+
+  const CycleEntry(
+    this.label,
+    this.ids, {
+    this.when,
+    this.mawlid,
+    this.quote,
+    this.verse,
+  });
 
   /// بند بلا نص في كتاب الأوراد (كمحاسبة النفس أو المولد): إنجازه علامة تُوضع باليد.
   bool get manual => ids.isEmpty;
@@ -151,6 +161,12 @@ const _muhasaba = CycleEntry(
   quote: (
     'ومن ضمن أورادنا محاسبة النفس عَلَى الشهوات والزلات',
     'الشيخ قريب الله ابن أبي صالح الطيبي',
+  ),
+  // نصه كما في ديوان «شرب الكاس» (assets/data/diwan_sharb.json).
+  verse: (
+    'وَحَاسِبِ النَّفْسَ مِنْ قَبْلِ الْحِسَابِ عَسَى',
+    'تَنَلْ بِذَا يَوْمَهُ عَالٍ مِنَ الْقَدَمِ',
+    'الشيخ عبد المحمود نور الدائم الطيبي',
   ),
 );
 

@@ -449,6 +449,10 @@ void main() {
       final e = w.closing!;
       expect(e.label, 'محاسبة النفس');
       expect(wasaya, contains(e.quote!.$1));
+      // والبيت بحروفه من ديوان «شرب الكاس».
+      final diwan = File('assets/data/diwan_sharb.json').readAsStringSync();
+      expect(diwan, contains(e.verse!.$1));
+      expect(diwan, contains(e.verse!.$2));
       final secs = w.sections(app.book);
       for (final s in secs.take(secs.length - 1)) {
         app.markDone(s);
