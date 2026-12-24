@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ons/data/day_cycle.dart';
@@ -17,10 +18,11 @@ import 'package:ons/screens/muhasaba.dart';
 import 'package:ons/screens/reader.dart';
 import 'package:ons/screens/times.dart';
 import 'package:ons/services/compass.dart';
+import 'package:ons/services/location.dart';
 import 'package:ons/services/notifications.dart';
 import 'package:ons/state/app_state.dart';
 
-const dir = String.fromEnvironment('OUT');
+final dir = Platform.environment['OUT']!;
 final _log = StringBuffer();
 
 void say(String s) {
@@ -109,6 +111,21 @@ Future<void> main() async {
   await page('9-calendar', const BarePage('التقويم', CalendarScreen()));
   await page('10-reminders', const RemindersScreen());
 
+  await check('location service', () async {
+    final t = Stopwatch()..start();
+    final perm = await Geolocator.checkPermission();
+    final p = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.low,
+        timeLimit: Duration(seconds: 20),
+      ),
+    );
+    return '$perm, ${p.latitude} ${p.longitude}, ${t.elapsedMilliseconds} ms';
+  });
+  await check('place name', () async {
+    final t = Stopwatch()..start();
+    return '${await LocationService.placeOf(24.7136, 46.6753)}, ${t.elapsedMilliseconds} ms';
+  });
   await check('notification permission', Notifications.instance.requestPermission);
   await check('pending notifications', () async {
     app.updatePrefs((p) {
