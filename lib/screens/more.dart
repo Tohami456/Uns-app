@@ -50,31 +50,32 @@ class RemindersScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Text(
-                  'التنبيهات تعمل في تطبيق الجوال فقط، وهذه نسخة الويب للتجربة.',
+                  'لا تصل تنبيهات في نسخة الويب. المواعيد هنا تحدد الورد الذي يظهر لك في الرئيسية.',
                   style: TextStyle(color: c.danger),
                 ),
               ),
             ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: c.green),
-            onPressed: () async {
-              final ok = await Notifications.instance.requestPermission();
-              await app.rescheduleReminders();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      ok
-                          ? 'تم تفعيل التنبيهات وجدولتها لستة أيام'
-                          : 'لم يُسمح بالتنبيهات من إعدادات الجهاز',
+          if (!kIsWeb)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: c.green),
+              onPressed: () async {
+                final ok = await Notifications.instance.requestPermission();
+                await app.rescheduleReminders();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        ok
+                            ? 'تم تفعيل التنبيهات وجدولتها لستة أيام'
+                            : 'لم يُسمح بالتنبيهات من إعدادات الجهاز',
+                      ),
                     ),
-                  ),
-                );
-              }
-            },
-            icon: const Icon(Icons.notifications_active_outlined),
-            label: const Text('السماح بالتنبيهات وجدولتها'),
-          ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.notifications_active_outlined),
+              label: const Text('السماح بالتنبيهات وجدولتها'),
+            ),
           const SecTitle('مواعيد الأوراد'),
           const WirdTimesCard(),
           if (!kIsWeb)

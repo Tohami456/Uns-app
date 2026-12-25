@@ -83,8 +83,9 @@ abstract final class UpdateService {
   static const snooze = Duration(days: 3);
   static const _kLater = 'updateLater';
 
-  /// ملف التحديث APK لأندرويد فقط؛ نسخة iOS تُحدَّث من أبل (TestFlight أو المتجر).
-  static bool get hasDownload => defaultTargetPlatform != TargetPlatform.iOS;
+  /// ملف التحديث APK لأندرويد فقط؛ نسخة iOS تُحدَّث من أبل، ونسخة الويب تُحدَّث وحدها.
+  static bool get hasDownload =>
+      !kIsWeb && defaultTargetPlatform != TargetPlatform.iOS;
 
   /// يقرأ آخر نسخة منشورة؛ null إن لم يتيسّر (بلا إنترنت مثلًا).
   static Future<UpdateInfo?> fetch() async {

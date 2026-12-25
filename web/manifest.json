@@ -1,11 +1,11 @@
 {
-    "name": "ons",
-    "short_name": "ons",
-    "start_url": ".",
+    "name": "أُنْس",
+    "short_name": "أُنْس",
+    "start_url": "./",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#004D2C",
+    "theme_color": "#004D2C",
+    "description": "أوراد وأذكار ومواقيت الصلاة",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
@@ -31,5 +31,8 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "lang": "ar",
+    "dir": "rtl",
+    "scope": "./"
 }

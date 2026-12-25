@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../services/notifications.dart';
@@ -517,7 +518,7 @@ class _TaskSheetState extends State<_TaskSheet> {
               ),
             ],
           ),
-          if (time != null) ...[
+          if (time != null && !kIsWeb) ...[
             const SizedBox(height: 14),
             Text('التنبيه', style: TextStyle(fontSize: 13, color: c.muted)),
             const SizedBox(height: 6),
