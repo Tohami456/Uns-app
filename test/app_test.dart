@@ -232,6 +232,24 @@ void main() {
     expect(find.textContaining('لا أخبار منشورة'), findsNothing);
   });
 
+  testWidgets('page news show without empty categories', (tester) async {
+    final app = await start(tester, size: const Size(390, 3600));
+    app.content = app.content.withNews(
+      Content.parse(
+        '{"news":[{"title":"خبر","body":"نص","date":"2026-12-20",'
+        '"url":"https://www.facebook.com/1","image":"http://x.test/a.jpg"}]}',
+      ).news,
+    );
+    expect(app.content.news.single.image, isEmpty);
+    await tester.tap(find.text('أخبار المسيد'));
+    await settle(tester);
+    expect(find.text('المريدون'), findsNothing);
+    expect(find.text('المزيد في صفحة فيسبوك'), findsOneWidget);
+    await tester.tap(find.text('خبر'));
+    await settle(tester);
+    expect(find.text('عرض المنشور في فيسبوك'), findsOneWidget);
+  });
+
   test('a news page needs a title and an https link', () {
     NewsPage? p(String j) => Content.parse('{"newsPage":$j}').newsPage;
     expect(p('{"title":"a","url":"https://x.test"}')?.title, 'a');

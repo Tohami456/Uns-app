@@ -1,0 +1,34 @@
+name: Update page news
+
+# يجلب أخبار صفحة المسيد من فيسبوك كل ثلاث ساعات، فتظهر في التطبيق دون نسخة جديدة منه.
+# تُحفظ في ملفات إصدار لا في المستودع، فلا يبقى في السجل ما حُذف من الصفحة.
+on:
+  schedule:
+    - cron: '41 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: news
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    env:
+      FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and publish
+        run: |
+          if [ -z "$FB_PAGE_TOKEN" ]; then echo "FB_PAGE_TOKEN is not set yet; nothing to do."; exit 0; fi
+          python3 tool/news.py out
+          gh release view news > /dev/null 2>&1 \
+            || gh release create news --title "أخبار المسيد" --notes "ملفات يقرؤها التطبيق." --latest=false
+          gh release view news --json assets --jq '.assets[].name' | sort > old.txt
+          ls out | sort > new.txt
+          # الصور الجديدة، ثم القائمة، ثم حذف صور ما لم يعد فيها.
+          comm -13 old.txt new.txt | grep -v '^news.json$' | while read -r f; do gh release upload news "out/$f" < /dev/null; done
+          gh release upload news out/news.json --clobber
+          comm -23 old.txt new.txt | while read -r f; do gh release delete-asset news "$f" --yes < /dev/null; done

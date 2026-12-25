@@ -94,17 +94,23 @@ class NewsPage {
 
 class NewsItem {
   final String id, title, body, category, date;
+
+  /// رابط المنشور وصورته، لما جاء من صفحة فيسبوك.
+  final String url, image;
   const NewsItem({
     required this.id,
     required this.title,
     required this.body,
     required this.category,
     required this.date,
+    this.url = '',
+    this.image = '',
   });
 
   static NewsItem? fromJson(Object? j) {
     if (j is! Map) return null;
     String f(String k) => j[k] is String ? (j[k] as String).trim() : '';
+    String link(String k) => f(k).startsWith('https://') ? f(k) : '';
     if (f('title').isEmpty) return null;
     return NewsItem(
       id: f('id').isEmpty ? f('title') : f('id'),
@@ -112,6 +118,8 @@ class NewsItem {
       body: f('body'),
       category: f('category'),
       date: f('date'),
+      url: link('url'),
+      image: link('image'),
     );
   }
 }
@@ -165,6 +173,16 @@ class Content {
     this.newsPage,
   });
 
+  /// المحتوى نفسه ومعه أخبار صفحة فيسبوك.
+  Content withNews(List<NewsItem> page) => Content(
+    lessons: lessons,
+    sama: sama,
+    wasaya: wasaya,
+    channels: channels,
+    newsPage: newsPage,
+    news: [...news, ...page]..sort((a, b) => b.date.compareTo(a.date)),
+  );
+
   /// يرمي [FormatException] إن لم يكن النص ملف محتوى صالحًا.
   factory Content.parse(String raw) {
     final j = jsonDecode(raw);
@@ -191,9 +209,44 @@ const contentRoots = [
   'https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/',
 ];
 
+/// أخبار صفحة فيسبوك، يجدّدها `.github/workflows/news.yml`.
+const pageNewsUrl =
+    'https://github.com/Tohami456/Uns-app/releases/download/news/news.json';
+
 abstract final class ContentStore {
+  static List<NewsItem> _savedPageNews(SharedPreferences sp) {
+    try {
+      return Content.parse(sp.getString('pageNews') ?? '{}').news;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<List<NewsItem>> _pageNews(SharedPreferences sp) async {
+    try {
+      final r = await http
+          .get(Uri.parse(pageNewsUrl))
+          .timeout(const Duration(seconds: 10));
+      if (r.statusCode == 200) {
+        final text = utf8.decode(r.bodyBytes);
+        final news = Content.parse(text).news;
+        await sp.setString('pageNews', text);
+        return news;
+      }
+    } catch (_) {}
+    return _savedPageNews(sp);
+  }
+
   /// آخر نسخة محفوظة، وإلا المرفقة مع التطبيق.
-  static Future<Content> local(SharedPreferences sp) async {
+  static Future<Content> local(SharedPreferences sp) async =>
+      (await _localBase(sp)).withNews(_savedPageNews(sp));
+
+  static Future<Content?> remote(SharedPreferences sp) async {
+    final (base, page) = await (_remoteBase(sp), _pageNews(sp)).wait;
+    return base?.withNews(page);
+  }
+
+  static Future<Content> _localBase(SharedPreferences sp) async {
     try {
       final cached = sp.getString('content');
       if (cached != null) return Content.parse(cached);
@@ -205,7 +258,7 @@ abstract final class ContentStore {
     }
   }
 
-  static Future<Content?> remote(SharedPreferences sp) async {
+  static Future<Content?> _remoteBase(SharedPreferences sp) async {
     for (final root in contentRoots) {
       try {
         final r = await http
