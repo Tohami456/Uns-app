@@ -293,4 +293,136 @@ void main() {
     await tester.pump();
     expect(first, findsOneWidget);
   });
+
+  /// القسم كما يفتحه التطبيق: المكرر محسوب لمجموعته.
+  Section sectionOf(AppState app, String id) =>
+      app.scoped(app.book.sections.firstWhere((s) => s.id == id));
+
+  Future<AppState> open(
+    WidgetTester tester,
+    String id, {
+    Map<String, Object> saved = const {},
+  }) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 780);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues(saved);
+    final app = AppState();
+    await tester.runAsync(app.init);
+    final sec = sectionOf(app, id);
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: ReaderScreen(section: sec),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    return app;
+  }
+
+  /// يعدّ الأذكار كلها، وآخر عدّة منها بالضغط كما يفعل القارئ.
+  Future<void> countAll(WidgetTester tester, AppState app, Section s) async {
+    for (final c in s.counters) {
+      app.setCount(s, c.key, c == s.counters.last ? c.target - 1 : c.target);
+    }
+    await tester.pump();
+    final last = find.byType(CounterBlock).last;
+    await tester.ensureVisible(last);
+    await tester.pump();
+    await tester.tap(last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+  }
+
+  testWidgets('a wird with text after its last counter is not completed by it', (
+    tester,
+  ) async {
+    final app = await open(tester, 'hizb_aman');
+    final sec = sectionOf(app, 'hizb_aman');
+    expect(app.pct(sec), 0);
+    await countAll(tester, app, sec);
+    expect(app.countOf(sec, sec.counters.last.key), sec.counters.last.target);
+    expect(app.isDone(sec), isFalse);
+    expect(find.byType(SnackBar), findsNothing);
+    final afterCount = app.pct(sec);
+    expect(afterCount, inExclusiveRange(.5, .95));
+
+    // النسبة تزيد بالقراءة، ولا تنقص بالرجوع، ولا تبلغ المئة قبل الإتمام.
+    final view = find.byType(SingleChildScrollView);
+    final pos = tester.widget<SingleChildScrollView>(view).controller!.position;
+    pos.jumpTo(pos.maxScrollExtent);
+    await tester.pump();
+    await tester.pump();
+    expect(app.pct(sec), .99);
+    expect(find.text('${app.num(99)}٪'), findsOneWidget);
+    pos.jumpTo(0);
+    await tester.pump();
+    expect(app.pct(sec), .99);
+
+    final done = find.text('أتممتُ هذا الورد');
+    await tester.ensureVisible(done);
+    await tester.pump();
+    await tester.tap(done);
+    await tester.pump();
+    expect(app.isDone(sec), isTrue);
+    expect(find.text('${app.num(100)}٪'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a wird ending with a counter is completed by it', (
+    tester,
+  ) async {
+    final app = await open(tester, 'musabbaat_khadriyya');
+    final sec = sectionOf(app, 'musabbaat_khadriyya');
+    await countAll(tester, app, sec);
+    expect(app.isDone(sec), isTrue);
+    expect(app.pct(sec), 1);
+    expect(find.textContaining('اكتمل ${sec.title}'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('scrolling moves the percentage of a wird without counters', (
+    tester,
+  ) async {
+    final app = await open(tester, 'salawat_dardiriyya');
+    final sec = sectionOf(app, 'salawat_dardiriyya');
+    final view = find.byType(SingleChildScrollView);
+    final pos = tester.widget<SingleChildScrollView>(view).controller!.position;
+    pos.jumpTo(pos.maxScrollExtent / 2);
+    await tester.pump();
+    expect(app.pct(sec), closeTo(.5, .1));
+    expect(app.isDone(sec), isFalse);
+  });
+
+  testWidgets('days completed by counters in older versions stay completed', (
+    tester,
+  ) async {
+    final book = await open(tester, 'hizb_aman');
+    final sec = sectionOf(book, 'hizb_aman');
+    final counts = {for (final c in sec.counters) c.key: c.target};
+    final app = await open(
+      tester,
+      'hizb_aman',
+      saved: {
+        'progress': jsonEncode({
+          '2026-12-20': {
+            sec.progressKey: {'c': counts, 'done': false},
+          },
+          '2026-12-21': {
+            sec.progressKey: {'c': counts, 'done': false, 'r': .5},
+          },
+        }),
+      },
+    );
+    expect(app.pctOn(sec, '2026-12-20'), 1);
+    expect(app.pctOn(sec, '2026-12-21'), lessThan(1));
+  });
 }

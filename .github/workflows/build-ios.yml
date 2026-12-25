@@ -1,0 +1,72 @@
+name: Build iOS
+
+# يبني نسخة iOS ويفحصها على محاكي آيفون. الملف الناتج غير موقَّع:
+# التثبيت على جهاز حقيقي يحتاج توقيعًا بحساب أبل.
+# يدويًا فقط: مستخدمو آيفون على نسخة الويب (web.yml)، وخوادم ماك لا تتوفر لهذا المستودع.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign --build-number=$((100 + ${{ github.run_number }}))
+      - name: Package the unsigned app
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R build/ios/iphoneos/Runner.app "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/ons-ios-unsigned.ipa" Payload)
+          du -h ons-ios-unsigned.ipa | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ons-ios-unsigned
+          path: ons-ios-unsigned.ipa
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: |
+          brew tap wix/brew
+          brew trust wix/brew 2> /dev/null || true
+          brew install applesimutils
+      - run: flutter pub get
+      - run: tool/ios_check.sh ios-check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ons-ios-check
+          path: ios-check
+      # صور الفحص على رابط ثابت، كملف الـAPK (نسخة أولية لا تظهر «الأحدث»).
+      - name: Publish the screenshots at a fixed link
+        if: always() && github.event.pull_request.head.repo.fork != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -qr ons-ios-check.zip ios-check
+          gh release view ios-check > /dev/null 2>&1 \
+            || gh release create ios-check --prerelease --latest=false --title "فحص نسخة iOS" --notes "صور من المحاكي، للمراجعة فقط."
+          gh release upload ios-check ons-ios-check.zip --clobber

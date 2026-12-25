@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -82,9 +83,14 @@ abstract final class UpdateService {
   static const snooze = Duration(days: 3);
   static const _kLater = 'updateLater';
 
-  /// نسخة المتجر تُحدَّث من المتجر نفسه، وقوقل بلاي تمنع التحديث من خارجه،
-  /// فلا تحقق فيها ولا نافذة. تُضبط عند البناء بـ --dart-define=STORE_BUILD=true.
+  /// نسخة المتجر تُحدَّث من المتجر نفسه، وقوقل بلاي تمنع التحديث من خارجه.
+  /// تُضبط عند البناء بـ --dart-define=STORE_BUILD=true.
   static bool storeBuild = const bool.fromEnvironment('STORE_BUILD');
+
+  /// ملف التحديث APK لأندرويد خارج المتجر فقط؛ نسخة iOS تُحدَّث من أبل، ونسخة
+  /// الويب تُحدَّث وحدها.
+  static bool get hasDownload =>
+      !storeBuild && !kIsWeb && defaultTargetPlatform != TargetPlatform.iOS;
 
   /// يقرأ آخر نسخة منشورة؛ null إن لم يتيسّر (بلا إنترنت مثلًا).
   static Future<UpdateInfo?> fetch() async {
@@ -110,7 +116,7 @@ abstract final class UpdateService {
 
   /// عند فتح التطبيق: يُظهر التنبيه بصمت إن وُجدت نسخة أحدث ولم تؤجَّل.
   static Future<void> checkOnLaunch(BuildContext context) async {
-    if (storeBuild) return;
+    if (!hasDownload) return;
     final u = await fetch();
     if (u == null || !context.mounted) return;
     final v = await AppVersion.current();

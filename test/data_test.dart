@@ -208,4 +208,10 @@ void main() {
     }
     expect(found, 1);
   });
+
+  test('صلاة النقطة reads «وَالسِّرِّ الظَّاهِرِ الْمُكْتَتَمِ»', () {
+    final t = File('assets/data/awrad.min.json').readAsStringSync();
+    expect(t.contains('الْمُكَتَّمِ'), isFalse);
+    expect('وَالسِّرِّ الظَّاهِرِ الْمُكْتَتَمِ'.allMatches(t).length, 2);
+  });
 }

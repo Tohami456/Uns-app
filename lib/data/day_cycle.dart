@@ -14,7 +14,20 @@ class CycleEntry {
   /// كتاب مولد يُفتح مباشرة بدل أقسام الأوراد.
   final String? mawlid;
 
-  const CycleEntry(this.label, this.ids, {this.when, this.mawlid});
+  /// كلمة تُعرض في صفحة بند لا نص له، وقائلها.
+  final (String, String)? quote;
+
+  /// بيت يُعرض تحتها: الصدر والعجز وقائله.
+  final (String, String, String)? verse;
+
+  const CycleEntry(
+    this.label,
+    this.ids, {
+    this.when,
+    this.mawlid,
+    this.quote,
+    this.verse,
+  });
 
   /// بند بلا نص في كتاب الأوراد (كمحاسبة النفس أو المولد): إنجازه علامة تُوضع باليد.
   bool get manual => ids.isEmpty;
@@ -110,6 +123,10 @@ class CycleWird {
       for (final id in e.ids) ?scopedSection(b, id, key),
   ];
 
+  /// بند يُختم به ورد المجموعة ولا نص له (محاسبة النفس)، وله صفحة بعد آخر أقسامها.
+  CycleEntry? get closing =>
+      entries.where((e) => e.manual && !e.extra).lastOrNull;
+
   List<Section> entrySections(AwradBook b, CycleEntry e) => [
     for (final id in e.ids) ?scopedSection(b, id, key),
   ];
@@ -137,7 +154,21 @@ const _aman = CycleEntry('حزب الأمان', ['hizb_aman']);
 const _mathura = CycleEntry('دعاء وصلوات مأثورة', ['dua_wa_salawat_mathura']);
 
 /// تُختم بها أوراد الصباح والمساء، ولا نص لها.
-const _muhasaba = CycleEntry('محاسبة النفس', []);
+/// والكلمة من «رسالة فريدة» في وصايا الشيخ (assets/data/wasaya.json) كما هي.
+const _muhasaba = CycleEntry(
+  'محاسبة النفس',
+  [],
+  quote: (
+    'ومن ضمن أورادنا محاسبة النفس عَلَى الشهوات والزلات',
+    'الشيخ قريب الله ابن أبي صالح الطيبي',
+  ),
+  // نصه كما في ديوان «شرب الكاس» (assets/data/diwan_sharb.json).
+  verse: (
+    'وَحَاسِبِ النَّفْسَ مِنْ قَبْلِ الْحِسَابِ عَسَى',
+    'تَنَلْ بِذَا يَوْمَهُ عَالٍ مِنَ الْقَدَمِ',
+    'الشيخ عبد المحمود نور الدائم الطيبي',
+  ),
+);
 
 /// الصيام المستحب في يومه: اسمه يتغير بحسب اليوم (انظر [CycleEntry.titleOn]).
 const _siyam = CycleEntry('صيام مستحب', [], when: When.fasting());
