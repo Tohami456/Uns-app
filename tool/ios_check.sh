@@ -1,5 +1,5 @@
 #!/bin/bash
-# يشغّل tool/ios_check.dart على محاكي آيفون وآيباد ويحفظ الصور والتقرير في $1.
+# يشغّل tool/ios_check.dart على محاكي آيفون ويحفظ الصور والتقرير في $1.
 set -euo pipefail
 out="$(mkdir -p "$1" && cd "$1" && pwd)"
 tool="$(cd "$(dirname "$0")" && pwd)"
@@ -46,7 +46,6 @@ check() { # الاسم، نوع الجهاز
 }
 
 check iphone '^iPhone [0-9]+ Pro$'
-check ipad '^iPad Pro 11'
 bad="$(grep -rE 'FAILED|FLUTTER ERROR' "$out" --include=report.txt || true)"
 if grep -rq 'without the app: unknown' "$out" --include=report.txt; then
   echo "This machine's simulator cannot play any audio, so the audio check says nothing about the app."

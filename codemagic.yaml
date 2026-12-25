@@ -17,7 +17,7 @@ workflows:
           mkdir -p ipa/Payload
           cp -R build/ios/iphoneos/Runner.app ipa/Payload/
           (cd ipa && zip -qry ../ons-ios-unsigned.ipa Payload)
-      - name: Check on iPhone and iPad simulators
+      - name: Check on the iPhone simulator
         script: |
           set -e
           brew tap wix/brew

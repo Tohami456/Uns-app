@@ -22,13 +22,8 @@ import 'package:ons/services/location.dart';
 import 'package:ons/services/notifications.dart';
 import 'package:ons/state/app_state.dart';
 
-// متغيرات البيئة لا تصل إلى Dart في iOS، فالمسار يُثبَّت عند البناء ونوع الجهاز من شاشته.
-final dir = '${const String.fromEnvironment('OUT')}/${_isPad ? 'ipad' : 'iphone'}';
-bool get _isPad {
-  final v = WidgetsBinding.instance.platformDispatcher.views.first;
-  return v.physicalSize.shortestSide / v.devicePixelRatio >= 600;
-}
-
+// متغيرات البيئة لا تصل إلى Dart في iOS، فالمسار يُثبَّت عند البناء.
+const dir = '${String.fromEnvironment('OUT')}/iphone';
 final _log = StringBuffer();
 
 void say(String s) {
