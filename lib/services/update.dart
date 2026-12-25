@@ -83,9 +83,14 @@ abstract final class UpdateService {
   static const snooze = Duration(days: 3);
   static const _kLater = 'updateLater';
 
-  /// ملف التحديث APK لأندرويد فقط؛ نسخة iOS تُحدَّث من أبل، ونسخة الويب تُحدَّث وحدها.
+  /// نسخة المتجر تُحدَّث من المتجر نفسه، وقوقل بلاي تمنع التحديث من خارجه.
+  /// تُضبط عند البناء بـ --dart-define=STORE_BUILD=true.
+  static bool storeBuild = const bool.fromEnvironment('STORE_BUILD');
+
+  /// ملف التحديث APK لأندرويد خارج المتجر فقط؛ نسخة iOS تُحدَّث من أبل، ونسخة
+  /// الويب تُحدَّث وحدها.
   static bool get hasDownload =>
-      !kIsWeb && defaultTargetPlatform != TargetPlatform.iOS;
+      !storeBuild && !kIsWeb && defaultTargetPlatform != TargetPlatform.iOS;
 
   /// يقرأ آخر نسخة منشورة؛ null إن لم يتيسّر (بلا إنترنت مثلًا).
   static Future<UpdateInfo?> fetch() async {

@@ -10,6 +10,7 @@ import 'package:ons/data/content.dart';
 import 'package:ons/data/day_cycle.dart';
 import 'package:ons/data/models.dart';
 import 'package:ons/services/times.dart';
+import 'package:ons/services/update.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
 import 'package:ons/screens/mawlid_scan.dart';
@@ -768,6 +769,17 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(app.wasaya.first.body, contains('قريب الله أبا صالح'));
+  });
+
+  testWidgets('the store build offers no update of its own', (tester) async {
+    UpdateService.storeBuild = true;
+    addTearDown(() => UpdateService.storeBuild = false);
+    await start(tester, size: const Size(390, 2400));
+    await tester.tap(find.byKey(const Key('nav-4')));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('رقم النسخة'), findsOneWidget);
+    expect(find.text('التحقق من التحديثات'), findsNothing);
   });
 
   test('the published content file parses and repeats no bundled text', () {
