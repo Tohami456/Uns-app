@@ -2,12 +2,8 @@ name: Build iOS
 
 # يبني نسخة iOS ويفحصها على محاكي آيفون. الملف الناتج غير موقَّع:
 # التثبيت على جهاز حقيقي يحتاج توقيعًا بحساب أبل.
+# يدويًا فقط: مستخدمو آيفون على نسخة الويب (web.yml)، وخوادم ماك لا تتوفر لهذا المستودع.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['content/**', 'docs/**', 'android/**']
-  pull_request:
-    paths: ['ios/**', 'lib/**', 'pubspec.*', 'tool/ios_check.*', '.github/workflows/build-ios.yml']
   workflow_dispatch:
 
 permissions:
