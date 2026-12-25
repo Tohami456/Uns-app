@@ -133,7 +133,7 @@ class HeaderBackground extends StatelessWidget {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: KhatamPainter(c.lite.withValues(alpha: .05)),
+              painter: KhatamPainter(c.lite.withValues(alpha: .025)),
             ),
           ),
           ?child,
