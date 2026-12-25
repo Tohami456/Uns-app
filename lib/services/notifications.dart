@@ -10,6 +10,16 @@ import '../services/times.dart';
 import '../state/app_state.dart';
 import '../state/prefs.dart';
 
+/// تنبيه ينتظر الجدولة.
+typedef _Pending = ({
+  int id,
+  DateTime at,
+  NotificationDetails details,
+  String title,
+  String body,
+  String payload,
+});
+
 /// تنبيهات الأوراد المحلية: تُجدول للأيام القادمة عند فتح التطبيق وعند تغيير الإعدادات.
 class Notifications {
   Notifications._();
@@ -18,8 +28,22 @@ class Notifications {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
-  /// عدد الأيام التي تُجدول مسبقًا (iOS يسمح بـ 64 تنبيهًا معلّقًا).
+  /// عدد الأيام التي تُجدول مسبقًا.
   static const days = 6;
+
+  /// iOS يحتفظ بـ ٦٤ تنبيهًا معلّقًا على الأكثر ويُسقط ما زاد.
+  static const iosLimit = 64;
+
+  /// ما يُجدول في iOS ضمن حدّه: تنبيهات المهام أولًا (حددها المستخدم بنفسه)،
+  /// ثم الأقرب فالأقرب من الأوراد والصيام؛ والباقي يُجدول عند فتح التطبيق.
+  static List<T> fitIos<T>(
+    List<T> tasks,
+    List<T> others,
+    DateTime Function(T) at,
+  ) {
+    final near = [...others]..sort((a, b) => at(a).compareTo(at(b)));
+    return [...tasks, ...near].take(iosLimit).toList();
+  }
 
   void Function(String slot)? onOpenSlot;
 
@@ -87,6 +111,7 @@ class Notifications {
   // في أندرويد يثبت صوت القناة بعد إنشائها، فلكل خيار قناة خاصة به.
   // القنوات تحترم وضع الصامت وعدم الإزعاج (لا تتجاوزهما).
   static const _uns = RawResourceAndroidNotificationSound('uns_bell');
+  static const _unsIos = DarwinNotificationDetails(sound: 'uns_bell.caf');
 
   /// تنبيه الورد بنغمة أُنْس الهادئة.
   static const _details = NotificationDetails(
@@ -98,7 +123,7 @@ class Notifications {
       priority: Priority.high,
       sound: _uns,
     ),
-    iOS: DarwinNotificationDetails(),
+    iOS: _unsIos,
   );
 
   /// تنبيه الورد بالاهتزاز فقط، بلا صوت.
@@ -113,7 +138,8 @@ class Notifications {
       enableVibration: true,
       vibrationPattern: Int64List.fromList([0, 400, 250, 400]),
     ),
-    iOS: const DarwinNotificationDetails(presentSound: false),
+    // في iOS لا اهتزاز بلا صوت، فنرسل صوتًا صامتًا ليهتز الجوال وحده.
+    iOS: const DarwinNotificationDetails(sound: 'uns_silent.caf'),
   );
 
   static NotificationDetails _forSlot(AppState app, String slot) =>
@@ -130,7 +156,7 @@ class Notifications {
       priority: Priority.high,
       sound: _uns,
     ),
-    iOS: DarwinNotificationDetails(),
+    iOS: _unsIos,
   );
 
   /// قنوات النسخ السابقة (بصوت النظام) تُحذف حتى لا تبقى في إعدادات الجهاز.
@@ -146,6 +172,7 @@ class Notifications {
     if (kIsWeb) return;
     await init();
     await _plugin.cancelAll();
+    final awrad = <_Pending>[], tasks = <_Pending>[];
     final now = DateTime.now();
     var id = 1;
     for (var d = 0; d < days; d++) {
@@ -161,17 +188,16 @@ class Notifications {
         final at = st[slot]!;
         if (!at.isAfter(now)) continue;
         final name = app.book.slotName(slot);
-        await _plugin.zonedSchedule(
+        awrad.add((
           id: id++,
-          scheduledDate: tz.TZDateTime.from(at, tz.local),
-          notificationDetails: _forSlot(app, slot),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          at: at,
+          details: _forSlot(app, slot),
           title: slot == 'nabi'
               ? 'لم تُقرأ الصلاة على النبي ﷺ بعد'
               : 'حان وِرد $name',
           body: _withSpecial(slotHint[slot] ?? '', slot, day),
           payload: slot,
-        );
+        ));
       }
     }
     // تنبيه الصيام المستحب مساء الليلة السابقة، عند وقت ورد العشاء.
@@ -185,29 +211,41 @@ class Notifications {
         );
         final at = app.times.forDay(day).slots['isha'];
         if (name == null || at == null || !at.isAfter(now)) continue;
-        await _plugin.zonedSchedule(
+        awrad.add((
           id: fid++,
-          scheduledDate: tz.TZDateTime.from(at, tz.local),
-          notificationDetails: _details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          at: at,
+          details: _details,
           title: 'غدًا إن شاء الله: $name',
           body: 'لا تنسَ نيّة الصيام من الليل.',
           payload: 'sahar',
-        );
+        ));
       }
     }
     var tid = taskIdBase;
     for (final t in app.tasks.upcomingReminders(now)) {
-      await _plugin.zonedSchedule(
+      tasks.add((
         id: tid++,
-        scheduledDate: tz.TZDateTime.from(t.remindAt!, tz.local),
-        notificationDetails: _taskDetails,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        at: t.remindAt!,
+        details: _taskDetails,
         title: t.remind == 0
             ? 'حان موعد المهمة'
             : 'بعد ${app.num(t.remind!)} دقيقة',
         body: t.title,
         payload: 'task',
+      ));
+    }
+    final all = defaultTargetPlatform == TargetPlatform.iOS
+        ? fitIos(tasks, awrad, (n) => n.at)
+        : [...awrad, ...tasks];
+    for (final n in all) {
+      await _plugin.zonedSchedule(
+        id: n.id,
+        scheduledDate: tz.TZDateTime.from(n.at, tz.local),
+        notificationDetails: n.details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: n.title,
+        body: n.body,
+        payload: n.payload,
       );
     }
   }

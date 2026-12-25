@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -82,6 +83,10 @@ abstract final class UpdateService {
   static const snooze = Duration(days: 3);
   static const _kLater = 'updateLater';
 
+  /// ملف التحديث APK لأندرويد فقط؛ نسخة iOS تُحدَّث من أبل، ونسخة الويب تُحدَّث وحدها.
+  static bool get hasDownload =>
+      !kIsWeb && defaultTargetPlatform != TargetPlatform.iOS;
+
   /// يقرأ آخر نسخة منشورة؛ null إن لم يتيسّر (بلا إنترنت مثلًا).
   static Future<UpdateInfo?> fetch() async {
     for (final root in contentRoots) {
@@ -106,6 +111,7 @@ abstract final class UpdateService {
 
   /// عند فتح التطبيق: يُظهر التنبيه بصمت إن وُجدت نسخة أحدث ولم تؤجَّل.
   static Future<void> checkOnLaunch(BuildContext context) async {
+    if (!hasDownload) return;
     final u = await fetch();
     if (u == null || !context.mounted) return;
     final v = await AppVersion.current();

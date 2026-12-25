@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -223,7 +223,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
 // ---------------- المساجد القريبة ----------------
 
-/// يفتح خرائط جوجل على المساجد القريبة من موقع المستخدم.
+/// يفتح الخرائط (خرائط أبل في iOS، وإلا خرائط جوجل) على المساجد القريبة من موقع المستخدم.
 Future<void> openNearbyMosques(BuildContext context) async {
   final app = AppScope.of(context);
   final m = ScaffoldMessenger.of(context);
@@ -249,7 +249,10 @@ Future<void> openNearbyMosques(BuildContext context) async {
   }
   final q = Uri.encodeComponent('مسجد');
   final urls = [
-    if (!kIsWeb) 'geo:$lat,$lng?q=$q',
+    if (!kIsWeb)
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? 'https://maps.apple.com/?q=$q&sll=$lat,$lng&z=14'
+          : 'geo:$lat,$lng?q=$q',
     'https://www.google.com/maps/search/$q/@$lat,$lng,15z',
   ];
   for (final u in urls) {

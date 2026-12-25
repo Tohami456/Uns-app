@@ -30,6 +30,7 @@ class Speech extends ChangeNotifier {
     '-arc-',
     '-ard-',
     'maged',
+    'majed',
     'tarik',
     'naayf',
     'hamed',
