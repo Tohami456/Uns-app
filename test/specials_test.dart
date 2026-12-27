@@ -123,7 +123,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('مولد السمان'));
+    await tester.tap(find.text('الليلة'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MawlidScanReader), findsOneWidget);

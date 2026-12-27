@@ -23,17 +23,41 @@ class NextOccasionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final c = context.c;
     final list = upcomingOccasions(now, app.prefs.hijriAdjust, count: 1);
     if (list.isEmpty) return const SizedBox.shrink();
     final u = list.first;
     final when = daysLeftText(u.daysLeft, app.num, night: u.occasion.night);
+    return HeaderChip(
+      name: u.occasion.name,
+      detail: occasionDateLabel(app, u),
+      badge: when,
+      onTap: () => push(context, const OccasionsScreen()),
+    );
+  }
+}
+
+/// شريط في ترويسة الرئيسية: نجمة واسم وتفصيله وشارة ذهبية بموعده.
+/// للمناسبة القادمة وللأوراد الإضافية بتنسيق واحد.
+class HeaderChip extends StatelessWidget {
+  final String name, detail, badge;
+  final VoidCallback onTap;
+  const HeaderChip({
+    super.key,
+    required this.name,
+    this.detail = '',
+    required this.badge,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
     return Material(
       color: Colors.white.withValues(alpha: .12),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => push(context, const OccasionsScreen()),
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
           child: Row(
@@ -45,16 +69,17 @@ class NextOccasionChip extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: u.occasion.name,
+                        text: name,
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      TextSpan(
-                        text: ' · ${occasionDateLabel(app, u)}',
-                        style: const TextStyle(color: Color(0xFFE4F3EB)),
-                      ),
+                      if (detail.isNotEmpty)
+                        TextSpan(
+                          text: ' · $detail',
+                          style: const TextStyle(color: Color(0xFFE4F3EB)),
+                        ),
                     ],
                   ),
                   maxLines: 1,
@@ -70,7 +95,7 @@ class NextOccasionChip extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  when,
+                  badge,
                   style: const TextStyle(
                     color: Color(0xFF3A2200),
                     fontSize: 12,
