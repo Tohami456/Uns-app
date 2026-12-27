@@ -439,13 +439,13 @@ void main() {
     expect(app.groupStat(masa).done, 0);
   });
 
-  testWidgets('muhasaba is the last page of the morning and evening awrad', (
+  testWidgets('muhasaba is the last page of the duha and evening awrad', (
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 3200));
     // الكلمة المعروضة منقولة من وصية الشيخ بحروفها.
     final wasaya = File('assets/data/wasaya.json').readAsStringSync();
-    for (final key in ['sabah', 'masa']) {
+    for (final key in ['duha', 'masa']) {
       final w = dayCycle.firstWhere((w) => w.key == key);
       final e = w.closing!;
       expect(e.label, 'محاسبة النفس');

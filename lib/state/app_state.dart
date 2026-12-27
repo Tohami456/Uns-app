@@ -101,6 +101,11 @@ class AppState extends ChangeNotifier {
           ),
         ),
       );
+      // انتقلت محاسبة النفس من ختام الصباح إلى ختام الضحى، فينتقل سجلها معها.
+      for (final m in _progress.values) {
+        final old = m.remove('x/sabah/محاسبة النفس');
+        if (old != null) m.putIfAbsent('x/duha/محاسبة النفس', () => old);
+      }
     } catch (_) {
       _progress = {};
     }

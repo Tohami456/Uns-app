@@ -114,6 +114,23 @@ void main() {
     }
   });
 
+  test('the morning awrad start before sunrise in every city and season', () {
+    for (final city in cities) {
+      for (var month = 1; month <= 12; month++) {
+        final p = Prefs(offsets: {'sabah': 90});
+        useCity(p, city);
+        final d = TimesService(p).forDay(DateTime(2026, month, 21));
+        final why = '${city.id} $month';
+        expect(d.slots['sabah']!.isAfter(d.slots['subh']!), isTrue, reason: why);
+        expect(
+          d.slots['sabah']!.isBefore(d.prayers['sunrise']!),
+          isTrue,
+          reason: why,
+        );
+      }
+    }
+  });
+
   test('a prayer wird is current from the adhan until the next wird', () {
     final ts = TimesService(Prefs());
     final d = ts.forDay(DateTime(2026, 12, 2));

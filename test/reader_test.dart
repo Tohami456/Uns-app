@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ons/data/day_cycle.dart';
 import 'package:ons/data/models.dart';
 import 'package:ons/screens/reader.dart';
 import 'package:ons/state/app_state.dart';
@@ -451,5 +452,23 @@ void main() {
     );
     expect(app.pctOn(sec, '2026-12-20'), 1);
     expect(app.pctOn(sec, '2026-12-21'), lessThan(1));
+  });
+
+  testWidgets('muhasaba done with the morning awrad moves to the duha group', (
+    tester,
+  ) async {
+    final app = await open(
+      tester,
+      'hizb_aman',
+      saved: {
+        'progress': jsonEncode({
+          '2026-12-20': {
+            'x/sabah/محاسبة النفس': {'c': {}, 'done': true},
+          },
+        }),
+      },
+    );
+    final duha = dayCycle.firstWhere((w) => w.key == 'duha');
+    expect(app.entryDone(duha, duha.closing!, DateTime(2026, 12, 20)), isTrue);
   });
 }

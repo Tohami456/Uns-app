@@ -12,8 +12,8 @@ void main() {
         as Map<String, dynamic>,
   );
 
-  test('ten groups: the strip starts at dhuhr, the list at sahar', () {
-    expect(dayCycle.length, 10);
+  test('eleven groups: the strip starts at dhuhr, the list at sahar', () {
+    expect(dayCycle.length, 11);
     expect(dayCycle.first.key, 'dhuhr');
     expect(dayList.first.key, 'sahar');
     expect(dayList.last.key, 'nabi');
@@ -77,7 +77,9 @@ void main() {
     expect(currentCycleWird('isha', (_) => false).key, 'isha');
     expect(currentCycleWird('isha', (w) => w.key == 'isha').key, 'nabi');
     expect(currentCycleWird('subh', (_) => false).key, 'subh');
-    expect(currentCycleWird('duha', (_) => false).key, 'sabah');
+    expect(currentCycleWird('sabah', (_) => false).key, 'sabah');
+    expect(currentCycleWird('ishraq', (_) => false).key, 'duha');
+    expect(currentCycleWird('duha', (_) => false).key, 'duha');
   });
 
   test('day-specific awrad show only on their day', () {
@@ -91,7 +93,7 @@ void main() {
       maghrib.entriesOn(fri).map((e) => e.label),
       isNot(contains('المولد البرزنجي')),
     );
-    for (final k in ['sabah', 'masa']) {
+    for (final k in ['duha', 'masa']) {
       final w = dayCycle.firstWhere((w) => w.key == k);
       expect(w.entriesOn(fri).last.label, 'محاسبة النفس');
       expect(w.entriesOn(fri).last.manual, isTrue);
@@ -115,9 +117,20 @@ void main() {
     expect(l[i + 1].label, 'ورد السحر');
   });
 
-  test('نوافل الإشراق والضحى في مواضعها من أوراد الصباح', () {
+  test('أوراد الصباح قبل الشروق، وأوراد الضحى بعده', () {
     final sabah = dayCycle.firstWhere((w) => w.key == 'sabah');
-    final l = sabah.entriesOn(DateTime(2026, 12, 29));
+    expect(sabah.entries.map((e) => e.label), [
+      'المسبعات',
+      'حزب الأمان',
+      'راتب السعادة',
+    ]);
+    expect(dayList.indexOf(sabah) + 1, dayList.indexWhere((w) => w.key == 'duha'));
+    expect(dayList.length, dayCycle.length);
+  });
+
+  test('نوافل الإشراق والضحى في مواضعها من أوراد الضحى', () {
+    final duha = dayCycle.firstWhere((w) => w.key == 'duha');
+    final l = duha.entriesOn(DateTime(2026, 12, 29));
     final i = l.indexWhere((e) => e.label == 'نافلة الإشراق');
     expect(l.skip(i).take(4).map((e) => (e.label, e.extra)), [
       ('نافلة الإشراق', true),
