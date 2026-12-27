@@ -25,6 +25,9 @@ class WirdCategory {
   final List<WirdEntry> entries;
   const WirdCategory(this.title, this.icon, this.color, this.entries);
 
+  /// كل بنوده نوافل، فلا يُعرض في «وفائي».
+  bool get optional => entries.every((e) => e.optional);
+
   /// أسماء البنود، وإذا كثرت اكتفى بأوائلها.
   String get subtitle => entries.length <= 4
       ? entries.map((e) => e.label).join('، ')
@@ -39,18 +42,23 @@ final wirdCategories = <WirdCategory>[
     const WirdEntry('العشاء', ['awrad_isha'], Ic.moon),
     const WirdEntry('الفجر', ['awrad_subh'], Ic.sunrise),
   ]),
+  // بترتيب اليوم من السحر، ثم الأسبوعية. ولها مواضعها أيضًا في «أوراد اليوم».
+  WirdCategory('صلوات النوافل', Ic.rug, 0xFF1E7F8C, [
+    const WirdEntry('نوافل السحر', ['nawafil_sahar'], Ic.sahar, optional: true),
+    const WirdEntry('نافلة الإشراق', ['nafilat_ishraq'], Ic.sunrise, optional: true),
+    WirdEntry('نوافل الضحى', ['nawafil_duha'], Ic.noon, optional: true),
+    const WirdEntry(
+      'نوافل ما بعد المغرب',
+      ['nawafil_maghrib'],
+      Ic.sunset,
+      optional: true,
+    ),
+    const WirdEntry('صلاة التسابيح', ['salat_tasabih'], Ic.moon, optional: true),
+  ]),
   const WirdCategory('أوراد المساء', Ic.sunset, 0xFF6A3FA0, [
     WirdEntry('ورد الغروب', ['wird_ghurub'], Ic.sunset),
     WirdEntry('حزب النووي', ['hizb_nawawi'], Ic.shield),
-    WirdEntry(
-      'نوافل ما بعد المغرب',
-      ['nawafil_maghrib'],
-      Ic.mosque,
-      optional: true,
-    ),
     WirdEntry('راتب السعادة', ['ratib_saada'], Ic.moon),
-    // أسبوعية، فلا تُنقص نسبة المساء كل يوم.
-    WirdEntry('صلاة التسابيح', ['salat_tasabih'], Ic.moon, optional: true),
   ]),
   const WirdCategory('أوراد السَّحَر', Ic.sahar, 0xFF1F5FBF, [
     WirdEntry('ورد السحر', ['wird_sahar'], Ic.sahar),
@@ -60,14 +68,7 @@ final wirdCategories = <WirdCategory>[
   ]),
   const WirdCategory('أوراد الصباح', Ic.sunrise, 0xFFC26E00, [
     WirdEntry('ما قبل الصبح', ['awrad_qabl_subh'], Ic.sahar),
-    WirdEntry(
-      'نافلة الإشراق',
-      ['nafilat_ishraq'],
-      Ic.mosque,
-      optional: true,
-    ),
     WirdEntry('الإشراق', ['wird_ishraq'], Ic.sunrise),
-    WirdEntry('نوافل الضحى', ['nawafil_duha'], Ic.mosque, optional: true),
     WirdEntry('الضحى', ['wird_duha'], Ic.sunrise),
   ]),
   WirdCategory('الصلاة على الحبيب ﷺ', Ic.dome, 0xFFC0362C, [

@@ -95,6 +95,9 @@ abstract final class Ic {
       'M16 15.5A7 7 0 0 1 8.5 5a7.5 7.5 0 1 0 10 10 7 7 0 0 1-2.5.5zM17 4v4M15 6h4M20 10v2M19 11h2';
   static const sunrise =
       'M7 17a5 5 0 0 1 10 0M3 17h2M19 17h2M5.5 10.5l1.5 1.5M18.5 10.5L17 12M5 21h14M12 10V3M9 6l3-3 3 3';
+  /// سجادة صلاة.
+  static const rug =
+      'M6 4h12v16H6zM9 17v-6c0-1.8 1.5-2.8 3-4 1.5 1.2 3 2.2 3 4v6zM8 4V2M12 4V2M16 4V2M8 20v2M12 20v2M16 20v2';
   static const dome =
       'M5 20v-6c0-4 4-5 7-8 3 3 7 4 7 8v6zM12 6V3M3 20h18M9 20v-3a3 3 0 0 1 6 0v3';
   static const shield = 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4';

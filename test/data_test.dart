@@ -26,7 +26,7 @@ void main() {
   );
 
   test('awrad loads with all sections and slots', () {
-    expect(book.sections.length, 48);
+    expect(book.sections.length, 49);
     expect(book.slots.length, 10);
     // «ما بين العشائين» و«الصلاة على النبي ﷺ» أوقات من التطبيق لا من الكتاب.
     for (final s in slotOrder.where((s) => !extraSlotNames.containsKey(s))) {

@@ -109,6 +109,7 @@ void main() {
       Ic.sahar,
       Ic.sunrise,
       Ic.dome,
+      Ic.rug,
       Ic.shield,
       Ic.book,
       Ic.noon,
