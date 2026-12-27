@@ -8,7 +8,6 @@ import '../ui/line_icon.dart';
 import '../ui/theme.dart';
 import '../widgets/done_button.dart';
 import 'awrad.dart';
-import 'mawlid_scan.dart';
 import 'more.dart';
 
 /// مقطع من نص المولد. الأنواع:
@@ -61,12 +60,8 @@ class MawlidBook {
       _cache ??= rootBundle.loadString('assets/data/mawalid.json').then(parse);
 }
 
-/// يفتح مولدًا برمزه: السمان صور صفحاته، وغيره نص مكتوب.
+/// يفتح مولدًا برمزه.
 Future<void> openMawlid(BuildContext context, String id) async {
-  if (id == sammanScan.id) {
-    push(context, const MawlidScanReader(sammanScan));
-    return;
-  }
   final b = (await MawlidBook.load()).where((b) => b.id == id).firstOrNull;
   if (b != null && context.mounted) push(context, MawlidReader(book: b));
 }
@@ -102,16 +97,6 @@ class MawalidScreen extends StatelessWidget {
                           title: b.short,
                           subtitle: b.author,
                           onTap: () => push(context, MawlidReader(book: b)),
-                        ),
-                      ),
-                    for (final s in mawlidScans)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: IconRow(
-                          icon: Ic.book,
-                          title: s.title,
-                          subtitle: s.subtitle,
-                          onTap: () => push(context, MawlidScanReader(s)),
                         ),
                       ),
                   ],
