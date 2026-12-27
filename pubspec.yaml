@@ -84,6 +84,7 @@ flutter:
     - assets/data/mawalid.json
     - assets/mawalid/samman/
     - assets/images/icon.png
+    - assets/images/ornament.png
     - assets/images/word.png
     - assets/images/tariqa.png
     - assets/images/sanad.jpg
