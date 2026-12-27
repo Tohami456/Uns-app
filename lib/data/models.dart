@@ -129,21 +129,33 @@ class WirdItem {
 /// أجزاء متتالية تُعرض في فقرة واحدة: علامة * في آخر الجزء لا تقطع السطر،
 /// فيستمر النص بعدها في السطر نفسه كما في الكتاب.
 ///
+/// وفي [joinVerses] تتصل كذلك الآيات المتتالية، كل آية بقوسيها.
+///
 /// لا يدخل في الفقرة المتصلة إلا جزء يُتلى بلا عدّاد ولا عدد مكتوب تحته؛
 /// فالجزء المعدود يبقى في كتلته لأن لعدّاده واجهته.
 /// تعيد مجموعات من أرقام الأجزاء بترتيبها، دون حذف أو تغيير.
-List<List<int>> flowRuns(List<WirdPart> parts, {required bool slotted}) {
+List<List<int>> flowRuns(
+  List<WirdPart> parts, {
+  required bool slotted,
+  bool joinVerses = false,
+}) {
   bool plain(WirdPart p) =>
       !p.isNote && p.raw == null && !(p.counted && slotted);
   bool starEnd(WirdPart p) => p.text.trimRight().endsWith('*');
+  final verseEnd = RegExp(r'﴾[\s.]*$');
+  bool versesMeet(WirdPart a, WirdPart b) =>
+      joinVerses &&
+      verseEnd.hasMatch(a.text) &&
+      b.text.trimLeft().startsWith('﴿');
   final runs = <List<int>>[];
   var i = 0;
   while (i < parts.length) {
     final run = [i];
     while (plain(parts[run.last]) &&
-        starEnd(parts[run.last]) &&
         run.last + 1 < parts.length &&
-        plain(parts[run.last + 1])) {
+        plain(parts[run.last + 1]) &&
+        (starEnd(parts[run.last]) ||
+            versesMeet(parts[run.last], parts[run.last + 1]))) {
       run.add(run.last + 1);
     }
     runs.add(run);

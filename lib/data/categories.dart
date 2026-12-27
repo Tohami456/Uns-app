@@ -28,10 +28,10 @@ class WirdCategory {
   /// كل بنوده نوافل، فلا يُعرض في «وفائي».
   bool get optional => entries.every((e) => e.optional);
 
-  /// أسماء البنود، وإذا كثرت اكتفى بأوائلها.
+  /// أسماء البنود، وإذا كثرت اكتفى بأوائلها وتتبعها نقاط.
   String get subtitle => entries.length <= 4
       ? entries.map((e) => e.label).join('، ')
-      : '${entries.take(3).map((e) => e.label).join('، ')}، وغيرها';
+      : '${entries.take(3).map((e) => e.label).join('، ')}...';
 }
 
 final wirdCategories = <WirdCategory>[
