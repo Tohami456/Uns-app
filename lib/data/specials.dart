@@ -48,10 +48,10 @@ final _fast = _find((e) => e.when?.fast == true);
 CycleEntry? _mawlidOn(DateTime d) =>
     _maghrib.entries.where((e) => e.mawlid != null && e.on(d)).firstOrNull;
 
-/// التذكير بصلاة التسابيح مساء الخميس وحده، إن لم تُصلَّ في أسبوعها.
+/// التذكير بصلاة التسابيح في ليلتها، إن لم تُصلَّ في أسبوعها.
 bool _tasabihDue(AppState app, DateTime day) {
   final (w, e) = _tasabih;
-  return day.weekday == DateTime.thursday &&
+  return e.on(day) &&
       !(CycleWird.doneEarlier?.call(e, day) ?? false) &&
       !(app.dayKey(day) == app.dayKey() && app.entryDone(w, e));
 }
@@ -174,7 +174,7 @@ List<SpecialNow> specialsNow(AppState app, DateTime now) {
       (
         kind: SpecialKind.tasabih,
         name: te.label,
-        tag: '',
+        tag: te.when!.tag,
         when: 'الليلة',
         group: tw,
         entry: te,

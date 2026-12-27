@@ -19,7 +19,9 @@ void main() {
     expect(dayList.last.key, 'nabi');
     expect(dayList.toSet(), dayCycle.toSet());
     for (final w in dayCycle) {
-      expect(w.sections(book).length, w.ids.length, reason: w.key);
+      // الخميس: فيه صلاة التسابيح مع ورد العشاء.
+      final thu = DateTime(2026, 12, 24);
+      expect(w.sections(book, thu).length, w.ids.length, reason: w.key);
     }
   });
 
@@ -84,20 +86,26 @@ void main() {
     }
   });
 
-  test('تسابيح: من السبت حتى تُصلّى ثم تغيب إلى السبت التالي', () {
-    final masa = dayCycle.firstWhere((w) => w.key == 'masa');
-    final e = masa.entries.firstWhere((e) => e.label == 'صلاة التسابيح');
-    final sat = DateTime(2026, 12, 19);
-    bool shown(DateTime d) => masa.entriesOn(d).contains(e);
+  test('تسابيح: مساء الخميس فقط ضمن العشاء، إن لم تُصلَّ في أسبوعها', () {
     CycleWird.doneEarlier = null;
-    expect(shown(sat), isTrue);
-    expect(shown(DateTime(2026, 12, 25)), isTrue);
-    // أُدّيت يوم الاثنين: تظهر الاثنين لتُعلَّم، وتغيب بعده حتى السبت.
-    CycleWird.doneEarlier = (x, d) => d.isAfter(DateTime(2026, 12, 21));
-    expect(shown(DateTime(2026, 12, 21)), isTrue);
-    expect(shown(DateTime(2026, 12, 22)), isFalse);
+    final sat = DateTime(2026, 12, 19), thu = DateTime(2026, 12, 24);
+    List<String> on(DateTime d) => [
+      for (final w in dayCycle)
+        for (final e in w.entriesOn(d))
+          if (e.label == 'صلاة التسابيح') w.key,
+    ];
+    for (var i = 0; i < 7; i++) {
+      final d = DateTime(2026, 12, 19 + i);
+      expect(on(d), d == thu ? ['isha'] : isEmpty, reason: '$d');
+    }
+    final isha = dayCycle.firstWhere((w) => w.key == 'isha');
+    final e = isha.entries.last;
+    // إضافية لا تُحسب في إتمام ورد العشاء.
+    expect(e.extra, isTrue);
     expect(e.when!.weekStartOf(DateTime(2026, 12, 25)), sat);
     expect(e.when!.weekStartOf(sat), sat);
+    CycleWird.doneEarlier = (x, d) => true;
+    expect(on(thu), isEmpty);
     CycleWird.doneEarlier = null;
   });
 

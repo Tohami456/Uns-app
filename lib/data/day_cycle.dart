@@ -51,16 +51,15 @@ class When {
   final Set<int> weekdays;
   final String tag;
 
-  /// يظهر كل يوم من بداية الأسبوع حتى يُؤدّى، ثم يغيب إلى الأسبوع التالي.
+  /// أسبوعي يظهر في [weekdays]، إلا إن أُدّي قبلها في أسبوعه الذي يبدأ من هذا اليوم.
   final int? weekStart;
 
   /// صيام مستحب بقواعده الهجرية (انظر fasting.dart).
   final bool fast;
 
   const When.weekdays(this.weekdays, this.tag) : weekStart = null, fast = false;
-  const When.weeklyUntilDone(this.weekStart, this.tag)
-    : weekdays = const {},
-      fast = false;
+  const When.weeklyUntilDone(this.weekStart, this.weekdays, this.tag)
+    : fast = false;
   const When.fasting()
     : weekdays = const {},
       tag = '',
@@ -71,7 +70,7 @@ class When {
 
   bool on(DateTime d) {
     if (fast) return sunnahFast(d, fastingAdjust) != null;
-    return untilDone || weekdays.contains(d.weekday);
+    return weekdays.contains(d.weekday);
   }
 
   /// أول يوم من أسبوع [d] (الأسبوع يبدأ من [weekStart]).
@@ -204,10 +203,6 @@ const dayCycle = <CycleWird>[
       CycleEntry('منظومة الحروف', ['manzumat_huruf']),
       _musabbaat,
       _aman,
-      // من السبت حتى تُصلّى، ثم تغيب إلى السبت التالي.
-      CycleEntry('صلاة التسابيح', [
-        'salat_tasabih',
-      ], when: When.weeklyUntilDone(DateTime.saturday, 'هذا الأسبوع')),
       _muhasaba,
     ],
   ),
@@ -252,6 +247,14 @@ const dayCycle = <CycleWird>[
     ['isha'],
     [
       CycleEntry('ورد العشاء', ['awrad_isha']),
+      // مرة في الأسبوع: مساء الخميس، إن لم تُصلَّ من السبت الذي قبله.
+      CycleEntry(
+        'صلاة التسابيح',
+        ['salat_tasabih'],
+        when: When.weeklyUntilDone(DateTime.saturday, {
+          DateTime.thursday,
+        }, 'ليلة الجمعة'),
+      ),
     ],
   ),
   CycleWird(
