@@ -34,6 +34,18 @@ void main() {
     expect(nabi.entries[1].ids.length, 8);
   });
 
+  test('the dhikr after the dawran is read in the morning only', () {
+    List<int> counts(String group) => [
+      for (final c in scopedSection(book, 'dhikr_dua', group)!.counters)
+        c.target,
+    ];
+    expect(counts('sabah'), containsAllInOrder([450, 100, 100, 11]));
+    expect(counts('bayn'), isNot(contains(450)));
+    expect(counts('bayn'), isNot(contains(11)));
+    final plain = book.sections.firstWhere((s) => s.id == 'dhikr_dua');
+    expect(plain.counters.length, counts('bayn').length);
+  });
+
   test('a wird read twice a day is kept apart for each group', () {
     expect(
       repeatedIds,

@@ -69,8 +69,12 @@ class WirdItem {
   /// صفوف جدول (البيان، العدد) لنوع [ItemType.table]؛ صف عدده 0 عنوان فرعي.
   final List<(String, int)> rows;
 
+  /// مجموعة لا يُقرأ البند إلا في وردها (مثل 'sabah')؛ ولا شيء لما يُقرأ دائمًا.
+  final String? only;
+
   const WirdItem({
     required this.type,
+    this.only,
     this.heading,
     this.parts = const [],
     this.verses = const [],
@@ -104,6 +108,7 @@ class WirdItem {
         );
       default:
         return WirdItem(
+          only: j['only'] as String?,
           type: switch (t) {
             'i' => ItemType.instruction,
             'd' => ItemType.intro,
@@ -210,9 +215,16 @@ class Section {
     required this.kind,
     required this.slot,
     required this.author,
-    required this.items,
+    required List<WirdItem> items,
     this.scope,
-  });
+  }) : _allItems = items,
+       items = [
+         for (final i in items)
+           if (i.only == null || i.only == scope) i,
+       ];
+
+  /// كل بنود القسم، ومنها ما يخص مجموعة بعينها.
+  final List<WirdItem> _allItems;
 
   /// مفتاح حفظ التقدم: المعرّف، أو «المجموعة/المعرّف» للقسم المكرر.
   String get progressKey => scope == null ? id : '$scope/$id';
@@ -225,7 +237,7 @@ class Section {
     kind: kind,
     slot: slot,
     author: author,
-    items: items,
+    items: _allItems,
     scope: group,
   );
 
