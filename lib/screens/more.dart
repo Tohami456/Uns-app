@@ -92,7 +92,7 @@ class RemindersScreen extends StatelessWidget {
   }
 }
 
-/// مواعيد الأوراد العشرة بالنسبة إلى مواقيت الصلاة، وتُضبط مع تنبيهاتها في صفحة واحدة.
+/// مواعيد الأوراد بالنسبة إلى مواقيت الصلاة، وتُضبط مع تنبيهاتها في صفحة واحدة.
 class WirdTimesCard extends StatelessWidget {
   const WirdTimesCard({super.key});
 
@@ -264,6 +264,12 @@ class WirdTimesCard extends StatelessWidget {
               'subh',
               'أوراد الصبح بعد أذان الفجر',
               slots: ['subh'],
+              max: 90,
+            ),
+            offset(
+              'sabah',
+              'أوراد الصباح بعد أذان الفجر وقبل الشروق',
+              slots: ['sabah'],
               max: 90,
             ),
             offset('ishraq', 'الإشراق بعد الشروق', slots: ['ishraq'], max: 60),

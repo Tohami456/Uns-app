@@ -341,7 +341,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       color: isToday ? c.lite : c.muted,
                     ),
                   ),
-                  // نقطة المهام (من «مهامي») ونقطة ذهبية لأوراد اليوم الخاصة (صيام، مولد).
+                  // نقطة المهام (من «المهام») ونقطة ذهبية لأوراد اليوم الخاصة (صيام، مولد).
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

@@ -85,6 +85,7 @@ class Prefs {
     'after_prayer': 10, // أوراد الظهر والعصر والمغرب والعشاء بعد الصلاة
     'qabl_subh': 5, // بعد أذان الفجر
     'subh': 20, // بعد أذان الفجر
+    'sabah': 40, // بعد أذان الفجر، وقبل الشروق دائمًا
     'ishraq': 15, // بعد الشروق
     'duha': 120, // بعد الشروق
     'ghurub': 30, // قبل المغرب
@@ -97,6 +98,7 @@ class Prefs {
     'sahar': (on: true, before: 15),
     'qabl_subh': (on: false, before: 0),
     'subh': (on: true, before: 0),
+    'sabah': (on: true, before: 0),
     'ishraq': (on: true, before: 0),
     'duha': (on: false, before: 0),
     'dhuhr': (on: true, before: 0),

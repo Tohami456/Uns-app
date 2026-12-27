@@ -331,7 +331,7 @@ class CategoryScreen extends StatelessWidget {
           SnackBar(content: Text('سيُضاف نص «${e.label}» من المصدر المعتمد.')),
         );
     } else if (secs.length == 1) {
-      openReader(context, secs.first);
+      openReader(context, secs.first, group: e.cycle);
     } else {
       push(context, SectionListScreen(title: e.label, sections: secs));
     }

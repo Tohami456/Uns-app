@@ -69,6 +69,7 @@ const slotOrder = [
   'sahar',
   'qabl_subh',
   'subh',
+  'sabah',
   'ishraq',
   'duha',
   'dhuhr',
@@ -84,6 +85,7 @@ const slotHint = {
   'sahar': 'الثلث الأخير من الليل',
   'qabl_subh': 'بين سنة الصبح وفرضه',
   'subh': 'بعد صلاة الصبح',
+  'sabah': 'بعد ورد الصبح وقبل الشروق',
   'ishraq': 'بعد الشروق',
   'duha': 'وقت الضحى',
   'dhuhr': 'بعد صلاة الظهر',
@@ -104,6 +106,9 @@ const prayerOfSlot = {
   'maghrib': 'maghrib',
   'isha': 'isha',
 };
+
+/// أقل ما يبقى قبل الشروق عند بدء أوراد الصباح (بالدقائق).
+const sabahBeforeSunrise = 20;
 
 class DayTimes {
   final Map<String, DateTime> prayers;
@@ -141,7 +146,7 @@ class TimesService {
     };
   }
 
-  /// مواعيد الأوراد العشرة. كل الفروق تُضبط من الإعدادات لأنها لم تُعتمد بعد.
+  /// مواعيد الأوراد. كل الفروق تُضبط من الإعدادات لأنها لم تُعتمد بعد.
   DayTimes forDay(DateTime day) {
     final d = dateOnly(day);
     final t = prayersFor(d);
@@ -156,10 +161,17 @@ class TimesService {
       final night = t['fajr']!.difference(y['maghrib']!);
       sahar = y['maghrib']!.add(night * 2 ~/ 3);
     }
+    // أوراد الصباح بعد ورد الصبح، ولا يتأخر موعدها حتى يضيق ما قبل الشروق.
+    final subh = t['fajr']!.add(m(o['subh']!));
+    final latest = t['sunrise']!.subtract(m(sabahBeforeSunrise));
+    var sabah = t['fajr']!.add(m(o['sabah']!));
+    if (sabah.isAfter(latest)) sabah = latest;
+    if (!sabah.isAfter(subh)) sabah = subh.add(m(1));
     return DayTimes(t, {
       'sahar': sahar,
       'qabl_subh': t['fajr']!.add(m(o['qabl_subh']!)),
-      'subh': t['fajr']!.add(m(o['subh']!)),
+      'subh': subh,
+      'sabah': sabah,
       'ishraq': t['sunrise']!.add(m(o['ishraq']!)),
       'duha': t['sunrise']!.add(m(o['duha']!)),
       'dhuhr': t['dhuhr']!.add(m(o['after_prayer']!)),

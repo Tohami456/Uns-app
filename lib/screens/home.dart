@@ -84,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // ورد الوقت يُفتح من دائرته المتوهجة في الترويسة، فلا بطاقة له هنا.
-                    // الترتيب كما اختاره المستخدم: النص، الخدمات، أوراد اليوم، مهامي اليوم، المسيد.
+                    // الترتيب كما اختاره المستخدم: النص، الخدمات، أوراد اليوم، مهام اليوم، المسيد.
                     // (بطاقة التقويم حُذفت: التقويم والمواقيت في أزرار الخدمات.)
                     const SizedBox(height: 14),
                     NususCard(now: now),
@@ -768,7 +768,7 @@ class _Services extends StatelessWidget {
         const SizedBox(height: 10),
         row([
           _Tile(Ic.mosque, 'المساجد', () => openNearbyMosques(context)),
-          _Tile(Ic.tasks, 'مهامي', () => push(context, const TasksScreen())),
+          _Tile(Ic.tasks, 'المهام', () => push(context, const TasksScreen())),
           _Tile(
             Ic.bell,
             'التنبيهات',

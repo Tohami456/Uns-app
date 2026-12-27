@@ -113,12 +113,21 @@ LinearGradient headerGradient(OnsColors c) => LinearGradient(
   ],
 );
 
-/// خلفية الرؤوس: التدرج ونقش الخاتم بشفافية خفيفة جدًا.
+/// خلفية الرؤوس: التدرج وزخرفة سلجوقية متشابكة (أصلها في tool/ornament).
 class HeaderBackground extends StatelessWidget {
   final Widget? child;
   final BorderRadius? radius;
   final List<BoxShadow>? shadow;
-  const HeaderBackground({super.key, this.child, this.radius, this.shadow});
+
+  /// وضوح الزخرفة: هادئة خلف النصوص، وأوضح حيث لا نص (شاشة البداية).
+  final double ornament;
+  const HeaderBackground({
+    super.key,
+    this.child,
+    this.radius,
+    this.shadow,
+    this.ornament = .12,
+  });
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -132,8 +141,20 @@ class HeaderBackground extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(
-              painter: KhatamPainter(c.lite.withValues(alpha: .025)),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                image: DecorationImage(
+                  // خلية الزخرفة ١٣٠ بكسلًا منطقيًا (٥٢٠ ÷ ٤).
+                  image: const ExactAssetImage(
+                    'assets/images/ornament.png',
+                    scale: 4,
+                  ),
+                  repeat: ImageRepeat.repeat,
+                  alignment: Alignment.topCenter,
+                  opacity: ornament,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
             ),
           ),
           ?child,
@@ -229,39 +250,6 @@ ThemeData buildTheme(Brightness b) {
       ),
     ),
   );
-}
-
-/// نقش الخاتم: نجمة ثمانية متكررة.
-class KhatamPainter extends CustomPainter {
-  final Color color;
-  final double cell;
-  const KhatamPainter(this.color, {this.cell = 44});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final r = cell * .32;
-    for (double y = cell / 2; y < size.height + cell; y += cell) {
-      for (double x = cell / 2; x < size.width + cell; x += cell) {
-        for (final rot in [0.0, math.pi / 4]) {
-          final path = Path();
-          for (var i = 0; i < 4; i++) {
-            final a = rot + i * math.pi / 2 + math.pi / 4;
-            final pt = Offset(x + r * math.cos(a), y + r * math.sin(a));
-            i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
-          }
-          path.close();
-          canvas.drawPath(path, p);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(KhatamPainter old) => old.color != color;
 }
 
 /// نجمة الخاتم الصغيرة (أيقونة زخرفية).

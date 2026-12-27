@@ -87,8 +87,8 @@ class _WafaScreenState extends State<WafaScreen> {
     }
 
     return [
-      // التصنيفات الخمسة الأولى، ثم السبحة.
-      for (final cat in wirdCategories.take(5))
+      // التصنيفات الستة الأولى سوى النوافل، ثم السبحة.
+      for (final cat in wirdCategories.where((c) => !c.optional).take(6))
         _Series(
           cat.title,
           Color(cat.color),

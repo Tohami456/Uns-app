@@ -12,7 +12,7 @@ import 'package:ons/data/models.dart';
 import 'package:ons/services/times.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
-import 'package:ons/screens/mawlid_scan.dart';
+import 'package:ons/screens/mawlid.dart';
 import 'package:ons/screens/more.dart';
 import 'package:ons/screens/muhasaba.dart';
 import 'package:ons/screens/nusus_card.dart';
@@ -109,6 +109,7 @@ void main() {
       Ic.sahar,
       Ic.sunrise,
       Ic.dome,
+      Ic.rug,
       Ic.shield,
       Ic.book,
       Ic.noon,
@@ -351,7 +352,7 @@ void main() {
   ) async {
     // شاشة ضيقة: الأسماء الستة ظاهرة بلا تجاوز.
     await start(tester, size: const Size(320, 3000));
-    await tester.tap(find.text('مهامي').first);
+    await tester.tap(find.text('المهام').first);
     await settle(tester);
     await settle(tester);
     expect(find.byType(TasksScreen), findsOneWidget);
@@ -438,13 +439,13 @@ void main() {
     expect(app.groupStat(masa).done, 0);
   });
 
-  testWidgets('muhasaba is the last page of the morning and evening awrad', (
+  testWidgets('muhasaba is the last page of the duha and evening awrad', (
     tester,
   ) async {
     final app = await start(tester, size: const Size(390, 3200));
     // الكلمة المعروضة منقولة من وصية الشيخ بحروفها.
     final wasaya = File('assets/data/wasaya.json').readAsStringSync();
-    for (final key in ['sabah', 'masa']) {
+    for (final key in ['duha', 'masa']) {
       final w = dayCycle.firstWhere((w) => w.key == key);
       final e = w.closing!;
       expect(e.label, 'محاسبة النفس');
@@ -555,6 +556,31 @@ void main() {
     expect(find.text('الميمية'), findsOneWidget);
     expect(find.text('التهليل'), findsOneWidget);
     expect(find.text('نصه لم يُضف بعد'), findsNothing);
+  });
+
+  testWidgets('morning awrad open as read in the morning, counted alone', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 1600));
+    await tester.tap(find.byKey(const Key('nav-1')));
+    await settle(tester);
+    await tester.tap(find.text('أوراد الصباح'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('المسبعات'), findsOneWidget);
+    await tester.tap(find.text('راتب السعادة'));
+    await settle(tester);
+    await settle(tester);
+    final r = tester.widget<ReaderScreen>(find.byType(ReaderScreen).last);
+    expect(r.group?.key, 'sabah');
+    expect(r.section.progressKey, 'sabah/ratib_saada');
+    app.markDone(r.section);
+    WirdEntry ratib(String cat) => wirdCategories
+        .firstWhere((c) => c.title == cat)
+        .entries
+        .firstWhere((e) => e.label == 'راتب السعادة');
+    expect(entryPct(app, ratib('أوراد الصباح'), app.dayKey()), 1);
+    expect(entryPct(app, ratib('أوراد المساء'), app.dayKey()), 0);
   });
 
   testWidgets('subha: one tap counts once, jard runs and stops at the goal', (
@@ -872,22 +898,15 @@ void main() {
     expect(shown(DateTime(2026, 12, 31)), isTrue); // الخميس التالي
   });
 
-  testWidgets('samman mawlid opens on its first scanned page and turns', (
-    tester,
-  ) async {
+  testWidgets('samman mawlid opens as text with its refrain', (tester) async {
     await start(tester);
     final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    nav.push(
-      MaterialPageRoute(builder: (_) => const MawlidScanReader(sammanScan)),
-    );
+    await tester.runAsync(() => openMawlid(nav.context, 'samman'));
     await settle(tester);
-    expect(find.text('1 / ${sammanScan.pages}'), findsOneWidget);
-    await tester.drag(
-      find.byKey(const Key('scan-pages')),
-      const Offset(500, 0),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('2 / ${sammanScan.pages}'), findsOneWidget);
+    expect(find.byType(MawlidReader), findsOneWidget);
+    expect(find.text('مولد السمان'), findsOneWidget);
+    expect(find.textContaining('وَهَيَّمَ هُودَا'), findsNWidgets(14));
+    expect(find.text('هنا محل القيام'), findsOneWidget);
   });
 
   testWidgets('wafa: month averages weeks and skips days before first use', (

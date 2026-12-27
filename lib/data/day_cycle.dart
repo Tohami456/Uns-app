@@ -151,12 +151,13 @@ const _ratib = CycleEntry('راتب السعادة', [
   'raiyya_fatih',
   'salat_azama',
   'siniyya',
+  'dhikr_dua',
 ]);
 const _musabbaat = CycleEntry('المسبعات', ['musabbaat_khadriyya']);
 const _aman = CycleEntry('حزب الأمان', ['hizb_aman']);
 const _mathura = CycleEntry('دعاء وصلوات مأثورة', ['dua_wa_salawat_mathura']);
 
-/// تُختم بها أوراد الصباح والمساء، ولا نص لها.
+/// تُختم بها أوراد الضحى والمساء، ولا نص لها.
 /// والكلمة من «رسالة فريدة» في وصايا الشيخ (assets/data/wasaya.json) كما هي.
 const _muhasaba = CycleEntry(
   'محاسبة النفس',
@@ -291,6 +292,7 @@ const dayCycle = <CycleWird>[
     ['sahar'],
     [
       _siyam,
+      CycleEntry('نوافل السحر', ['nawafil_sahar'], optional: true),
       CycleEntry('ورد السحر', ['wird_sahar']),
       CycleEntry('الميمية', ['mimiyya']),
       CycleEntry('المنبهجة', ['munbahija']),
@@ -312,11 +314,20 @@ const dayCycle = <CycleWird>[
     'sabah',
     'الصباح',
     'أوراد الصَّباح',
-    ['ishraq', 'duha'],
+    ['sabah'],
     [
       _musabbaat,
       _aman,
       _ratib,
+    ],
+  ),
+  // أول وقت الضحى صلاة الإشراق، فتبدأ المجموعة بعد الشروق.
+  CycleWird(
+    'duha',
+    'الضحى',
+    'أوراد الضُّحى',
+    ['ishraq', 'duha'],
+    [
       // النوافل بترتيب الكتاب: سنة الإشراق قبل ورده، وما بعده قبل ورد الضحى.
       CycleEntry('نافلة الإشراق', ['nafilat_ishraq'], optional: true),
       CycleEntry('الإشراق', ['wird_ishraq']),
@@ -341,6 +352,7 @@ final dayList = [
     'sahar',
     'subh',
     'sabah',
+    'duha',
     'dhuhr',
     'asr',
     'masa',

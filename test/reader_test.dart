@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ons/data/day_cycle.dart';
 import 'package:ons/data/models.dart';
 import 'package:ons/screens/reader.dart';
 import 'package:ons/state/app_state.dart';
@@ -225,6 +227,32 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  test('verses of hizb al-aman flow together, counted ones stay apart', () {
+    final book = AwradBook.fromJson(
+      jsonDecode(File('assets/data/awrad.min.json').readAsStringSync())
+          as Map<String, dynamic>,
+    );
+    final s = book.sections.firstWhere((s) => s.id == 'hizb_aman');
+    List<List<int>> runs(int i) =>
+        flowRuns(s.items[i].parts, slotted: true, joinVerses: true);
+    // آيتان ثم دعاء، والدعاء في فقرته.
+    expect(runs(2), [
+      [0, 1],
+      [2],
+    ]);
+    // المعدودة لكلٍّ عدّادها.
+    expect(runs(3), [
+      [0],
+      [1],
+      [2],
+      [3],
+    ]);
+    // الدعاء وآياته فقرة واحدة، بنهاية كل آية قوسها.
+    for (final i in [4, 5, 6, 7, 8, 9, 10, 13, 14]) {
+      expect(runs(i), hasLength(1), reason: '$i');
+    }
+  });
+
   testWidgets('text after a * continues on the same line', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final app = AppState();
@@ -424,5 +452,23 @@ void main() {
     );
     expect(app.pctOn(sec, '2026-12-20'), 1);
     expect(app.pctOn(sec, '2026-12-21'), lessThan(1));
+  });
+
+  testWidgets('muhasaba done with the morning awrad moves to the duha group', (
+    tester,
+  ) async {
+    final app = await open(
+      tester,
+      'hizb_aman',
+      saved: {
+        'progress': jsonEncode({
+          '2026-12-20': {
+            'x/sabah/محاسبة النفس': {'c': {}, 'done': true},
+          },
+        }),
+      },
+    );
+    final duha = dayCycle.firstWhere((w) => w.key == 'duha');
+    expect(app.entryDone(duha, duha.closing!, DateTime(2026, 12, 20)), isTrue);
   });
 }

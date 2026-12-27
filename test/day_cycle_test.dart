@@ -12,8 +12,8 @@ void main() {
         as Map<String, dynamic>,
   );
 
-  test('ten groups: the strip starts at dhuhr, the list at sahar', () {
-    expect(dayCycle.length, 10);
+  test('eleven groups: the strip starts at dhuhr, the list at sahar', () {
+    expect(dayCycle.length, 11);
     expect(dayCycle.first.key, 'dhuhr');
     expect(dayList.first.key, 'sahar');
     expect(dayList.last.key, 'nabi');
@@ -25,13 +25,25 @@ void main() {
     }
   });
 
-  test('ratib al-sa\'ada runs from the Fatiha to the siniyya', () {
+  test('ratib al-sa\'ada runs from the Fatiha to the dhikr', () {
     final bayn = dayCycle.firstWhere((w) => w.key == 'bayn');
     final ratib = bayn.entries.firstWhere((e) => e.label == 'راتب السعادة');
     expect(ratib.ids.first, 'ratib_saada');
-    expect(ratib.ids.last, 'siniyya');
+    expect(ratib.ids.sublist(ratib.ids.length - 2), ['siniyya', 'dhikr_dua']);
     final nabi = dayCycle.firstWhere((w) => w.key == 'nabi');
     expect(nabi.entries[1].ids.length, 8);
+  });
+
+  test('the dhikr after the dawran is read in the morning only', () {
+    List<int> counts(String group) => [
+      for (final c in scopedSection(book, 'dhikr_dua', group)!.counters)
+        c.target,
+    ];
+    expect(counts('sabah'), containsAllInOrder([450, 100, 100, 11]));
+    expect(counts('bayn'), isNot(contains(450)));
+    expect(counts('bayn'), isNot(contains(11)));
+    final plain = book.sections.firstWhere((s) => s.id == 'dhikr_dua');
+    expect(plain.counters.length, counts('bayn').length);
   });
 
   test('a wird read twice a day is kept apart for each group', () {
@@ -65,7 +77,9 @@ void main() {
     expect(currentCycleWird('isha', (_) => false).key, 'isha');
     expect(currentCycleWird('isha', (w) => w.key == 'isha').key, 'nabi');
     expect(currentCycleWird('subh', (_) => false).key, 'subh');
-    expect(currentCycleWird('duha', (_) => false).key, 'sabah');
+    expect(currentCycleWird('sabah', (_) => false).key, 'sabah');
+    expect(currentCycleWird('ishraq', (_) => false).key, 'duha');
+    expect(currentCycleWird('duha', (_) => false).key, 'duha');
   });
 
   test('day-specific awrad show only on their day', () {
@@ -79,7 +93,7 @@ void main() {
       maghrib.entriesOn(fri).map((e) => e.label),
       isNot(contains('المولد البرزنجي')),
     );
-    for (final k in ['sabah', 'masa']) {
+    for (final k in ['duha', 'masa']) {
       final w = dayCycle.firstWhere((w) => w.key == k);
       expect(w.entriesOn(fri).last.label, 'محاسبة النفس');
       expect(w.entriesOn(fri).last.manual, isTrue);
@@ -95,9 +109,28 @@ void main() {
     expect(specialOn(tue).join(), isNot(contains('نوافل')));
   });
 
-  test('نوافل الإشراق والضحى في مواضعها من أوراد الصباح', () {
+  test('نوافل السحر قبل ورده، ولا تدخل في اكتماله', () {
+    final sahar = dayCycle.firstWhere((w) => w.key == 'sahar');
+    final l = sahar.entriesOn(DateTime(2026, 12, 29));
+    final i = l.indexWhere((e) => e.label == 'نوافل السحر');
+    expect(l[i].extra, isTrue);
+    expect(l[i + 1].label, 'ورد السحر');
+  });
+
+  test('أوراد الصباح قبل الشروق، وأوراد الضحى بعده', () {
     final sabah = dayCycle.firstWhere((w) => w.key == 'sabah');
-    final l = sabah.entriesOn(DateTime(2026, 12, 29));
+    expect(sabah.entries.map((e) => e.label), [
+      'المسبعات',
+      'حزب الأمان',
+      'راتب السعادة',
+    ]);
+    expect(dayList.indexOf(sabah) + 1, dayList.indexWhere((w) => w.key == 'duha'));
+    expect(dayList.length, dayCycle.length);
+  });
+
+  test('نوافل الإشراق والضحى في مواضعها من أوراد الضحى', () {
+    final duha = dayCycle.firstWhere((w) => w.key == 'duha');
+    final l = duha.entriesOn(DateTime(2026, 12, 29));
     final i = l.indexWhere((e) => e.label == 'نافلة الإشراق');
     expect(l.skip(i).take(4).map((e) => (e.label, e.extra)), [
       ('نافلة الإشراق', true),

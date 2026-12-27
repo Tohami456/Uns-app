@@ -25,8 +25,18 @@ void main() {
         as Map<String, dynamic>,
   );
 
+  test('السحر يبدأ بالاستغفار، وما قبل الصبح بسنة الفجر', () {
+    Section of(String id) => book.sections.firstWhere((s) => s.id == id);
+    final first = of('wird_sahar').items.first.parts.first;
+    expect(first.isNote, isFalse);
+    expect(first.count, 100);
+    final subh = of('awrad_qabl_subh').items;
+    expect(subh.first.heading, 'ركعتان بنية سنة الفجر');
+    expect(subh[1].parts.single.text, contains('الغزالي'));
+  });
+
   test('awrad loads with all sections and slots', () {
-    expect(book.sections.length, 48);
+    expect(book.sections.length, 50);
     expect(book.slots.length, 10);
     // «ما بين العشائين» و«الصلاة على النبي ﷺ» أوقات من التطبيق لا من الكتاب.
     for (final s in slotOrder.where((s) => !extraSlotNames.containsKey(s))) {
@@ -43,11 +53,19 @@ void main() {
     expect(book.bySlot('sahar').map((s) => s.id), contains('tahlil'));
   });
 
-  test('tahlil follows the siniyya and ranged counts use the upper bound', () {
-    for (final id in ['siniyya', 'tahlil']) {
-      final s = book.sections.firstWhere((s) => s.id == id);
+  test('the siniyya is the poem only and ranged counts use the upper bound', () {
+    final poem = book.sections.firstWhere((s) => s.id == 'siniyya');
+    expect(poem.items.single.verses, isNotEmpty);
+    expect(poem.counters, isEmpty);
+    // الذكر والدعاء بعدها مباشرة، ونصه نص التهليل.
+    expect(book.sections[poem.index + 1].id, 'dhikr_dua');
+    for (final id in ['dhikr_dua', 'tahlil']) {
       expect(
-        s.counters.map((c) => c.target).take(7),
+        book.sections
+            .firstWhere((s) => s.id == id)
+            .counters
+            .map((c) => c.target)
+            .take(7),
         [3000, 1000, 300, 300, 300, 300, 300],
         reason: id,
       );
@@ -93,6 +111,23 @@ void main() {
     for (final k in slotOrder.skip(1)) {
       expect(t.slots[k]!.isAfter(prev), isTrue, reason: k);
       prev = t.slots[k]!;
+    }
+  });
+
+  test('the morning awrad start before sunrise in every city and season', () {
+    for (final city in cities) {
+      for (var month = 1; month <= 12; month++) {
+        final p = Prefs(offsets: {'sabah': 90});
+        useCity(p, city);
+        final d = TimesService(p).forDay(DateTime(2026, month, 21));
+        final why = '${city.id} $month';
+        expect(d.slots['sabah']!.isAfter(d.slots['subh']!), isTrue, reason: why);
+        expect(
+          d.slots['sabah']!.isBefore(d.prayers['sunrise']!),
+          isTrue,
+          reason: why,
+        );
+      }
     }
   });
 

@@ -101,6 +101,11 @@ class AppState extends ChangeNotifier {
           ),
         ),
       );
+      // انتقلت محاسبة النفس من ختام الصباح إلى ختام الضحى، فينتقل سجلها معها.
+      for (final m in _progress.values) {
+        final old = m.remove('x/sabah/محاسبة النفس');
+        if (old != null) m.putIfAbsent('x/duha/محاسبة النفس', () => old);
+      }
     } catch (_) {
       _progress = {};
     }
@@ -461,7 +466,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------------- مهامي ----------------
+  // ---------------- المهام ----------------
   void addTask(String title, String day, {String? time, int? remind}) {
     tasks.items.add(
       OnsTask(
@@ -481,7 +486,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// المهام المعروضة في بطاقة «مهامي» حسب [taskFilter].
+  /// المهام المعروضة في بطاقة «المهام» حسب [taskFilter].
   List<OnsTask> filteredTasks() {
     final today = dayKey();
     switch (taskFilter) {

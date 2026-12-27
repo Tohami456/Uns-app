@@ -69,8 +69,12 @@ class WirdItem {
   /// صفوف جدول (البيان، العدد) لنوع [ItemType.table]؛ صف عدده 0 عنوان فرعي.
   final List<(String, int)> rows;
 
+  /// مجموعة لا يُقرأ البند إلا في وردها (مثل 'sabah')؛ ولا شيء لما يُقرأ دائمًا.
+  final String? only;
+
   const WirdItem({
     required this.type,
+    this.only,
     this.heading,
     this.parts = const [],
     this.verses = const [],
@@ -104,6 +108,7 @@ class WirdItem {
         );
       default:
         return WirdItem(
+          only: j['only'] as String?,
           type: switch (t) {
             'i' => ItemType.instruction,
             'd' => ItemType.intro,
@@ -129,21 +134,33 @@ class WirdItem {
 /// أجزاء متتالية تُعرض في فقرة واحدة: علامة * في آخر الجزء لا تقطع السطر،
 /// فيستمر النص بعدها في السطر نفسه كما في الكتاب.
 ///
+/// وفي [joinVerses] تتصل كذلك الآيات المتتالية، كل آية بقوسيها.
+///
 /// لا يدخل في الفقرة المتصلة إلا جزء يُتلى بلا عدّاد ولا عدد مكتوب تحته؛
 /// فالجزء المعدود يبقى في كتلته لأن لعدّاده واجهته.
 /// تعيد مجموعات من أرقام الأجزاء بترتيبها، دون حذف أو تغيير.
-List<List<int>> flowRuns(List<WirdPart> parts, {required bool slotted}) {
+List<List<int>> flowRuns(
+  List<WirdPart> parts, {
+  required bool slotted,
+  bool joinVerses = false,
+}) {
   bool plain(WirdPart p) =>
       !p.isNote && p.raw == null && !(p.counted && slotted);
   bool starEnd(WirdPart p) => p.text.trimRight().endsWith('*');
+  final verseEnd = RegExp(r'﴾[\s.]*$');
+  bool versesMeet(WirdPart a, WirdPart b) =>
+      joinVerses &&
+      verseEnd.hasMatch(a.text) &&
+      b.text.trimLeft().startsWith('﴿');
   final runs = <List<int>>[];
   var i = 0;
   while (i < parts.length) {
     final run = [i];
     while (plain(parts[run.last]) &&
-        starEnd(parts[run.last]) &&
         run.last + 1 < parts.length &&
-        plain(parts[run.last + 1])) {
+        plain(parts[run.last + 1]) &&
+        (starEnd(parts[run.last]) ||
+            versesMeet(parts[run.last], parts[run.last + 1]))) {
       run.add(run.last + 1);
     }
     runs.add(run);
@@ -198,9 +215,16 @@ class Section {
     required this.kind,
     required this.slot,
     required this.author,
-    required this.items,
+    required List<WirdItem> items,
     this.scope,
-  });
+  }) : _allItems = items,
+       items = [
+         for (final i in items)
+           if (i.only == null || i.only == scope) i,
+       ];
+
+  /// كل بنود القسم، ومنها ما يخص مجموعة بعينها.
+  final List<WirdItem> _allItems;
 
   /// مفتاح حفظ التقدم: المعرّف، أو «المجموعة/المعرّف» للقسم المكرر.
   String get progressKey => scope == null ? id : '$scope/$id';
@@ -213,7 +237,7 @@ class Section {
     kind: kind,
     slot: slot,
     author: author,
-    items: items,
+    items: _allItems,
     scope: group,
   );
 
@@ -281,6 +305,7 @@ class Section {
 
 /// أوقات أُضيفت في التطبيق وليست في الكتاب.
 const extraSlotNames = {
+  'sabah': 'الصباح',
   'bayn': 'ما بين العشائين',
   'nabi': 'الصلاة على النبي ﷺ',
 };
