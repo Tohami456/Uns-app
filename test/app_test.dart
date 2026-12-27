@@ -12,7 +12,7 @@ import 'package:ons/data/models.dart';
 import 'package:ons/services/times.dart';
 import 'package:ons/data/quran.dart';
 import 'package:ons/main.dart';
-import 'package:ons/screens/mawlid_scan.dart';
+import 'package:ons/screens/mawlid.dart';
 import 'package:ons/screens/more.dart';
 import 'package:ons/screens/muhasaba.dart';
 import 'package:ons/screens/nusus_card.dart';
@@ -872,22 +872,15 @@ void main() {
     expect(shown(DateTime(2026, 12, 31)), isTrue); // الخميس التالي
   });
 
-  testWidgets('samman mawlid opens on its first scanned page and turns', (
-    tester,
-  ) async {
+  testWidgets('samman mawlid opens as text with its refrain', (tester) async {
     await start(tester);
     final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    nav.push(
-      MaterialPageRoute(builder: (_) => const MawlidScanReader(sammanScan)),
-    );
+    await tester.runAsync(() => openMawlid(nav.context, 'samman'));
     await settle(tester);
-    expect(find.text('1 / ${sammanScan.pages}'), findsOneWidget);
-    await tester.drag(
-      find.byKey(const Key('scan-pages')),
-      const Offset(500, 0),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('2 / ${sammanScan.pages}'), findsOneWidget);
+    expect(find.byType(MawlidReader), findsOneWidget);
+    expect(find.text('مولد السمان'), findsOneWidget);
+    expect(find.textContaining('وَهَيَّمَ هُودَا'), findsNWidgets(14));
+    expect(find.text('هنا محل القيام'), findsOneWidget);
   });
 
   testWidgets('wafa: month averages weeks and skips days before first use', (

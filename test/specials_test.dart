@@ -3,7 +3,7 @@ import 'package:ons/data/day_cycle.dart';
 import 'package:ons/data/specials.dart';
 import 'package:ons/screens/more.dart' show push;
 import 'package:ons/screens/fast_intent.dart';
-import 'package:ons/screens/mawlid_scan.dart';
+import 'package:ons/screens/mawlid.dart';
 import 'package:ons/state/app_state.dart';
 import 'package:ons/ui/theme.dart';
 import 'package:ons/widgets/done_button.dart';
@@ -185,9 +185,12 @@ void main() {
         ),
       ),
     );
+    // نص المولد يُقرأ من ملفه قبل اللمس.
+    await tester.runAsync(MawlidBook.load);
     await tester.tap(find.text('الليلة'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(MawlidScanReader), findsOneWidget);
+    expect(find.byType(MawlidReader), findsOneWidget);
   });
 }
