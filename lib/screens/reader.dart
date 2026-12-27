@@ -505,7 +505,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ? null
               : _ListenButton(id: '${s.id}/$ii', text: it.speakText),
           children: [
-            for (final run in flowRuns(it.parts, slotted: s.slot != null))
+            for (final run in flowRuns(
+              it.parts,
+              slotted: s.slot != null,
+              joinVerses: s.id == 'hizb_aman',
+            ))
               run.length == 1
                   ? _part(context, app, s, ii, run.first, fs, instr)
                   : _flow(context, app, s, ii, run, fs, instr),
@@ -514,7 +518,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
   }
 
-  /// أجزاء تنتهي بعلامة * ويتبعها غيرها: فقرة واحدة يتصل فيها النص بعد العلامة.
+  /// أجزاء من [flowRuns] تُعرض فقرة واحدة يتصل نصها.
   Widget _flow(
     BuildContext context,
     AppState app,
