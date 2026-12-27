@@ -44,9 +44,9 @@ void main() {
     }
   });
 
-  test('tasabih: Saturday, and Thursday', () {
+  test('tasabih: Thursday only', () {
     final l = of(SpecialKind.tasabih, DateTime(2027, 1, 2, 9));
-    expect(l.map((r) => r.at.weekday), [DateTime.saturday, DateTime.thursday]);
+    expect(l.map((r) => r.at.weekday), [DateTime.thursday]);
   });
 
   test('occasions: the night itself, or the evening before the day', () {
@@ -71,15 +71,28 @@ void main() {
   });
 
   test('the bar: mawlid at its night, then fasting, else nothing', () {
-    expect(specialNow(app, sun), isNull);
+    expect(specialsNow(app, sun), isEmpty);
     final mg = slot(sun, 'maghrib');
-    expect(specialNow(app, mg)!.entry.mawlid, 'samman');
+    expect(specialsNow(app, mg).single.entry.mawlid, 'samman');
     // الثلاثاء: لا شيء. الأربعاء بعد العشاء: صيام الخميس، حتى فجره.
-    expect(specialNow(app, DateTime(2026, 12, 29, 22)), isNull);
-    final wed = specialNow(app, DateTime(2026, 12, 30, 22))!;
+    expect(specialsNow(app, DateTime(2026, 12, 29, 22)), isEmpty);
+    final wed = specialsNow(app, DateTime(2026, 12, 30, 22)).single;
     expect((wed.name, wed.when), ('صيام الخميس', 'غدًا'));
-    expect(specialNow(app, DateTime(2026, 12, 31, 2))!.when, 'اليوم');
-    expect(specialNow(app, DateTime(2026, 12, 31, 12)), isNull);
+    expect(specialsNow(app, DateTime(2026, 12, 31, 2)).single.when, 'اليوم');
+    expect(specialsNow(app, DateTime(2026, 12, 31, 12)), isEmpty);
+    // اجتماع وردين: كلاهما ظاهر. والتسابيح لا تظهر السبت.
+    List<SpecialKind> at(DateTime d) => [
+      for (final s in specialsNow(app, d)) s.kind,
+    ];
+    expect(at(DateTime(2026, 12, 27, 22)), [
+      SpecialKind.mawlid,
+      SpecialKind.fast,
+    ]);
+    expect(at(DateTime(2026, 12, 31, 22)), [
+      SpecialKind.mawlid,
+      SpecialKind.tasabih,
+    ]);
+    expect(at(DateTime(2027, 1, 2, 22)), isEmpty);
   });
 
   test('a mawlid ticked today leaves the bar and the reminders', () {
@@ -89,7 +102,10 @@ void main() {
     if (e == null) return; // لا مولد في يوم تشغيل الاختبار.
     final at = slot(now, 'maghrib');
     app.toggleEntry(w, e);
-    expect(specialNow(app, at)?.kind, isNot(SpecialKind.mawlid));
+    expect(
+      specialsNow(app, at).any((s) => s.kind == SpecialKind.mawlid),
+      isFalse,
+    );
     expect(
       of(SpecialKind.mawlid, DateTime(now.year, now.month, now.day), days: 1),
       isEmpty,
@@ -97,17 +113,17 @@ void main() {
   });
 
   testWidgets('tapping the bar opens the mawlid', (tester) async {
-    final s = specialNow(app, DateTime(2026, 12, 27, 21))!;
+    final s = specialsNow(app, DateTime(2026, 12, 27, 21));
     await tester.pumpWidget(
       AppScope(
         state: app,
         child: MaterialApp(
           theme: buildTheme(Brightness.light),
-          home: Scaffold(body: SpecialChip(s)),
+          home: Scaffold(body: SpecialBar(s)),
         ),
       ),
     );
-    await tester.tap(find.text('الليلة'));
+    await tester.tap(find.text('مولد السمان'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MawlidScanReader), findsOneWidget);

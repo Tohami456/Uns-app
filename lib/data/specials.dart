@@ -16,7 +16,7 @@ typedef SpecialReminder = ({
   String payload,
 });
 
-/// ما يعرضه شريط الرئيسية بدل المناسبة القادمة متى حان وقته.
+/// ما يعرضه شريط الرئيسية تحت دوائر الأوراد متى حان وقته.
 typedef SpecialNow = ({
   SpecialKind kind,
   String name,
@@ -45,15 +45,13 @@ final _maghrib = dayCycle.firstWhere((w) => w.key == 'maghrib');
 final _tasabih = _find((e) => e.when?.untilDone == true);
 final _fast = _find((e) => e.when?.fast == true);
 
-/// أيام التذكير بصلاة التسابيح: أول أسبوعها (السبت) وآخره (الخميس) إن لم تُصلَّ.
-const _tasabihDays = {DateTime.saturday, DateTime.thursday};
-
 CycleEntry? _mawlidOn(DateTime d) =>
     _maghrib.entries.where((e) => e.mawlid != null && e.on(d)).firstOrNull;
 
+/// التذكير بصلاة التسابيح مساء الخميس وحده، إن لم تُصلَّ في أسبوعها.
 bool _tasabihDue(AppState app, DateTime day) {
   final (w, e) = _tasabih;
-  return _tasabihDays.contains(day.weekday) &&
+  return day.weekday == DateTime.thursday &&
       !(CycleWird.doneEarlier?.call(e, day) ?? false) &&
       !(app.dayKey(day) == app.dayKey() && app.entryDone(w, e));
 }
@@ -136,10 +134,8 @@ List<SpecialReminder> specialReminders(
       add(
         SpecialKind.tasabih,
         st['isha']!,
-        day.weekday == DateTime.saturday
-            ? 'صلاة التسابيح هذا الأسبوع'
-            : 'لم تُصلِّ التسابيح هذا الأسبوع بعد',
-        'اضغط لعرض كيفيتها.',
+        'الليلة: صلاة التسابيح',
+        'لم تُصلَّ هذا الأسبوع بعد. اضغط لعرض كيفيتها.',
         'tasabih',
       );
     }
@@ -147,36 +143,13 @@ List<SpecialReminder> specialReminders(
   return r;
 }
 
-/// الورد الإضافي الذي حان وقته الآن ولم يُؤدَّ، أو null فيبقى الشريط للمناسبة القادمة.
-/// إن اجتمع أكثر من ورد: المولد (وقته الليلة)، ثم التسابيح، ثم صيام الغد.
-SpecialNow? specialNow(AppState app, DateTime now) {
+/// الأوراد الإضافية التي حان وقتها الآن ولم تُؤدَّ، بترتيبها:
+/// المولد (من المغرب)، ثم التسابيح (من العشاء)، ثم صيام الغد (من العشاء إلى الفجر).
+List<SpecialNow> specialsNow(AppState app, DateTime now) {
   final t = app.times.forDay(now).prayers;
-  final m = _mawlidOn(now);
-  if (m != null &&
-      !now.isBefore(t['maghrib']!) &&
-      !app.entryDone(_maghrib, m)) {
-    return (
-      kind: SpecialKind.mawlid,
-      name: m.label,
-      tag: m.when!.tag,
-      when: 'الليلة',
-      group: _maghrib,
-      entry: m,
-    );
-  }
   final isha = !now.isBefore(t['isha']!);
-  if (isha && _tasabihDue(app, now)) {
-    final (w, e) = _tasabih;
-    return (
-      kind: SpecialKind.tasabih,
-      name: e.label,
-      tag: e.when!.tag,
-      when: 'الليلة',
-      group: w,
-      entry: e,
-    );
-  }
-  // نيّة الصيام من عشاء الليلة السابقة إلى الفجر.
+  final m = _mawlidOn(now);
+  final (tw, te) = _tasabih;
   final fastDay = isha
       ? DateTime(now.year, now.month, now.day + 1)
       : now.isBefore(t['fajr']!)
@@ -185,13 +158,35 @@ SpecialNow? specialNow(AppState app, DateTime now) {
   final fast = fastDay == null
       ? null
       : sunnahFast(fastDay, app.prefs.hijriAdjust);
-  if (fast == null) return null;
-  return (
-    kind: SpecialKind.fast,
-    name: fast,
-    tag: '',
-    when: isha ? 'غدًا' : 'اليوم',
-    group: _fast.$1,
-    entry: _fast.$2,
-  );
+  return [
+    if (m != null &&
+        !now.isBefore(t['maghrib']!) &&
+        !app.entryDone(_maghrib, m))
+      (
+        kind: SpecialKind.mawlid,
+        name: m.label,
+        tag: m.when!.tag,
+        when: 'الليلة',
+        group: _maghrib,
+        entry: m,
+      ),
+    if (isha && _tasabihDue(app, now))
+      (
+        kind: SpecialKind.tasabih,
+        name: te.label,
+        tag: '',
+        when: 'الليلة',
+        group: tw,
+        entry: te,
+      ),
+    if (fast != null)
+      (
+        kind: SpecialKind.fast,
+        name: fast,
+        tag: '',
+        when: isha ? 'غدًا' : 'اليوم',
+        group: _fast.$1,
+        entry: _fast.$2,
+      ),
+  ];
 }

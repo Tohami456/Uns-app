@@ -335,7 +335,7 @@ class WirdTimesCard extends StatelessWidget {
             ),
             extra(
               'tasabih',
-              'صلاة التسابيح: بعد عشاء السبت، والخميس إن لم تُصلَّ',
+              'صلاة التسابيح: بعد عشاء الخميس إن لم تُصلَّ',
               p.tasabihRemind,
               (p, v) => p.tasabihRemind = v,
             ),

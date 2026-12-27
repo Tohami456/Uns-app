@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/content.dart';
 import '../data/day_cycle.dart';
+import '../data/specials.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../state/stats.dart';
@@ -18,6 +19,7 @@ import 'muhasaba.dart';
 import 'nusus_card.dart';
 import 'occasions.dart';
 import 'reader.dart';
+import 'specials.dart';
 import 'tasks.dart';
 import 'times.dart';
 import 'wafa.dart';
@@ -199,7 +201,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// تقدّم ورد اليوم تحت الدوائر: خط ذهبي، ثم نسبته، ثم «وفائي» مصغّرًا.
+/// ما حان من الأوراد الإضافية، ثم تقدّم ورد اليوم تحت الدوائر: خط ذهبي، ثم نسبته، ثم «وفائي» مصغّرًا.
 class _DayProgress extends StatelessWidget {
   final DateTime now;
   const _DayProgress({required this.now});
@@ -211,7 +213,7 @@ class _DayProgress extends StatelessWidget {
     final v = app.dayPct(now);
     // بلا تقريب إلى أعلى، فلا تظهر المئة إلا عند التمام.
     final pct = '${app.num((v * 100 + 1e-6).floor())}٪';
-    return Row(
+    final line = Row(
       children: [
         Expanded(
           child: Semantics(
@@ -284,6 +286,9 @@ class _DayProgress extends StatelessWidget {
         ),
       ],
     );
+    final specials = specialsNow(app, now);
+    if (specials.isEmpty) return line;
+    return Column(children: [SpecialBar(specials), line]);
   }
 }
 

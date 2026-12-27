@@ -33,25 +33,52 @@ bool openSpecial(BuildContext context, String payload) {
   return true;
 }
 
-/// شريط الورد الإضافي مكان شارة المناسبة متى حان وقته.
-class SpecialChip extends StatelessWidget {
+/// شريط الأوراد الإضافية بين دوائر الأوراد وخط الإنجاز، في وقتها فقط.
+/// إن اجتمع وردان تجاورا فلا يحجب أحدهما الآخر.
+class SpecialBar extends StatelessWidget {
+  final List<SpecialNow> specials;
+  const SpecialBar(this.specials, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (var i = 0; i < specials.length; i += 2)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(
+            children: [
+              for (final (j, s) in specials.skip(i).take(2).indexed) ...[
+                if (j > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _SpecialChip(s, wide: i + 1 == specials.length),
+                ),
+              ],
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+class _SpecialChip extends StatelessWidget {
   final SpecialNow special;
-  const SpecialChip(this.special, {super.key});
+
+  /// وحده في سطره، فيتسع لذكر ليلته.
+  final bool wide;
+  const _SpecialChip(this.special, {required this.wide});
+
+  static const _ink = Color(0xFF3A2200);
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final c = context.c;
     final s = special;
-    final mawlid = s.kind == SpecialKind.mawlid;
+    final fast = s.kind == SpecialKind.fast;
     final radius = BorderRadius.circular(14);
     return Material(
-      key: const Key('special-chip'),
-      color: c.accent.withValues(alpha: .2),
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: c.accent.withValues(alpha: .75)),
-      ),
+      key: Key('special-${s.kind.name}'),
+      color: context.c.accent,
+      borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
         onTap: () => openSpecial(context, switch (s.kind) {
@@ -60,71 +87,57 @@ class SpecialChip extends StatelessWidget {
           SpecialKind.fast => 'fast',
           SpecialKind.occasion => 'occasions',
         }),
-        child: Row(
-          children: [
-            // المولد لا زر إتمام في صفحته، فعلامته هنا كما في «أوراد اليوم».
-            if (mawlid)
-              IconButton(
-                key: const Key('special-done'),
-                tooltip: 'قرأته',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => app.toggleEntry(s.group, s.entry),
-                icon: Icon(
-                  Icons.radio_button_unchecked,
-                  size: 20,
-                  color: c.lite,
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 10, end: 8),
-                child: StarMark(size: 18, color: c.lite),
-              ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: s.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (s.tag.isNotEmpty)
-                        TextSpan(
-                          text: ' · ${s.tag}',
-                          style: const TextStyle(color: Color(0xFFE4F3EB)),
-                        ),
-                    ],
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              // المولد لا زر إتمام في صفحته، فعلامته هنا كما في «أوراد اليوم».
+              if (s.kind == SpecialKind.mawlid)
+                IconButton(
+                  key: const Key('special-done'),
+                  tooltip: 'قرأته',
+                  onPressed: () => app.toggleEntry(s.group, s.entry),
+                  icon: const Icon(
+                    Icons.radio_button_unchecked,
+                    size: 20,
+                    color: _ink,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13),
+                )
+              else
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 12, end: 8),
+                  child: StarMark(size: 16, color: _ink),
+                ),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text.rich(
+                    TextSpan(
+                      text: wide || fast ? '${s.when}: ${s.name}' : s.name,
+                      children: [
+                        if (wide && s.tag.isNotEmpty)
+                          TextSpan(
+                            text: ' · ${s.tag}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.normal,
+                            ),
+                          ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: _ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-              decoration: BoxDecoration(
-                color: c.accent,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                s.when,
-                style: const TextStyle(
-                  color: Color(0xFF3A2200),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            Icon(Icons.chevron_left, color: c.lite, size: 20),
-            const SizedBox(width: 8),
-          ],
+              if (wide) const Icon(Icons.chevron_left, color: _ink, size: 20),
+              const SizedBox(width: 10),
+            ],
+          ),
         ),
       ),
     );
