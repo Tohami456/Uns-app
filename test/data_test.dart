@@ -25,6 +25,16 @@ void main() {
         as Map<String, dynamic>,
   );
 
+  test('السحر يبدأ بالاستغفار، وما قبل الصبح بسنة الفجر', () {
+    Section of(String id) => book.sections.firstWhere((s) => s.id == id);
+    final first = of('wird_sahar').items.first.parts.first;
+    expect(first.isNote, isFalse);
+    expect(first.count, 100);
+    final subh = of('awrad_qabl_subh').items;
+    expect(subh.first.heading, 'ركعتان بنية سنة الفجر');
+    expect(subh[1].parts.single.text, contains('الغزالي'));
+  });
+
   test('awrad loads with all sections and slots', () {
     expect(book.sections.length, 49);
     expect(book.slots.length, 10);
