@@ -103,7 +103,7 @@ List<SpecialReminder> specialReminders(
     }
 
     final fast = sunnahFast(next, p.hijriAdjust);
-    if (p.fastRemind && fast != null) {
+    if (p.fastRemind && fast != null && app.fastIntent(next) == null) {
       add(
         SpecialKind.fast,
         st['isha']!,
@@ -155,7 +155,7 @@ List<SpecialNow> specialsNow(AppState app, DateTime now) {
       : now.isBefore(t['fajr']!)
       ? now
       : null;
-  final fast = fastDay == null
+  final fast = fastDay == null || app.fastIntent(fastDay) != null
       ? null
       : sunnahFast(fastDay, app.prefs.hijriAdjust);
   return [

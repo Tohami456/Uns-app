@@ -350,19 +350,33 @@ class AppState extends ChangeNotifier {
   }
 
   /// هل اكتمل بند من بنود مجموعة اليوم.
-  bool entryDone(CycleWird w, CycleEntry e) {
+  /// والبند اليدوي في يوم [day] (اليوم إن لم يُحدد).
+  bool entryDone(CycleWird w, CycleEntry e, [DateTime? day]) {
     if (!e.manual) return w.entrySections(book, e).every(isDone);
-    final p = _progress[dayKey()]?['x/${w.key}/${e.key}'];
+    final p = _progress[dayKey(day)]?['x/${w.key}/${e.key}'];
     return p?.done ?? false;
   }
 
   /// يضع علامة الإنجاز على بند بلا نص (محاسبة النفس، المولد) أو يرفعها.
-  void toggleEntry(CycleWird w, CycleEntry e) {
-    final m = _progress.putIfAbsent(dayKey(), () => {});
+  void toggleEntry(CycleWird w, CycleEntry e, [DateTime? day]) {
+    final m = _progress.putIfAbsent(dayKey(day), () => {});
     final p = m.putIfAbsent('x/${w.key}/${e.key}', () => SecProgress());
     p.done = !p.done;
     _saveProgress();
     notifyListeners();
+  }
+
+  /// جواب التذكير بصيام [day]: نواه، أو ليس هذه المرة، أو null إن لم يُجب.
+  /// يُحفظ جواب يوم واحد؛ أما الصيام نفسه فعلامته في «أوراد اليوم».
+  bool? fastIntent(DateTime day) {
+    final v = _sp.getString('fastIntent')?.split(':');
+    return v?.first == dayKey(day) ? v!.last == 'yes' : null;
+  }
+
+  void setFastIntent(DateTime day, bool yes) {
+    _sp.setString('fastIntent', '${dayKey(day)}:${yes ? 'yes' : 'no'}');
+    notifyListeners();
+    rescheduleReminders();
   }
 
   /// نسبة إتمام ورد من أوراد اليوم والليلة في يوم [d] (اليوم إن لم يُحدد):

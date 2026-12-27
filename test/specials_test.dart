@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ons/data/day_cycle.dart';
 import 'package:ons/data/specials.dart';
+import 'package:ons/screens/more.dart' show push;
+import 'package:ons/screens/fast_intent.dart';
 import 'package:ons/screens/mawlid_scan.dart';
 import 'package:ons/state/app_state.dart';
 import 'package:ons/ui/theme.dart';
+import 'package:ons/widgets/done_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ons/screens/specials.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -110,6 +113,65 @@ void main() {
       of(SpecialKind.mawlid, DateTime(now.year, now.month, now.day), days: 1),
       isEmpty,
     );
+  });
+
+  test('answering the fasting page hides its bar and its reminder', () {
+    final night = DateTime(2026, 12, 30, 22), thu = DateTime(2026, 12, 31);
+    expect(specialsNow(app, night).single.kind, SpecialKind.fast);
+    app.setFastIntent(thu, false);
+    expect(specialsNow(app, night), isEmpty);
+    expect(app.fastIntent(thu), isFalse);
+    // جواب يوم لا يُسكت غيره.
+    expect(app.fastIntent(DateTime(2027, 1, 4)), isNull);
+    expect(of(SpecialKind.fast, DateTime(2026, 12, 30, 9), days: 1), isEmpty);
+  });
+
+  testWidgets('fasting page: two choices, then back', (tester) async {
+    final day = DateTime(2026, 12, 28);
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => push(context, FastIntentScreen(day: day)),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('صيام الاثنين'), findsOneWidget);
+    expect(find.text('ليس هذه المرة'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fast-yes')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FastIntentScreen), findsNothing);
+    expect(app.fastIntent(day), isTrue);
+  });
+
+  testWidgets('the done button at the end of a mawlid marks its day', (
+    tester,
+  ) async {
+    final w = dayCycle.firstWhere((w) => w.key == 'maghrib');
+    final e = w.entries.firstWhere((e) => e.mawlid == 'samman');
+    final day = DateTime(2026, 12, 27);
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Scaffold(body: MawlidDone((group: w, entry: e, day: day))),
+        ),
+      ),
+    );
+    await tester.tap(find.text('أتممتُ هذا الورد'));
+    await tester.pump();
+    expect(find.text('تمّ هذا الورد اليوم'), findsOneWidget);
+    expect(app.entryDone(w, e, day), isTrue);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('tapping the bar opens the mawlid', (tester) async {

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/day_cycle.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
+import '../widgets/done_button.dart';
 
 /// صفحة بند يُختم به ورد المجموعة ولا نص له في كتاب الأوراد (محاسبة النفس):
 /// كلمة الشيخ فيه، وزر الإتمام في أسفلها.
@@ -24,9 +25,7 @@ class ClosingEntryScreen extends StatelessWidget {
     final name = stat.done >= stat.total ? group.title : entry.label;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(content: Text('اكتملت $name، تقبّل الله منك')),
-      );
+      ..showSnackBar(SnackBar(content: Text('اكتملت $name، تقبّل الله منك')));
   }
 
   @override
@@ -125,21 +124,9 @@ class ClosingEntryScreen extends StatelessWidget {
             ],
             const SizedBox(height: 28),
             Center(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: done ? c.surface2 : c.green,
-                  foregroundColor: done ? c.ink : Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 14,
-                  ),
-                ),
-                // الضغط بعد الإتمام لا يرفع العلامة؛ ترفعها دائرتها في الرئيسية.
-                onPressed: () {
-                  if (!done) _finish(context, app);
-                },
-                icon: const Icon(Icons.check),
-                label: Text(done ? 'تمّ هذا الورد اليوم' : 'أتممتُ هذا الورد'),
+              child: DoneButton(
+                done: done,
+                onDone: () => _finish(context, app),
               ),
             ),
           ],

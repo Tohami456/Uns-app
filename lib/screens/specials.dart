@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/day_cycle.dart';
 import '../data/specials.dart';
 import '../state/app_state.dart';
-import 'calendar.dart';
+import 'fast_intent.dart';
 import 'mawlid.dart';
 import 'more.dart';
 import 'occasions.dart';
@@ -14,7 +14,8 @@ bool openSpecial(BuildContext context, String payload) {
   if (payload.startsWith('mawlid:')) {
     openMawlid(context, payload.substring('mawlid:'.length));
   } else if (payload == 'fast') {
-    push(context, const BarePage('التقويم', CalendarScreen()));
+    final app = AppScope.read(context);
+    push(context, FastIntentScreen(day: fastDayAt(app, DateTime.now())));
   } else if (payload == 'occasions') {
     push(context, const OccasionsScreen());
   } else if (payload == 'tasabih') {
