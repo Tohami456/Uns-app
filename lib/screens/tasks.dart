@@ -7,7 +7,7 @@ import '../state/app_state.dart';
 import '../state/tasks.dart';
 import '../ui/theme.dart';
 
-/// «مهامي»: قائمة مهام اليوم، بشريط أيام الأسبوع القادم.
+/// «المهام»: قائمة مهام اليوم، بشريط أيام الأسبوع القادم.
 class TasksScreen extends StatefulWidget {
   const TasksScreen({super.key});
   @override
@@ -51,7 +51,7 @@ class _TasksScreenState extends State<TasksScreen> {
       body: Column(
         children: [
           GreenHeader(
-            title: 'مهامي',
+            title: 'المهام',
             subtitle:
                 '${weekdays[day.weekday - 1]} ${app.num(h.d)} ${h.monthName} ${app.num(h.y)}هـ · ${app.num(day.day)} ${gregMonths[day.month - 1]}',
           ),
@@ -556,7 +556,7 @@ class _TaskSheetState extends State<_TaskSheet> {
   }
 }
 
-/// بطاقة «مهامي اليوم» في الرئيسية: لا تظهر إلا إن كان لليوم مهام.
+/// بطاقة «مهام اليوم» في الرئيسية: لا تظهر إلا إن كان لليوم مهام.
 ///
 /// ما دامت الرئيسية مغطاة بصفحة أخرى تبقى البطاقة كما هي، وتتحدّث عند
 /// العودة إليها: إضافة عقد جديدة لشجرة الوصول (Semantics) في صفحة مخفية
@@ -591,7 +591,7 @@ class _TodayTasksState extends State<TodayTasks> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Expanded(child: SecTitle('مهامي')),
+            const Expanded(child: SecTitle('المهام')),
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: TextButton(

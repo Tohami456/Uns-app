@@ -466,7 +466,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------------- مهامي ----------------
+  // ---------------- المهام ----------------
   void addTask(String title, String day, {String? time, int? remind}) {
     tasks.items.add(
       OnsTask(
@@ -486,7 +486,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// المهام المعروضة في بطاقة «مهامي» حسب [taskFilter].
+  /// المهام المعروضة في بطاقة «المهام» حسب [taskFilter].
   List<OnsTask> filteredTasks() {
     final today = dayKey();
     switch (taskFilter) {

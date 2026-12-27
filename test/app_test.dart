@@ -352,7 +352,7 @@ void main() {
   ) async {
     // شاشة ضيقة: الأسماء الستة ظاهرة بلا تجاوز.
     await start(tester, size: const Size(320, 3000));
-    await tester.tap(find.text('مهامي').first);
+    await tester.tap(find.text('المهام').first);
     await settle(tester);
     await settle(tester);
     expect(find.byType(TasksScreen), findsOneWidget);

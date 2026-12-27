@@ -155,7 +155,7 @@ void main() {
     expect(app.tasks.items, hasLength(1));
   });
 
-  testWidgets('home shows «مهامي اليوم» only when today has tasks', (
+  testWidgets('home shows «مهام اليوم» only when today has tasks', (
     tester,
   ) async {
     final app = await start(tester);
