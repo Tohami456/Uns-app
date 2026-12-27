@@ -79,6 +79,7 @@ class Splash extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: HeaderBackground(
+        ornament: .2,
         child: SizedBox.expand(
           child: Center(
             child: Column(
