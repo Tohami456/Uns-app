@@ -5,7 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/day_cycle.dart';
-import '../data/fasting.dart';
+import '../data/specials.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../state/prefs.dart';
@@ -78,6 +78,19 @@ class Notifications {
       try {
         await a?.deleteNotificationChannel(channelId: id);
       } catch (_) {}
+    }
+  }
+
+  /// إن فُتح التطبيق المغلق بلمس تنبيه، فافتح ما يخصه.
+  Future<void> openLaunch() async {
+    if (kIsWeb) return;
+    try {
+      await init();
+      final d = await _plugin.getNotificationAppLaunchDetails();
+      final p = d?.notificationResponse?.payload;
+      if (d?.didNotificationLaunchApp == true && p != null) onOpenSlot?.call(p);
+    } catch (e) {
+      debugPrint('launch details failed: $e');
     }
   }
 
@@ -165,8 +178,8 @@ class Notifications {
   /// أرقام تنبيهات المهام تبدأ من هنا، فلا تتداخل مع أرقام الأوراد (١…).
   static const taskIdBase = 100000;
 
-  /// أرقام تنبيهات الصيام.
-  static const fastIdBase = 200000;
+  /// أرقام تنبيهات الأوراد الإضافية والمناسبات.
+  static const specialIdBase = 200000;
 
   Future<void> reschedule(AppState app) async {
     if (kIsWeb) return;
@@ -195,31 +208,27 @@ class Notifications {
           title: slot == 'nabi'
               ? 'لم تُقرأ الصلاة على النبي ﷺ بعد'
               : 'حان وِرد $name',
-          body: _withSpecial(slotHint[slot] ?? '', slot, day),
+          body: slotHint[slot] ?? '',
           payload: slot,
         ));
       }
     }
-    // تنبيه الصيام المستحب مساء الليلة السابقة، عند وقت ورد العشاء.
-    if (app.prefs.fastRemind) {
-      var fid = fastIdBase;
-      for (var d = 0; d < days; d++) {
-        final day = dateOnly(now).add(Duration(days: d));
-        final name = sunnahFast(
-          day.add(const Duration(days: 1)),
-          app.prefs.hijriAdjust,
-        );
-        final at = app.times.forDay(day).slots['isha'];
-        if (name == null || at == null || !at.isAfter(now)) continue;
-        awrad.add((
-          id: fid++,
-          at: at,
-          details: _details,
-          title: 'غدًا إن شاء الله: $name',
-          body: 'لا تنسَ نيّة الصيام من الليل.',
-          payload: 'sahar',
-        ));
-      }
+    // الأوراد الإضافية (المولد والصيام والتسابيح) والمناسبات: لكل منها تنبيه مستقل.
+    var sid = specialIdBase;
+    for (final r in specialReminders(
+      app,
+      now,
+      days: days,
+      busy: [for (final n in awrad) n.at],
+    )) {
+      awrad.add((
+        id: sid++,
+        at: r.at,
+        details: _details,
+        title: r.title,
+        body: r.body,
+        payload: r.payload,
+      ));
     }
     var tid = taskIdBase;
     for (final t in app.tasks.upcomingReminders(now)) {
@@ -248,19 +257,6 @@ class Notifications {
         payload: n.payload,
       );
     }
-  }
-
-  /// في يوم ورد خاص (كالمولد ليلة الجمعة) يُذكر في نص تنبيه مجموعته.
-  static String _withSpecial(String hint, String slot, DateTime day) {
-    final g = groupOfSlot(slot);
-    if (g == null || g.slot != slot) return hint;
-    final l = [
-      for (final e in g.entriesOn(day))
-        if (e.when != null && !e.when!.untilDone) e.titleOn(day),
-    ];
-    if (l.isEmpty) return hint;
-    final extra = 'ومعه: ${l.join('، ')}';
-    return hint.isEmpty ? extra : '$hint\n$extra';
   }
 
   Future<void> test(AppState app, String slot) async {

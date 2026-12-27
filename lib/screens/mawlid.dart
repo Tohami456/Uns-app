@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../state/app_state.dart';
 import '../ui/line_icon.dart';
 import '../ui/theme.dart';
+import '../widgets/done_button.dart';
 import 'awrad.dart';
 import 'mawlid_scan.dart';
 import 'more.dart';
@@ -58,6 +59,16 @@ class MawlidBook {
   static Future<List<MawlidBook>>? _cache;
   static Future<List<MawlidBook>> load() =>
       _cache ??= rootBundle.loadString('assets/data/mawalid.json').then(parse);
+}
+
+/// يفتح مولدًا برمزه: السمان صور صفحاته، وغيره نص مكتوب.
+Future<void> openMawlid(BuildContext context, String id) async {
+  if (id == sammanScan.id) {
+    push(context, const MawlidScanReader(sammanScan));
+    return;
+  }
+  final b = (await MawlidBook.load()).where((b) => b.id == id).firstOrNull;
+  if (b != null && context.mounted) push(context, MawlidReader(book: b));
 }
 
 /// تبويب «الموالد النبوية».
@@ -122,6 +133,7 @@ class MawlidReader extends StatefulWidget {
 }
 
 class _MawlidReaderState extends State<MawlidReader> {
+  late final _due = mawlidDue(widget.book.id);
   late final _keys = {
     for (final ch in widget.book.chapters) ch.$2: GlobalKey(),
   };
@@ -317,6 +329,12 @@ class _MawlidReaderState extends State<MawlidReader> {
             const SizedBox(height: 8),
             for (var i = 0; i < book.blocks.length; i++)
               KeyedSubtree(key: _keys[i], child: block(book.blocks[i])),
+            if (_due case final due?)
+              Padding(
+                // يسع رسالة الإتمام فلا تغطي الزر.
+                padding: const EdgeInsets.only(top: 24, bottom: 56),
+                child: Center(child: MawlidDone(due)),
+              ),
           ],
         ),
       ),

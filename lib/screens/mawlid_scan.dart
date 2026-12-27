@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../ui/theme.dart';
+import '../widgets/done_button.dart';
 
 /// مولد معروض صورًا كصفحات طبعته، يُقلَّب بالسحب ويُكبَّر بالقرص.
 class MawlidScan {
@@ -37,6 +38,7 @@ class MawlidScanReader extends StatefulWidget {
 
 class _MawlidScanReaderState extends State<MawlidScanReader> {
   final _ctl = PageController();
+  late final _due = mawlidDue(widget.scan.id);
   int page = 0;
 
   @override
@@ -65,6 +67,15 @@ class _MawlidScanReaderState extends State<MawlidScanReader> {
         ],
       ),
       backgroundColor: c.bg,
+      // زر الإتمام تحت آخر صفحة.
+      bottomNavigationBar: _due != null && page == scan.pages - 1
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Center(heightFactor: 1, child: MawlidDone(_due)),
+              ),
+            )
+          : null,
       body: PageView.builder(
         key: const Key('scan-pages'),
         controller: _ctl,

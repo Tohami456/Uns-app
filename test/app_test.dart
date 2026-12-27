@@ -857,21 +857,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tasabih: done on Monday hides until next Saturday', (
+  testWidgets('tasabih: done on Monday hides it that Thursday', (
     tester,
   ) async {
     final app = await start(tester);
-    final masa = dayCycle.firstWhere((w) => w.key == 'masa');
-    final e = masa.entries.firstWhere((e) => e.label == 'صلاة التسابيح');
+    final isha = dayCycle.firstWhere((w) => w.key == 'isha');
+    final e = isha.entries.firstWhere((e) => e.label == 'صلاة التسابيح');
     final sec = app.book.sections.firstWhere((s) => s.id == 'salat_tasabih');
-    final mon = DateTime(2026, 12, 21);
-    app.progressOf(sec, app.dayKey(mon)).done = true;
-    bool shown(DateTime d) => masa.entriesOn(d).contains(e);
-    expect(shown(DateTime(2026, 12, 20)), isTrue); // الأحد: لم تُصلَّ بعد
-    expect(shown(mon), isTrue); // يوم أدائها تظهر معلَّمة
-    expect(shown(DateTime(2026, 12, 22)), isFalse);
-    expect(shown(DateTime(2026, 12, 25)), isFalse); // الجمعة
-    expect(shown(DateTime(2026, 12, 26)), isTrue); // السبت التالي
+    bool shown(DateTime d) => isha.entriesOn(d).contains(e);
+    final thu = DateTime(2026, 12, 24);
+    expect(shown(thu), isTrue);
+    app.progressOf(sec, app.dayKey(DateTime(2026, 12, 21))).done = true;
+    expect(shown(thu), isFalse);
+    expect(shown(DateTime(2026, 12, 31)), isTrue); // الخميس التالي
   });
 
   testWidgets('samman mawlid opens on its first scanned page and turns', (

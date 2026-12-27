@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/content.dart';
 import '../data/day_cycle.dart';
+import '../data/specials.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../state/stats.dart';
@@ -12,13 +13,13 @@ import '../ui/theme.dart';
 import 'awrad.dart';
 import 'calendar.dart';
 import 'mawlid.dart';
-import 'mawlid_scan.dart';
 import 'media.dart';
 import 'more.dart';
 import 'muhasaba.dart';
 import 'nusus_card.dart';
 import 'occasions.dart';
 import 'reader.dart';
+import 'specials.dart';
 import 'tasks.dart';
 import 'times.dart';
 import 'wafa.dart';
@@ -124,6 +125,9 @@ class _Header extends StatelessWidget {
   final DateTime now;
   const _Header({required this.now});
 
+  /// هامش محتوى الترويسة من الجانبين.
+  static const _side = EdgeInsets.symmetric(horizontal: 20);
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -134,65 +138,85 @@ class _Header extends StatelessWidget {
 
     return GreenPanel(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+        padding: const EdgeInsets.fromLTRB(0, 10, 0, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const WordLogo(height: 76),
-                const Spacer(),
-                const TariqaName(width: 170),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${app.prefs.placeName}، ${dateLine(app, now)}',
-              style: const TextStyle(color: soft, fontSize: 12),
-            ),
-            if (occ.isNotEmpty)
-              Text(
-                occ.join(' · '),
-                style: TextStyle(color: c.lite, fontSize: 13),
-              ),
-            const SizedBox(height: 10),
-            NextOccasionChip(now: now),
-            const SizedBox(height: 14),
-            _CycleStrip(now: now),
-            // ملخص الدوائر تحتها مباشرة، ثم الصلاة القادمة.
-            const SizedBox(height: 2),
-            _DayProgress(now: now),
-            Divider(color: Colors.white.withValues(alpha: .2), height: 18),
-            if (np != null)
-              Row(
+            Padding(
+              padding: _side,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      '${prayerNames[np.key]} ${app.fmtTime(np.time)}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Row(
+                    children: [
+                      const WordLogo(height: 76),
+                      const Spacer(),
+                      const TariqaName(width: 170),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${app.prefs.placeName}، ${dateLine(app, now)}',
+                    style: const TextStyle(color: soft, fontSize: 12),
+                  ),
+                  if (occ.isNotEmpty)
+                    Text(
+                      occ.join(' · '),
+                      style: TextStyle(color: c.lite, fontSize: 13),
                     ),
-                  ),
-                  const Text(
-                    'بعد ',
-                    style: TextStyle(color: soft, fontSize: 13),
-                  ),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      fmtCountdown(app, np.time.difference(now)),
-                      style: TextStyle(
-                        color: c.lite,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                  const SizedBox(height: 10),
+                  NextOccasionChip(now: now),
                 ],
               ),
+            ),
+            const SizedBox(height: 14),
+            // الشريط وحده يمتد إلى حافتي الشاشة.
+            _CycleStrip(now: now),
+            Padding(
+              padding: _side,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // ملخص الدوائر تحتها مباشرة، ثم الصلاة القادمة.
+                  const SizedBox(height: 2),
+                  _DayProgress(now: now),
+                  Divider(
+                    color: Colors.white.withValues(alpha: .2),
+                    height: 18,
+                  ),
+                  if (np != null)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${prayerNames[np.key]} ${app.fmtTime(np.time)}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const Text(
+                          'بعد ',
+                          style: TextStyle(color: soft, fontSize: 13),
+                        ),
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            fmtCountdown(app, np.time.difference(now)),
+                            style: TextStyle(
+                              color: c.lite,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -200,7 +224,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// تقدّم ورد اليوم تحت الدوائر: خط ذهبي، ثم نسبته، ثم «وفائي» مصغّرًا.
+/// ما حان من الأوراد الإضافية، ثم تقدّم ورد اليوم تحت الدوائر: خط ذهبي، ثم نسبته، ثم «وفائي» مصغّرًا.
 class _DayProgress extends StatelessWidget {
   final DateTime now;
   const _DayProgress({required this.now});
@@ -212,7 +236,7 @@ class _DayProgress extends StatelessWidget {
     final v = app.dayPct(now);
     // بلا تقريب إلى أعلى، فلا تظهر المئة إلا عند التمام.
     final pct = '${app.num((v * 100 + 1e-6).floor())}٪';
-    return Row(
+    final line = Row(
       children: [
         Expanded(
           child: Semantics(
@@ -285,6 +309,9 @@ class _DayProgress extends StatelessWidget {
         ),
       ],
     );
+    final specials = specialsNow(app, now);
+    if (specials.isEmpty) return line;
+    return Column(children: [SpecialBar(specials), line]);
   }
 }
 
@@ -374,6 +401,9 @@ class _CycleStrip extends StatefulWidget {
 class _CycleStripState extends State<_CycleStrip>
     with SingleTickerProviderStateMixin {
   static const _w = 84.0, _gap = 6.0;
+
+  /// هامش طرفي الشريط، وفيه تتلاشى الدوائر عند حافتي الشاشة.
+  static const _edge = 20.0;
   final _ctl = ScrollController();
   bool _placed = false;
 
@@ -396,7 +426,7 @@ class _CycleStripState extends State<_CycleStrip>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_ctl.hasClients) return;
       final p = _ctl.position;
-      final x = i * (_w + _gap) - (p.viewportDimension - _w) / 2;
+      final x = _edge + i * (_w + _gap) - (p.viewportDimension - _w) / 2;
       _ctl.jumpTo(x.clamp(p.minScrollExtent, p.maxScrollExtent));
     });
   }
@@ -423,90 +453,121 @@ class _CycleStripState extends State<_CycleStrip>
 
     return SizedBox(
       height: 118,
-      child: ListView.separated(
-        controller: _ctl,
-        scrollDirection: Axis.horizontal,
-        itemCount: dayList.length,
-        separatorBuilder: (_, _) => const SizedBox(width: _gap),
-        itemBuilder: (context, i) {
-          final w = dayList[i];
-          final pct = app.cyclePct(w);
-          final isCur = i == ci;
-          final full = pct >= 1;
-          return SizedBox(
-            width: _w,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () {
-                final page = groupPage(app, w);
-                if (page != null) push(context, page);
-              },
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 9, 4, 2),
-                child: Column(
-                  children: [
-                    _Glow(
-                      on: isCur && !full,
-                      anim: _pulse,
-                      color: c.accent,
-                      child: SizedBox(
-                        width: 62,
-                        height: 62,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            SizedBox.expand(
-                              child: CircularProgressIndicator(
-                                value: pct,
-                                strokeWidth: 4.5,
-                                strokeCap: StrokeCap.round,
-                                color: full ? const Color(0xFF8FE3B0) : c.lite,
-                                backgroundColor: Colors.white.withValues(
-                                  alpha: .18,
+      child: _EdgeFade(
+        width: _edge,
+        child: ListView.separated(
+          controller: _ctl,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: _edge),
+          itemCount: dayList.length,
+          separatorBuilder: (_, _) => const SizedBox(width: _gap),
+          itemBuilder: (context, i) {
+            final w = dayList[i];
+            final pct = app.cyclePct(w);
+            final isCur = i == ci;
+            final full = pct >= 1;
+            return SizedBox(
+              width: _w,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  final page = groupPage(app, w);
+                  if (page != null) push(context, page);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 9, 4, 2),
+                  child: Column(
+                    children: [
+                      _Glow(
+                        on: isCur && !full,
+                        anim: _pulse,
+                        color: c.accent,
+                        child: SizedBox(
+                          width: 62,
+                          height: 62,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              SizedBox.expand(
+                                child: CircularProgressIndicator(
+                                  value: pct,
+                                  strokeWidth: 4.5,
+                                  strokeCap: StrokeCap.round,
+                                  color: full
+                                      ? const Color(0xFF8FE3B0)
+                                      : c.lite,
+                                  backgroundColor: Colors.white.withValues(
+                                    alpha: .18,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (w.open)
-                              const CustomPaint(
-                                size: Size(38, 38),
-                                painter: GreenDomePainter(),
-                              )
-                            else
-                              Text(
-                                app
-                                    .fmtTime(day.startOf(w.slot))
-                                    .split(' ')
-                                    .first,
-                                style: TextStyle(
-                                  color: isCur ? c.lite : Colors.white,
-                                  fontSize: isCur ? 17 : 13,
-                                  fontWeight: FontWeight.w700,
+                              if (w.open)
+                                const CustomPaint(
+                                  size: Size(38, 38),
+                                  painter: GreenDomePainter(),
+                                )
+                              else
+                                Text(
+                                  app
+                                      .fmtTime(day.startOf(w.slot))
+                                      .split(' ')
+                                      .first,
+                                  style: TextStyle(
+                                    color: isCur ? c.lite : Colors.white,
+                                    fontSize: isCur ? 17 : 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      w.label,
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11.5,
-                        height: 1.25,
+                      const SizedBox(height: 6),
+                      Text(
+                        w.label,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          height: 1.25,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
+}
+
+/// يُلاشي طرفي ما تحته تدريجيًا بعرض [width]، فلا يظهر كأنه مقصوص.
+class _EdgeFade extends StatelessWidget {
+  final double width;
+  final Widget child;
+  const _EdgeFade({required this.width, required this.child});
+
+  @override
+  Widget build(BuildContext context) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (r) {
+      final f = width / r.width;
+      return LinearGradient(
+        colors: const [
+          Colors.transparent,
+          Colors.black,
+          Colors.black,
+          Colors.transparent,
+        ],
+        stops: [0, f, 1 - f, 1],
+      ).createShader(r);
+    },
+    child: child,
+  );
 }
 
 /// هالة ذهبية تنبض حول دائرة ورد الوقت.
@@ -841,18 +902,7 @@ class _EntryRow extends StatelessWidget {
     final toggle = entry.manual ? () => app.toggleEntry(group, entry) : null;
     final mawlid = entry.mawlid;
     final VoidCallback? open = mawlid != null
-        ? () async {
-            if (mawlid == 'samman') {
-              push(context, const MawlidScanReader(sammanScan));
-              return;
-            }
-            final b = (await MawlidBook.load())
-                .where((b) => b.id == mawlid)
-                .firstOrNull;
-            if (b != null && context.mounted) {
-              push(context, MawlidReader(book: b));
-            }
-          }
+        ? () => openMawlid(context, mawlid)
         : entry == group.closing
         ? () => push(context, ClosingEntryScreen(group: group, entry: entry))
         : entry.manual

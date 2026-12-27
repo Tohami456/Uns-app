@@ -181,13 +181,15 @@ class AppState extends ChangeNotifier {
     await locate(ask: false);
   }
 
-  Future<void> rescheduleReminders() async {
+  /// الجدولة واحدة بعد أخرى، فلا تُبقي جدولة قديمة تنبيهًا ألغته التي بعدها.
+  Future<void> _scheduling = Future.value();
+  Future<void> rescheduleReminders() => _scheduling = _scheduling.then((_) async {
     try {
       await Notifications.instance.reschedule(this);
     } catch (e) {
       debugPrint('reschedule failed: $e');
     }
-  }
+  });
 
   String num(Object n) {
     final s = '$n';
@@ -348,19 +350,33 @@ class AppState extends ChangeNotifier {
   }
 
   /// هل اكتمل بند من بنود مجموعة اليوم.
-  bool entryDone(CycleWird w, CycleEntry e) {
+  /// والبند اليدوي في يوم [day] (اليوم إن لم يُحدد).
+  bool entryDone(CycleWird w, CycleEntry e, [DateTime? day]) {
     if (!e.manual) return w.entrySections(book, e).every(isDone);
-    final p = _progress[dayKey()]?['x/${w.key}/${e.key}'];
+    final p = _progress[dayKey(day)]?['x/${w.key}/${e.key}'];
     return p?.done ?? false;
   }
 
   /// يضع علامة الإنجاز على بند بلا نص (محاسبة النفس، المولد) أو يرفعها.
-  void toggleEntry(CycleWird w, CycleEntry e) {
-    final m = _progress.putIfAbsent(dayKey(), () => {});
+  void toggleEntry(CycleWird w, CycleEntry e, [DateTime? day]) {
+    final m = _progress.putIfAbsent(dayKey(day), () => {});
     final p = m.putIfAbsent('x/${w.key}/${e.key}', () => SecProgress());
     p.done = !p.done;
     _saveProgress();
     notifyListeners();
+  }
+
+  /// جواب التذكير بصيام [day]: نواه، أو ليس هذه المرة، أو null إن لم يُجب.
+  /// يُحفظ جواب يوم واحد؛ أما الصيام نفسه فعلامته في «أوراد اليوم».
+  bool? fastIntent(DateTime day) {
+    final v = _sp.getString('fastIntent')?.split(':');
+    return v?.first == dayKey(day) ? v!.last == 'yes' : null;
+  }
+
+  void setFastIntent(DateTime day, bool yes) {
+    _sp.setString('fastIntent', '${dayKey(day)}:${yes ? 'yes' : 'no'}');
+    notifyListeners();
+    rescheduleReminders();
   }
 
   /// نسبة إتمام ورد من أوراد اليوم والليلة في يوم [d] (اليوم إن لم يُحدد):
@@ -391,17 +407,23 @@ class AppState extends ChangeNotifier {
 
   void saveProgressNow() => _saveProgress();
 
-  /// تنبيه الصلاة على النبي ﷺ لا يأتي إن قُرئت، فيُعاد الجدول عند تمامها.
-  bool? _nabiDone;
-  void _checkNabi() {
-    final w = dayCycle.firstWhere((w) => w.key == 'nabi');
-    final d = cyclePct(w) >= 1;
-    if (_nabiDone != null && d != _nabiDone) rescheduleReminders();
-    _nabiDone = d;
+  /// ما لا يأتي تنبيهه إن أُدّي (الصلاة على النبي ﷺ والمولد والتسابيح):
+  /// يُعاد الجدول عند تمامه.
+  String? _doneMark;
+  void _checkDone() {
+    final nabi = dayCycle.firstWhere((w) => w.key == 'nabi');
+    final d = [
+      cyclePct(nabi) >= 1,
+      for (final w in dayCycle)
+        for (final e in w.entriesOn())
+          if (e.mawlid != null || e.when?.untilDone == true) entryDone(w, e),
+    ].join();
+    if (_doneMark != null && d != _doneMark) rescheduleReminders();
+    _doneMark = d;
   }
 
   void _saveProgress() {
-    if (ready) _checkNabi();
+    if (ready) _checkDone();
     final keys = _progress.keys.toList()..sort();
     while (keys.length > historyDays) {
       _progress.remove(keys.removeAt(0));

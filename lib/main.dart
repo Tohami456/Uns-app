@@ -7,6 +7,7 @@ import 'screens/location_setup.dart';
 import 'screens/more.dart';
 import 'screens/quran.dart';
 import 'screens/reader.dart';
+import 'screens/specials.dart';
 import 'screens/subha.dart';
 import 'screens/tasks.dart';
 import 'services/notifications.dart';
@@ -30,12 +31,15 @@ void main() async {
       );
       return;
     }
+    final ctx = navKey.currentContext;
+    if (ctx != null && openSpecial(ctx, slot)) return;
     final w = groupOfSlot(slot);
     if (w == null) return;
     final page = groupPage(state, w);
     if (page == null) return;
     navKey.currentState?.push(MaterialPageRoute(builder: (_) => page));
   };
+  await Notifications.instance.openLaunch();
 }
 
 class OnsApp extends StatelessWidget {
