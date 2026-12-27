@@ -30,6 +30,9 @@ class Prefs {
   /// تنبيه مساء الليلة السابقة ليوم صيام مستحب.
   bool fastRemind;
 
+  /// تنبيه المولد ليلته، وصلاة التسابيح، والمناسبات السنوية (انظر specials.dart).
+  bool mawlidRemind, tasabihRemind, occasionRemind;
+
   /// sahar: last_third | before_fajr
   String saharMode;
 
@@ -60,6 +63,9 @@ class Prefs {
     this.autoAdvance = true,
     this.vibrate = true,
     this.fastRemind = true,
+    this.mawlidRemind = true,
+    this.tasabihRemind = true,
+    this.occasionRemind = true,
     this.saharMode = 'before_fajr',
     Map<String, int>? offsets,
     Map<String, ({bool on, int before})>? reminders,
@@ -123,6 +129,9 @@ class Prefs {
     'autoAdvance': autoAdvance,
     'vibrate': vibrate,
     'fastRemind': fastRemind,
+    'mawlidRemind': mawlidRemind,
+    'tasabihRemind': tasabihRemind,
+    'occasionRemind': occasionRemind,
     'saharMode': saharMode,
     'offsets': offsets,
     'reminders': {
@@ -168,6 +177,9 @@ class Prefs {
       autoAdvance: j['autoAdvance'] != false,
       vibrate: j['vibrate'] != false,
       fastRemind: j['fastRemind'] != false,
+      mawlidRemind: j['mawlidRemind'] != false,
+      tasabihRemind: j['tasabihRemind'] != false,
+      occasionRemind: j['occasionRemind'] != false,
       saharMode: j['saharMode'] as String? ?? 'before_fajr',
       offsets: (j['offsets'] as Map?)?.map(
         (k, v) => MapEntry(k as String, (v as num).toInt()),

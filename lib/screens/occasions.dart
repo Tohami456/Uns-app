@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/specials.dart';
 import '../services/times.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
 import 'more.dart';
+import 'specials.dart';
 
 /// «ليلة ٢٧ رجب» أو «١٢ ربيع الأول».
 String occasionDateLabel(AppState app, UpcomingOccasion u) =>
@@ -16,6 +18,7 @@ String _greg(AppState app, UpcomingOccasion u) {
 }
 
 /// شارة المناسبة القادمة في رأس الصفحة الرئيسية؛ بالنقر تفتح قائمة المناسبات.
+/// ومتى حان ورد إضافي (المولد، الصيام، التسابيح) حلّ مكانها حتى يُؤدّى.
 class NextOccasionChip extends StatelessWidget {
   final DateTime now;
   const NextOccasionChip({super.key, required this.now});
@@ -24,6 +27,8 @@ class NextOccasionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final c = context.c;
+    final special = specialNow(app, now);
+    if (special != null) return SpecialChip(special);
     final list = upcomingOccasions(now, app.prefs.hijriAdjust, count: 1);
     if (list.isEmpty) return const SizedBox.shrink();
     final u = list.first;

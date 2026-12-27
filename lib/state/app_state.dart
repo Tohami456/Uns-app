@@ -181,13 +181,15 @@ class AppState extends ChangeNotifier {
     await locate(ask: false);
   }
 
-  Future<void> rescheduleReminders() async {
+  /// الجدولة واحدة بعد أخرى، فلا تُبقي جدولة قديمة تنبيهًا ألغته التي بعدها.
+  Future<void> _scheduling = Future.value();
+  Future<void> rescheduleReminders() => _scheduling = _scheduling.then((_) async {
     try {
       await Notifications.instance.reschedule(this);
     } catch (e) {
       debugPrint('reschedule failed: $e');
     }
-  }
+  });
 
   String num(Object n) {
     final s = '$n';
@@ -391,17 +393,23 @@ class AppState extends ChangeNotifier {
 
   void saveProgressNow() => _saveProgress();
 
-  /// تنبيه الصلاة على النبي ﷺ لا يأتي إن قُرئت، فيُعاد الجدول عند تمامها.
-  bool? _nabiDone;
-  void _checkNabi() {
-    final w = dayCycle.firstWhere((w) => w.key == 'nabi');
-    final d = cyclePct(w) >= 1;
-    if (_nabiDone != null && d != _nabiDone) rescheduleReminders();
-    _nabiDone = d;
+  /// ما لا يأتي تنبيهه إن أُدّي (الصلاة على النبي ﷺ والمولد والتسابيح):
+  /// يُعاد الجدول عند تمامه.
+  String? _doneMark;
+  void _checkDone() {
+    final nabi = dayCycle.firstWhere((w) => w.key == 'nabi');
+    final d = [
+      cyclePct(nabi) >= 1,
+      for (final w in dayCycle)
+        for (final e in w.entriesOn())
+          if (e.mawlid != null || e.when?.untilDone == true) entryDone(w, e),
+    ].join();
+    if (_doneMark != null && d != _doneMark) rescheduleReminders();
+    _doneMark = d;
   }
 
   void _saveProgress() {
-    if (ready) _checkNabi();
+    if (ready) _checkDone();
     final keys = _progress.keys.toList()..sort();
     while (keys.length > historyDays) {
       _progress.remove(keys.removeAt(0));

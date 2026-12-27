@@ -60,6 +60,16 @@ class MawlidBook {
       _cache ??= rootBundle.loadString('assets/data/mawalid.json').then(parse);
 }
 
+/// يفتح مولدًا برمزه: السمان صور صفحاته، وغيره نص مكتوب.
+Future<void> openMawlid(BuildContext context, String id) async {
+  if (id == sammanScan.id) {
+    push(context, const MawlidScanReader(sammanScan));
+    return;
+  }
+  final b = (await MawlidBook.load()).where((b) => b.id == id).firstOrNull;
+  if (b != null && context.mounted) push(context, MawlidReader(book: b));
+}
+
 /// تبويب «الموالد النبوية».
 class MawalidScreen extends StatelessWidget {
   const MawalidScreen({super.key});

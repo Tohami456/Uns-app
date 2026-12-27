@@ -219,6 +219,29 @@ class WirdTimesCard extends StatelessWidget {
       );
     }
 
+    // ورد إضافي ليس يوميًّا: جرسه تشغيل أو إيقاف.
+    Widget extra(
+      String key,
+      String label,
+      bool on,
+      void Function(Prefs p, bool v) set,
+    ) => Row(
+      children: [
+        IconButton(
+          key: Key('bell-$key'),
+          tooltip: on ? 'إيقاف التنبيه' : 'تفعيل التنبيه',
+          visualDensity: VisualDensity.compact,
+          onPressed: () =>
+              app.updatePrefs((p) => set(p, !on), reschedule: true),
+          icon: Icon(
+            on ? Icons.notifications_active : Icons.notifications_off_outlined,
+            color: on ? c.gold : c.muted,
+          ),
+        ),
+        Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
+      ],
+    );
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -293,30 +316,34 @@ class WirdTimesCard extends StatelessWidget {
                 step: 15,
               ),
             const Divider(),
-            Row(
-              children: [
-                IconButton(
-                  key: const Key('bell-fast'),
-                  tooltip: p.fastRemind ? 'إيقاف التنبيه' : 'تفعيل التنبيه',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => app.updatePrefs(
-                    (p) => p.fastRemind = !p.fastRemind,
-                    reschedule: true,
-                  ),
-                  icon: Icon(
-                    p.fastRemind
-                        ? Icons.notifications_active
-                        : Icons.notifications_off_outlined,
-                    color: p.fastRemind ? c.gold : c.muted,
-                  ),
-                ),
-                const Expanded(
-                  child: Text(
-                    'الصيام المستحب: مساء الليلة السابقة عند العشاء',
-                    style: TextStyle(fontSize: 14),
-                  ),
-                ),
-              ],
+            Text(
+              'الأوراد الإضافية والمناسبات',
+              style: TextStyle(color: c.muted, fontSize: 13),
+            ),
+            const SizedBox(height: 4),
+            extra(
+              'mawlid',
+              'المولد: بعد المغرب ليلة الجمعة وليلة الاثنين',
+              p.mawlidRemind,
+              (p, v) => p.mawlidRemind = v,
+            ),
+            extra(
+              'fast',
+              'الصيام المستحب: بعد عشاء الليلة السابقة',
+              p.fastRemind,
+              (p, v) => p.fastRemind = v,
+            ),
+            extra(
+              'tasabih',
+              'صلاة التسابيح: بعد عشاء السبت، والخميس إن لم تُصلَّ',
+              p.tasabihRemind,
+              (p, v) => p.tasabihRemind = v,
+            ),
+            extra(
+              'occasion',
+              'المناسبات: في الليلة السابقة',
+              p.occasionRemind,
+              (p, v) => p.occasionRemind = v,
             ),
           ],
         ),

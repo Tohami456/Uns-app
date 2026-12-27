@@ -12,7 +12,6 @@ import '../ui/theme.dart';
 import 'awrad.dart';
 import 'calendar.dart';
 import 'mawlid.dart';
-import 'mawlid_scan.dart';
 import 'media.dart';
 import 'more.dart';
 import 'muhasaba.dart';
@@ -841,18 +840,7 @@ class _EntryRow extends StatelessWidget {
     final toggle = entry.manual ? () => app.toggleEntry(group, entry) : null;
     final mawlid = entry.mawlid;
     final VoidCallback? open = mawlid != null
-        ? () async {
-            if (mawlid == 'samman') {
-              push(context, const MawlidScanReader(sammanScan));
-              return;
-            }
-            final b = (await MawlidBook.load())
-                .where((b) => b.id == mawlid)
-                .firstOrNull;
-            if (b != null && context.mounted) {
-              push(context, MawlidReader(book: b));
-            }
-          }
+        ? () => openMawlid(context, mawlid)
         : entry == group.closing
         ? () => push(context, ClosingEntryScreen(group: group, entry: entry))
         : entry.manual

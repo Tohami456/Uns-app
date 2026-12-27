@@ -1,0 +1,115 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ons/data/day_cycle.dart';
+import 'package:ons/data/specials.dart';
+import 'package:ons/screens/mawlid_scan.dart';
+import 'package:ons/state/app_state.dart';
+import 'package:ons/ui/theme.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ons/screens/specials.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// الأحد ٢٧ ديسمبر ٢٠٢٦ (١٨ رجب ١٤٤٨) وما بعده.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late AppState app;
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    app = AppState();
+    await app.init();
+  });
+  DateTime slot(DateTime d, String s) => app.times.forDay(d).slots[s]!;
+  List<SpecialReminder> of(SpecialKind k, DateTime now, {int days = 6}) => [
+    for (final r in specialReminders(app, now, days: days))
+      if (r.kind == k) r,
+  ];
+  final sun = DateTime(2026, 12, 27, 9);
+
+  test('each mawlid has its own reminder on its night', () {
+    final l = of(SpecialKind.mawlid, sun);
+    expect(l.map((r) => r.payload), ['mawlid:samman', 'mawlid:barzanji']);
+    expect(l.map((r) => r.at.weekday), [DateTime.sunday, DateTime.thursday]);
+    expect(l.last.title, 'الليلة ليلة الجمعة: المولد البرزنجي');
+    expect(l.first.at, slot(sun, 'maghrib').add(specialDelay));
+  });
+
+  test('fasting the evening before, never on top of another reminder', () {
+    final l = of(SpecialKind.fast, sun);
+    expect(l.first.title, contains('صيام الاثنين'));
+    expect(l.first.at, slot(sun, 'isha').add(specialDelay));
+    final busy = [slot(sun, 'isha').add(specialDelay)];
+    final all = specialReminders(app, sun, busy: busy);
+    final times = [...busy, for (final r in all) r.at]..sort();
+    for (var i = 1; i < times.length; i++) {
+      expect(times[i].difference(times[i - 1]).inMinutes >= 5, isTrue);
+    }
+  });
+
+  test('tasabih: Saturday, and Thursday', () {
+    final l = of(SpecialKind.tasabih, DateTime(2027, 1, 2, 9));
+    expect(l.map((r) => r.at.weekday), [DateTime.saturday, DateTime.thursday]);
+  });
+
+  test('occasions: the night itself, or the evening before the day', () {
+    // ليلة ٢٧ رجب ١٤٤٨، وعيد الفطر، وعرفة (يكفيها تنبيه الصيام).
+    final all = of(SpecialKind.occasion, sun, days: 160);
+    expect(all.first.title, 'الليلة: ذكرى الإسراء والمعراج');
+    expect(
+      all.any((r) => r.title.contains('غدًا إن شاء الله: عيد الفطر')),
+      true,
+    );
+    expect(all.any((r) => r.title.contains('عرفة')), isFalse);
+    expect(all.any((r) => r.title.contains('عيد الأضحى')), isTrue);
+  });
+
+  test('switches turn each kind off', () {
+    app.prefs
+      ..mawlidRemind = false
+      ..fastRemind = false
+      ..tasabihRemind = false
+      ..occasionRemind = false;
+    expect(specialReminders(app, sun, days: 60), isEmpty);
+  });
+
+  test('the bar: mawlid at its night, then fasting, else nothing', () {
+    expect(specialNow(app, sun), isNull);
+    final mg = slot(sun, 'maghrib');
+    expect(specialNow(app, mg)!.entry.mawlid, 'samman');
+    // الثلاثاء: لا شيء. الأربعاء بعد العشاء: صيام الخميس، حتى فجره.
+    expect(specialNow(app, DateTime(2026, 12, 29, 22)), isNull);
+    final wed = specialNow(app, DateTime(2026, 12, 30, 22))!;
+    expect((wed.name, wed.when), ('صيام الخميس', 'غدًا'));
+    expect(specialNow(app, DateTime(2026, 12, 31, 2))!.when, 'اليوم');
+    expect(specialNow(app, DateTime(2026, 12, 31, 12)), isNull);
+  });
+
+  test('a mawlid ticked today leaves the bar and the reminders', () {
+    final now = DateTime.now();
+    final w = dayCycle.firstWhere((w) => w.key == 'maghrib');
+    final e = w.entries.where((e) => e.mawlid != null && e.on(now)).firstOrNull;
+    if (e == null) return; // لا مولد في يوم تشغيل الاختبار.
+    final at = slot(now, 'maghrib');
+    app.toggleEntry(w, e);
+    expect(specialNow(app, at)?.kind, isNot(SpecialKind.mawlid));
+    expect(
+      of(SpecialKind.mawlid, DateTime(now.year, now.month, now.day), days: 1),
+      isEmpty,
+    );
+  });
+
+  testWidgets('tapping the bar opens the mawlid', (tester) async {
+    final s = specialNow(app, DateTime(2026, 12, 27, 21))!;
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Scaffold(body: SpecialChip(s)),
+        ),
+      ),
+    );
+    await tester.tap(find.text('الليلة'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(MawlidScanReader), findsOneWidget);
+  });
+}
