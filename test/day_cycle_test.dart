@@ -86,6 +86,27 @@ void main() {
     }
   });
 
+  test('نوافل المغرب بعد ورده كل يوم، ولا تدخل في اكتماله ولا في التقويم', () {
+    final maghrib = dayCycle.firstWhere((w) => w.key == 'maghrib');
+    final tue = DateTime(2026, 12, 29);
+    final l = maghrib.entriesOn(tue);
+    expect(l.map((e) => e.label), ['ورد المغرب', 'نوافل ما بعد المغرب']);
+    expect(l.last.extra, isTrue);
+    expect(specialOn(tue).join(), isNot(contains('نوافل')));
+  });
+
+  test('نوافل الإشراق والضحى في مواضعها من أوراد الصباح', () {
+    final sabah = dayCycle.firstWhere((w) => w.key == 'sabah');
+    final l = sabah.entriesOn(DateTime(2026, 12, 29));
+    final i = l.indexWhere((e) => e.label == 'نافلة الإشراق');
+    expect(l.skip(i).take(4).map((e) => (e.label, e.extra)), [
+      ('نافلة الإشراق', true),
+      ('الإشراق', false),
+      ('نوافل الضحى', true),
+      ('الضحى', false),
+    ]);
+  });
+
   test('تسابيح: مساء الخميس فقط ضمن العشاء، إن لم تُصلَّ في أسبوعها', () {
     CycleWird.doneEarlier = null;
     final sat = DateTime(2026, 12, 19), thu = DateTime(2026, 12, 24);

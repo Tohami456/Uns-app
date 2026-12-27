@@ -6,7 +6,10 @@ class WirdEntry {
   final String label;
   final List<String> ids;
   final String icon;
-  const WirdEntry(this.label, this.ids, this.icon);
+
+  /// نافلة لا تدخل في نسبة التصنيف في «وفائي».
+  final bool optional;
+  const WirdEntry(this.label, this.ids, this.icon, {this.optional = false});
 
   bool get pending => ids.isEmpty;
 
@@ -39,8 +42,15 @@ final wirdCategories = <WirdCategory>[
   const WirdCategory('أوراد المساء', Ic.sunset, 0xFF6A3FA0, [
     WirdEntry('ورد الغروب', ['wird_ghurub'], Ic.sunset),
     WirdEntry('حزب النووي', ['hizb_nawawi'], Ic.shield),
+    WirdEntry(
+      'نوافل ما بعد المغرب',
+      ['nawafil_maghrib'],
+      Ic.mosque,
+      optional: true,
+    ),
     WirdEntry('راتب السعادة', ['ratib_saada'], Ic.moon),
-    WirdEntry('صلاة التسابيح', ['salat_tasabih'], Ic.moon),
+    // أسبوعية، فلا تُنقص نسبة المساء كل يوم.
+    WirdEntry('صلاة التسابيح', ['salat_tasabih'], Ic.moon, optional: true),
   ]),
   const WirdCategory('أوراد السَّحَر', Ic.sahar, 0xFF1F5FBF, [
     WirdEntry('ورد السحر', ['wird_sahar'], Ic.sahar),
@@ -50,7 +60,14 @@ final wirdCategories = <WirdCategory>[
   ]),
   const WirdCategory('أوراد الصباح', Ic.sunrise, 0xFFC26E00, [
     WirdEntry('ما قبل الصبح', ['awrad_qabl_subh'], Ic.sahar),
+    WirdEntry(
+      'نافلة الإشراق',
+      ['nafilat_ishraq'],
+      Ic.mosque,
+      optional: true,
+    ),
     WirdEntry('الإشراق', ['wird_ishraq'], Ic.sunrise),
+    WirdEntry('نوافل الضحى', ['nawafil_duha'], Ic.mosque, optional: true),
     WirdEntry('الضحى', ['wird_duha'], Ic.sunrise),
   ]),
   WirdCategory('الصلاة على الحبيب ﷺ', Ic.dome, 0xFFC0362C, [
