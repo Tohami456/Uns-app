@@ -151,8 +151,7 @@ const _ratib = CycleEntry('راتب السعادة', [
   'raiyya_fatih',
   'salat_azama',
   'siniyya',
-  // الذكر الذي بعد السينية هو نفسه التهليل.
-  'tahlil',
+  'dhikr_dua',
 ]);
 const _musabbaat = CycleEntry('المسبعات', ['musabbaat_khadriyya']);
 const _aman = CycleEntry('حزب الأمان', ['hizb_aman']);

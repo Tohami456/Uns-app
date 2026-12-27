@@ -107,6 +107,7 @@ final wirdCategories = <WirdCategory>[
     WirdEntry('رائية الأستاذ عبد المحمود', ['raiyya_abdelmahmoud'], Ic.book),
     WirdEntry('رائية الشيخ الفاتح', ['raiyya_fatih'], Ic.book),
     WirdEntry('السينية', ['siniyya'], Ic.book),
+    WirdEntry('الذكر والدعاء', ['dhikr_dua'], Ic.dua),
     WirdEntry('منظومة الأسماء الحسنى', ['manzumat_asma_husna'], Ic.book),
   ]),
 ];

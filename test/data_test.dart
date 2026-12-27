@@ -36,7 +36,7 @@ void main() {
   });
 
   test('awrad loads with all sections and slots', () {
-    expect(book.sections.length, 49);
+    expect(book.sections.length, 50);
     expect(book.slots.length, 10);
     // «ما بين العشائين» و«الصلاة على النبي ﷺ» أوقات من التطبيق لا من الكتاب.
     for (final s in slotOrder.where((s) => !extraSlotNames.containsKey(s))) {
@@ -57,14 +57,19 @@ void main() {
     final poem = book.sections.firstWhere((s) => s.id == 'siniyya');
     expect(poem.items.single.verses, isNotEmpty);
     expect(poem.counters, isEmpty);
-    expect(
-      book.sections
-          .firstWhere((s) => s.id == 'tahlil')
-          .counters
-          .map((c) => c.target)
-          .take(7),
-      [3000, 1000, 300, 300, 300, 300, 300],
-    );
+    // الذكر والدعاء بعدها مباشرة، ونصه نص التهليل.
+    expect(book.sections[poem.index + 1].id, 'dhikr_dua');
+    for (final id in ['dhikr_dua', 'tahlil']) {
+      expect(
+        book.sections
+            .firstWhere((s) => s.id == id)
+            .counters
+            .map((c) => c.target)
+            .take(7),
+        [3000, 1000, 300, 300, 300, 300, 300],
+        reason: id,
+      );
+    }
     final t = book.sections.firstWhere((s) => s.id == 'tahlil');
     expect(t.items.first.parts.first.text, contains('يشرعون'));
     expect(t.items.last.parts.last.text, contains('يشاؤون'));

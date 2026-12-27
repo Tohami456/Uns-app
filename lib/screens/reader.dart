@@ -207,9 +207,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
       final i = l.indexWhere((x) => x.id == s.id);
       next = i >= 0 && i + 1 < l.length ? l[i + 1] : null;
       if (i == l.length - 1) closing = g.closing;
-    } else if (s.id == 'siniyya') {
-      // الذكر والدعاء بعدها قسمٌ قائم بنفسه (التهليل).
-      next = app.scoped(app.book.sections.firstWhere((x) => x.id == 'tahlil'));
     } else {
       next = s.slot == null
           ? null
