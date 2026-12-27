@@ -53,15 +53,18 @@ void main() {
     expect(book.bySlot('sahar').map((s) => s.id), contains('tahlil'));
   });
 
-  test('tahlil follows the siniyya and ranged counts use the upper bound', () {
-    for (final id in ['siniyya', 'tahlil']) {
-      final s = book.sections.firstWhere((s) => s.id == id);
-      expect(
-        s.counters.map((c) => c.target).take(7),
-        [3000, 1000, 300, 300, 300, 300, 300],
-        reason: id,
-      );
-    }
+  test('the siniyya is the poem only and ranged counts use the upper bound', () {
+    final poem = book.sections.firstWhere((s) => s.id == 'siniyya');
+    expect(poem.items.single.verses, isNotEmpty);
+    expect(poem.counters, isEmpty);
+    expect(
+      book.sections
+          .firstWhere((s) => s.id == 'tahlil')
+          .counters
+          .map((c) => c.target)
+          .take(7),
+      [3000, 1000, 300, 300, 300, 300, 300],
+    );
     final t = book.sections.firstWhere((s) => s.id == 'tahlil');
     expect(t.items.first.parts.first.text, contains('يشرعون'));
     expect(t.items.last.parts.last.text, contains('يشاؤون'));

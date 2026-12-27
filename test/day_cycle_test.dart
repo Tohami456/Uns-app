@@ -25,11 +25,11 @@ void main() {
     }
   });
 
-  test('ratib al-sa\'ada runs from the Fatiha to the siniyya', () {
+  test('ratib al-sa\'ada runs from the Fatiha to the tahlil', () {
     final bayn = dayCycle.firstWhere((w) => w.key == 'bayn');
     final ratib = bayn.entries.firstWhere((e) => e.label == 'راتب السعادة');
     expect(ratib.ids.first, 'ratib_saada');
-    expect(ratib.ids.last, 'siniyya');
+    expect(ratib.ids.sublist(ratib.ids.length - 2), ['siniyya', 'tahlil']);
     final nabi = dayCycle.firstWhere((w) => w.key == 'nabi');
     expect(nabi.entries[1].ids.length, 8);
   });

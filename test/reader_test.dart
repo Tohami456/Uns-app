@@ -15,11 +15,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final app = AppState();
     await tester.runAsync(app.init);
-    final sec = app.book.sections.firstWhere(
-      (s) =>
-          s.slot == 'maghrib' &&
-          s.counters.any((c) => c.target > fastThreshold),
-    );
+    final sec = app.book.sections.firstWhere((s) => s.id == 'tahlil');
     final c = sec.counters.firstWhere((c) => c.target > fastThreshold);
     await tester.pumpWidget(
       AppScope(
