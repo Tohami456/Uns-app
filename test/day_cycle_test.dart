@@ -93,6 +93,18 @@ void main() {
     expect(specialOn(tue).join(), isNot(contains('نوافل')));
   });
 
+  test('نوافل الإشراق والضحى في مواضعها من أوراد الصباح', () {
+    final sabah = dayCycle.firstWhere((w) => w.key == 'sabah');
+    final l = sabah.entriesOn(DateTime(2026, 12, 29));
+    final i = l.indexWhere((e) => e.label == 'نافلة الإشراق');
+    expect(l.skip(i).take(4).map((e) => (e.label, e.extra)), [
+      ('نافلة الإشراق', true),
+      ('الإشراق', false),
+      ('نوافل الضحى', true),
+      ('الضحى', false),
+    ]);
+  });
+
   test('تسابيح: من السبت حتى تُصلّى ثم تغيب إلى السبت التالي', () {
     final masa = dayCycle.firstWhere((w) => w.key == 'masa');
     final e = masa.entries.firstWhere((e) => e.label == 'صلاة التسابيح');

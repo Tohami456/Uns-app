@@ -314,7 +314,10 @@ const dayCycle = <CycleWird>[
       _musabbaat,
       _aman,
       _ratib,
+      // النوافل بترتيب الكتاب: سنة الإشراق قبل ورده، وما بعده قبل ورد الضحى.
+      CycleEntry('نافلة الإشراق', ['nafilat_ishraq'], optional: true),
       CycleEntry('الإشراق', ['wird_ishraq']),
+      CycleEntry('نوافل الضحى', ['nawafil_duha'], optional: true),
       CycleEntry('الضحى', ['wird_duha']),
       _muhasaba,
     ],

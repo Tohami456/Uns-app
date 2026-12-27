@@ -59,7 +59,14 @@ final wirdCategories = <WirdCategory>[
   ]),
   const WirdCategory('أوراد الصباح', Ic.sunrise, 0xFFC26E00, [
     WirdEntry('ما قبل الصبح', ['awrad_qabl_subh'], Ic.sahar),
+    WirdEntry(
+      'نافلة الإشراق',
+      ['nafilat_ishraq'],
+      Ic.mosque,
+      optional: true,
+    ),
     WirdEntry('الإشراق', ['wird_ishraq'], Ic.sunrise),
+    WirdEntry('نوافل الضحى', ['nawafil_duha'], Ic.mosque, optional: true),
     WirdEntry('الضحى', ['wird_duha'], Ic.sunrise),
   ]),
   WirdCategory('الصلاة على الحبيب ﷺ', Ic.dome, 0xFFC0362C, [
