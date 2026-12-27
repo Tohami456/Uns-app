@@ -22,7 +22,7 @@ double entryPct(AppState app, WirdEntry e, String day) {
 }
 
 double categoryPct(AppState app, WirdCategory c, String day) {
-  final l = c.entries.where((e) => !e.pending).toList();
+  final l = c.entries.where((e) => !e.pending && !e.optional).toList();
   if (l.isEmpty) return 0;
   return l.fold(0.0, (a, e) => a + entryPct(app, e, day)) / l.length;
 }

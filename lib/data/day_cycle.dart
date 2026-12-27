@@ -20,6 +20,9 @@ class CycleEntry {
   /// بيت يُعرض تحتها: الصدر والعجز وقائله.
   final (String, String, String)? verse;
 
+  /// نافلة تُعرض كل يوم ولا يُنقص تركها من اكتمال المجموعة.
+  final bool optional;
+
   const CycleEntry(
     this.label,
     this.ids, {
@@ -27,13 +30,14 @@ class CycleEntry {
     this.mawlid,
     this.quote,
     this.verse,
+    this.optional = false,
   });
 
   /// بند بلا نص في كتاب الأوراد (كمحاسبة النفس أو المولد): إنجازه علامة تُوضع باليد.
   bool get manual => ids.isEmpty;
 
-  /// ورد إضافي في يومه (له قاعدة ظهور): يُعلَّم ويُفتح، ولا يدخل في اكتمال المجموعة.
-  bool get extra => when != null;
+  /// ورد إضافي في يومه (له قاعدة ظهور) أو نافلة: يُعلَّم ويُفتح، ولا يدخل في اكتمال المجموعة.
+  bool get extra => when != null || optional;
 
   /// اسمه في يوم [d]: الصيام يتغير اسمه بحسب اليوم.
   String titleOn(DateTime d) =>
@@ -218,6 +222,7 @@ const dayCycle = <CycleWird>[
     ['maghrib'],
     [
       CycleEntry('ورد المغرب', ['awrad_maghrib']),
+      CycleEntry('نوافل ما بعد المغرب', ['nawafil_maghrib'], optional: true),
       // مساء الخميس (ليلة الجمعة) حتى منتصف الليل.
       CycleEntry(
         'المولد البرزنجي',
@@ -320,7 +325,7 @@ const dayCycle = <CycleWird>[
 List<String> specialOn(DateTime d) => [
   for (final w in dayCycle)
     for (final e in w.entriesOn(d))
-      if (e.extra && e.when?.untilDone != true)
+      if (e.when != null && !e.when!.untilDone)
         (e.when!.tag.isEmpty ? e.titleOn(d) : '${e.label} · ${e.when!.tag}'),
 ];
 

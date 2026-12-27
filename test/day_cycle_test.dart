@@ -84,6 +84,15 @@ void main() {
     }
   });
 
+  test('نوافل المغرب بعد ورده كل يوم، ولا تدخل في اكتماله ولا في التقويم', () {
+    final maghrib = dayCycle.firstWhere((w) => w.key == 'maghrib');
+    final tue = DateTime(2026, 12, 29);
+    final l = maghrib.entriesOn(tue);
+    expect(l.map((e) => e.label), ['ورد المغرب', 'نوافل ما بعد المغرب']);
+    expect(l.last.extra, isTrue);
+    expect(specialOn(tue).join(), isNot(contains('نوافل')));
+  });
+
   test('تسابيح: من السبت حتى تُصلّى ثم تغيب إلى السبت التالي', () {
     final masa = dayCycle.firstWhere((w) => w.key == 'masa');
     final e = masa.entries.firstWhere((e) => e.label == 'صلاة التسابيح');

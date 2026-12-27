@@ -6,7 +6,10 @@ class WirdEntry {
   final String label;
   final List<String> ids;
   final String icon;
-  const WirdEntry(this.label, this.ids, this.icon);
+
+  /// نافلة لا تدخل في نسبة التصنيف في «وفائي».
+  final bool optional;
+  const WirdEntry(this.label, this.ids, this.icon, {this.optional = false});
 
   bool get pending => ids.isEmpty;
 
@@ -39,6 +42,12 @@ final wirdCategories = <WirdCategory>[
   const WirdCategory('أوراد المساء', Ic.sunset, 0xFF6A3FA0, [
     WirdEntry('ورد الغروب', ['wird_ghurub'], Ic.sunset),
     WirdEntry('حزب النووي', ['hizb_nawawi'], Ic.shield),
+    WirdEntry(
+      'نوافل ما بعد المغرب',
+      ['nawafil_maghrib'],
+      Ic.mosque,
+      optional: true,
+    ),
     WirdEntry('راتب السعادة', ['ratib_saada'], Ic.moon),
     WirdEntry('صلاة التسابيح', ['salat_tasabih'], Ic.moon),
   ]),
