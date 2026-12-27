@@ -1,4 +1,5 @@
 import '../ui/line_icon.dart';
+import 'day_cycle.dart';
 import 'models.dart';
 
 /// بند داخل تصنيف: ورد واحد، أو مجموعة صيغ، أو ورد لم يُضف نصه بعد.
@@ -9,12 +10,29 @@ class WirdEntry {
 
   /// نافلة لا تدخل في نسبة التصنيف في «وفائي».
   final bool optional;
-  const WirdEntry(this.label, this.ids, this.icon, {this.optional = false});
+
+  /// مجموعة «أوراد اليوم» التي يُقرأ فيها ورد يتكرر صباحًا ومساءً، فيُفتح
+  /// بنصها ويُحسب إنجازه لها وحدها.
+  final String? group;
+  const WirdEntry(
+    this.label,
+    this.ids,
+    this.icon, {
+    this.optional = false,
+    this.group,
+  });
+
+  CycleWird? get cycle =>
+      group == null ? null : dayCycle.firstWhere((w) => w.key == group);
 
   bool get pending => ids.isEmpty;
 
   List<Section> sections(AwradBook b) => [
-    for (final id in ids) ...b.sections.where((s) => s.id == id),
+    for (final id in ids)
+      if (group == null)
+        ...b.sections.where((s) => s.id == id)
+      else
+        ?scopedSection(b, id, group!),
   ];
 }
 
@@ -65,7 +83,7 @@ final wirdCategories = <WirdCategory>[
   const WirdCategory('أوراد المساء', Ic.sunset, 0xFF6A3FA0, [
     WirdEntry('ورد الغروب', ['wird_ghurub'], Ic.sunset),
     WirdEntry('حزب النووي', ['hizb_nawawi'], Ic.shield),
-    WirdEntry('راتب السعادة', ['ratib_saada'], Ic.moon),
+    WirdEntry('راتب السعادة', ['ratib_saada'], Ic.moon, group: 'bayn'),
   ]),
   const WirdCategory('أوراد السَّحَر', Ic.sahar, 0xFF1F5FBF, [
     WirdEntry('ورد السحر', ['wird_sahar'], Ic.sahar),
@@ -74,9 +92,18 @@ final wirdCategories = <WirdCategory>[
     WirdEntry('التهليل', ['tahlil'], Ic.moon),
   ]),
   const WirdCategory('أوراد الصباح', Ic.sunrise, 0xFFC26E00, [
-    WirdEntry('ما قبل الصبح', ['awrad_qabl_subh'], Ic.sahar),
-    WirdEntry('الإشراق', ['wird_ishraq'], Ic.sunrise),
-    WirdEntry('الضحى', ['wird_duha'], Ic.sunrise),
+    WirdEntry(
+      'المسبعات',
+      ['musabbaat_khadriyya'],
+      Ic.shield,
+      group: 'sabah',
+    ),
+    WirdEntry('حزب الأمان', ['hizb_aman'], Ic.shield, group: 'sabah'),
+    WirdEntry('راتب السعادة', ['ratib_saada'], Ic.sunrise, group: 'sabah'),
+  ]),
+  WirdCategory('أوراد الضحى', Ic.noon, 0xFF7A8B00, [
+    const WirdEntry('الإشراق', ['wird_ishraq'], Ic.sunrise),
+    const WirdEntry('الضحى', ['wird_duha'], Ic.sunrise),
   ]),
   WirdCategory('الصلاة على الحبيب ﷺ', Ic.dome, 0xFFC0362C, [
     const WirdEntry('سر الأسرار', ['sirr_asrar'], Ic.dome),

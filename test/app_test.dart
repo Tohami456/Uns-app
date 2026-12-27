@@ -558,6 +558,31 @@ void main() {
     expect(find.text('نصه لم يُضف بعد'), findsNothing);
   });
 
+  testWidgets('morning awrad open as read in the morning, counted alone', (
+    tester,
+  ) async {
+    final app = await start(tester, size: const Size(390, 1600));
+    await tester.tap(find.byKey(const Key('nav-1')));
+    await settle(tester);
+    await tester.tap(find.text('أوراد الصباح'));
+    await settle(tester);
+    await settle(tester);
+    expect(find.text('المسبعات'), findsOneWidget);
+    await tester.tap(find.text('راتب السعادة'));
+    await settle(tester);
+    await settle(tester);
+    final r = tester.widget<ReaderScreen>(find.byType(ReaderScreen).last);
+    expect(r.group?.key, 'sabah');
+    expect(r.section.progressKey, 'sabah/ratib_saada');
+    app.markDone(r.section);
+    WirdEntry ratib(String cat) => wirdCategories
+        .firstWhere((c) => c.title == cat)
+        .entries
+        .firstWhere((e) => e.label == 'راتب السعادة');
+    expect(entryPct(app, ratib('أوراد الصباح'), app.dayKey()), 1);
+    expect(entryPct(app, ratib('أوراد المساء'), app.dayKey()), 0);
+  });
+
   testWidgets('subha: one tap counts once, jard runs and stops at the goal', (
     tester,
   ) async {
