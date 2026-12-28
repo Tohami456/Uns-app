@@ -72,6 +72,9 @@ void main() {
     expect(tamadur.kind, 'inshad');
     expect(tamadur.speaker, 'الشيخ إدريس حمد');
     expect(tamadur.poet, 'الزمخشري');
+    final zarjun = c.sama.singleWhere((x) => x.id == 'zarjun-abna-alfatih');
+    expect(zarjun.kind, 'qasaid');
+    expect(zarjun.speaker, 'أبناء البروفيسور الشيخ الفاتح');
     for (final x in [...c.sama, ...c.lessons]) {
       if (!x.url.contains('/content/audio/')) continue;
       final f = File('content/audio/${AudioFiles.nameOf(x)}');

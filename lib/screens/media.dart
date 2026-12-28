@@ -224,7 +224,6 @@ class _MediaCard extends StatelessWidget {
     final c = context.c;
     final sub = [
       item.speaker,
-      if (item.poet.isNotEmpty) 'شعر: ${item.poet}',
       item.series,
       item.date,
     ].where((x) => x.isNotEmpty).join(' · ');
@@ -259,6 +258,11 @@ class _MediaCard extends StatelessWidget {
               if (sub.isNotEmpty)
                 Text(
                   app.num(sub),
+                  style: TextStyle(color: c.muted, fontSize: 12),
+                ),
+              if (item.poet.isNotEmpty)
+                Text(
+                  'شعر: ${item.poet}',
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               if (item.playable) _FileState(item),
