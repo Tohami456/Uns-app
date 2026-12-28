@@ -554,7 +554,7 @@ void main() {
     await settle(tester);
     await settle(tester);
     expect(find.text('الميمية'), findsOneWidget);
-    expect(find.text('التهليل'), findsOneWidget);
+    expect(find.text('الذكر والدعاء'), findsOneWidget);
     expect(find.text('نصه لم يُضف بعد'), findsNothing);
   });
 

@@ -296,7 +296,7 @@ const dayCycle = <CycleWird>[
       CycleEntry('ورد السَّحَر', ['wird_sahar']),
       CycleEntry('الميمية', ['mimiyya']),
       CycleEntry('المنبهجة', ['munbahija']),
-      CycleEntry('التهليل', ['tahlil']),
+      CycleEntry('الذكر والدعاء', ['tahlil']),
     ],
   ),
   CycleWird(
