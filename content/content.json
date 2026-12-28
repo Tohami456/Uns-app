@@ -49,6 +49,16 @@
       "type": "audio",
       "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/zur-man-hunak-mustafa.m4a",
       "sizeMb": 2
+    },
+    {
+      "id": "nam-ya-fami-alfadil",
+      "title": "نم يا فمي ليهم بشكر الندر",
+      "kind": "madih",
+      "performer": "الفاضل الحبر والمجموعة",
+      "poet": "الشيخ حياتي",
+      "type": "audio",
+      "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/nam-ya-fami-alfadil.m4a",
+      "sizeMb": 16
     }
   ],
   "news": [],

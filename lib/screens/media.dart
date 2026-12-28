@@ -262,7 +262,7 @@ class _MediaCard extends StatelessWidget {
                 ),
               if (item.poet.isNotEmpty)
                 Text(
-                  'شعر: ${item.poet}',
+                  '${item.kind == 'madih' ? 'كلمات' : 'شعر'}: ${item.poet}',
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
               if (item.playable) _FileState(item),
