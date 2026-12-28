@@ -82,6 +82,9 @@ void main() {
     final nam = c.sama.singleWhere((x) => x.id == 'nam-ya-fami-alfadil');
     expect(nam.kind, 'madih');
     expect(nam.speaker, 'الفاضل الحبر والمجموعة');
+    final dhikr = c.sama.singleWhere((x) => x.id == 'dhikr-khalwati-01');
+    expect(dhikr.kind, 'khalwati');
+    expect(dhikr.speaker, 'مسيد البروفيسور الشيخ الفاتح الحبر');
     for (final x in [...c.sama, ...c.lessons]) {
       if (!x.url.contains('/content/audio/')) continue;
       final f = File('content/audio/${AudioFiles.nameOf(x)}');

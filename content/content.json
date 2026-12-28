@@ -59,6 +59,15 @@
       "type": "audio",
       "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/nam-ya-fami-alfadil.m4a",
       "sizeMb": 16
+    },
+    {
+      "id": "dhikr-khalwati-01",
+      "title": "ذكر خلوتي",
+      "kind": "khalwati",
+      "performer": "مسيد البروفيسور الشيخ الفاتح الحبر",
+      "type": "audio",
+      "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/dhikr-khalwati-01.m4a",
+      "sizeMb": 2
     }
   ],
   "news": [],
