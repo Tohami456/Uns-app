@@ -117,6 +117,15 @@ void main() {
     expect(l[i + 1].label, 'ورد السَّحَر');
   });
 
+  test('«الذكر والدعاء» آخر أوراد السَّحَر، ومعرّفه باقٍ لحفظ التقدم', () {
+    final e = dayCycle.firstWhere((w) => w.key == 'sahar').entries.last;
+    expect(e.label, 'الذكر والدعاء');
+    expect(e.ids, ['tahlil']);
+    String title(String id) =>
+        book.sections.firstWhere((s) => s.id == id).title;
+    expect(title('tahlil'), title('dhikr_dua'));
+  });
+
   test('أوراد الصباح قبل الشروق، وأوراد الضحى بعده', () {
     final sabah = dayCycle.firstWhere((w) => w.key == 'sabah');
     expect(sabah.entries.map((e) => e.label), [
