@@ -83,7 +83,7 @@ void main() {
     expect(nam.kind, 'madih');
     expect(nam.speaker, 'الفاضل الحبر والمجموعة');
     final dhikr = c.sama.singleWhere((x) => x.id == 'dhikr-khalwati-01');
-    expect(dhikr.kind, 'khalwati');
+    expect(dhikr.kind, 'dhikr');
     expect(dhikr.speaker, 'مسيد البروفيسور الشيخ الفاتح الحبر');
     for (final x in [...c.sama, ...c.lessons]) {
       if (!x.url.contains('/content/audio/')) continue;

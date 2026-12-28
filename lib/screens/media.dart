@@ -462,7 +462,7 @@ class _SamaScreenState extends State<SamaScreen> {
     'inshad': 'إنشاد',
     'madih': 'مديح',
     'qasaid': 'قصائد',
-    'khalwati': 'ذكر خلوتي',
+    'dhikr': 'ذكر',
   };
 
   /// القائمة المختارة؛ null = كل المقاطع.

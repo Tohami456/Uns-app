@@ -23,7 +23,7 @@
 المقطع لا يُضمَّن في التطبيق: يُشغَّل من رابطه، وللمستخدم أن يُنزّله ثم يحذفه.
 ضع الملفات في `content/audio/` باسم لاتيني فريد، واجعل الرابط `https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/<الاسم>`؛ وتُنشر معها نسخة الويب فتأخذها من موقعها.
 
-`kind`: `inshad` (إنشاد) أو `madih` (مديح) أو `qasaid` (قصائد) أو `khalwati` (ذكر خلوتي).
+`kind`: `inshad` (إنشاد) أو `madih` (مديح) أو `qasaid` (قصائد) أو `dhikr` (ذكر).
 
 ## أخبار المسيد (`news`)
 

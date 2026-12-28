@@ -532,7 +532,7 @@ void main() {
     await tester.tap(find.byTooltip('المفضلة'));
     await settle(tester);
     expect(find.text('المفضلة فقط'), findsOneWidget);
-    for (final k in ['مديح', 'قصائد', 'ذكر خلوتي']) {
+    for (final k in ['مديح', 'قصائد', 'ذكر']) {
       await tester.tap(find.text(k));
       await settle(tester);
       expect(find.text('قصيدة'), findsNothing, reason: k);
