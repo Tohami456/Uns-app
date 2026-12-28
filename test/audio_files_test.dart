@@ -75,6 +75,9 @@ void main() {
     final zarjun = c.sama.singleWhere((x) => x.id == 'zarjun-abna-alfatih');
     expect(zarjun.kind, 'qasaid');
     expect(zarjun.speaker, 'أبناء البروفيسور الشيخ الفاتح');
+    final zur = c.sama.singleWhere((x) => x.id == 'zur-man-hunak-mustafa');
+    expect(zur.kind, 'inshad');
+    expect(zur.speaker, 'الشيخ مصطفى أبو الدخيرة');
     for (final x in [...c.sama, ...c.lessons]) {
       if (!x.url.contains('/content/audio/')) continue;
       final f = File('content/audio/${AudioFiles.nameOf(x)}');

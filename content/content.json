@@ -38,6 +38,16 @@
       "type": "audio",
       "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/zarjun-abna-alfatih.m4a",
       "sizeMb": 2
+    },
+    {
+      "id": "zur-man-hunak-mustafa",
+      "title": "زر من هناك على الحانات قد عكفوا",
+      "kind": "inshad",
+      "performer": "الشيخ مصطفى أبو الدخيرة",
+      "poet": "الشيخ عبد المحمود نور الدائم",
+      "type": "audio",
+      "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/zur-man-hunak-mustafa.m4a",
+      "sizeMb": 2
     }
   ],
   "news": [],
