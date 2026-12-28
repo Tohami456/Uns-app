@@ -127,7 +127,8 @@ class _QiblaCompassState extends State<QiblaCompass> {
       status = diff > 0 ? 'استدر يمينًا $n°' : 'استدر يسارًا $n°';
     }
 
-    final calib = _last?.needsCalibration ?? false;
+    final disturbed = _last?.disturbed ?? false;
+    final calib = disturbed || (_last?.needsCalibration ?? false);
 
     return Container(
       decoration: BoxDecoration(
@@ -160,14 +161,20 @@ class _QiblaCompassState extends State<QiblaCompass> {
                 ),
               ),
               const Spacer(),
-              _Chip(
-                _manual
-                    ? 'وضع يدوي'
-                    : calib
-                    ? 'تحتاج معايرة'
-                    : 'دقة عالية',
-                warn: _manual || calib,
-              ),
+              // لا حكم على الدقة قبل وصول أول قراءة.
+              if (_manual || _last != null)
+                _Chip(
+                  _manual
+                      ? 'وضع يدوي'
+                      : disturbed
+                      ? 'تشويش مغناطيسي'
+                      : calib
+                      ? 'تحتاج معايرة'
+                      : (_last?.precise ?? false)
+                      ? 'دقة عالية'
+                      : 'دقة متوسطة',
+                  warn: _manual || calib,
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -220,7 +227,11 @@ class _QiblaCompassState extends State<QiblaCompass> {
           if (calib || _manual) ...[
             const SizedBox(height: 10),
             Text(
-              _manual ? 'لا يتوفر حساس بوصلة هنا؛ أدِر القرص بإصبعك.' : 'حرّك الجوال في الهواء على شكل رقم ٨ لمعايرة البوصلة، وأبعده عن المعادن والمغناطيس.',
+              _manual
+                  ? 'لا يتوفر حساس بوصلة هنا؛ أدِر القرص بإصبعك.'
+                  : disturbed
+                  ? 'الاتجاه غير موثوق الآن: انزع الغطاء المغناطيسي وابتعد عن المعادن والأجهزة، ثم حرّك الجوال على شكل رقم ٨.'
+                  : 'الاتجاه غير موثوق الآن: حرّك الجوال في الهواء على شكل رقم ٨ لمعايرة البوصلة، وأبعده عن المعادن والمغناطيس.',
               textAlign: TextAlign.center,
               style: TextStyle(color: c.lite, fontSize: 12.5, height: 1.6),
             ),
