@@ -12,9 +12,10 @@
   "sama": [
     {
       "id": "burda-alfatih",
-      "title": "بردة البوصيري كاملة",
+      "title": "بردة البوصيري",
       "kind": "inshad",
       "performer": "الشيخ الفاتح محمد عثمان الزبير",
+      "poet": "الشيخ شرف الدين محمد البوصيري",
       "type": "audio",
       "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/burdat-albusiri-alfatih.m4a",
       "sizeMb": 23

@@ -66,7 +66,8 @@ void main() {
     final c = Content.parse(File('content/content.json').readAsStringSync());
     final burda = c.sama.singleWhere((x) => x.id == 'burda-alfatih');
     expect(burda.kind, 'inshad');
-    expect(burda.title, 'بردة البوصيري كاملة');
+    expect(burda.title, 'بردة البوصيري');
+    expect(burda.poet, 'الشيخ شرف الدين محمد البوصيري');
     expect(burda.speaker, 'الشيخ الفاتح محمد عثمان الزبير');
     final tamadur = c.sama.singleWhere((x) => x.id == 'tamadur-idris');
     expect(tamadur.kind, 'inshad');
