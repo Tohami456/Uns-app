@@ -224,6 +224,7 @@ class _MediaCard extends StatelessWidget {
     final c = context.c;
     final sub = [
       item.speaker,
+      if (item.poet.isNotEmpty) 'شعر: ${item.poet}',
       item.series,
       item.date,
     ].where((x) => x.isNotEmpty).join(' · ');

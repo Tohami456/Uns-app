@@ -11,6 +11,9 @@ class MediaItem {
   final String id, title, type, url;
   final String speaker, series, topic, kind, date;
 
+  /// ناظم القصيدة، إن ذُكر.
+  final String poet;
+
   /// الحجم التقريبي بالميغابايت ليُعرض قبل التنزيل؛ 0 إن لم يُذكر.
   final int sizeMb;
   const MediaItem({
@@ -23,6 +26,7 @@ class MediaItem {
     this.topic = '',
     this.kind = '',
     this.date = '',
+    this.poet = '',
     this.sizeMb = 0,
   });
 
@@ -57,6 +61,7 @@ class MediaItem {
       topic: f('topic'),
       kind: f('kind'),
       date: f('date'),
+      poet: f('poet'),
       sizeMb: j['sizeMb'] is int ? j['sizeMb'] as int : 0,
     );
   }

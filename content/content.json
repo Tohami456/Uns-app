@@ -18,6 +18,16 @@
       "type": "audio",
       "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/burdat-albusiri-alfatih.m4a",
       "sizeMb": 23
+    },
+    {
+      "id": "tamadur-idris",
+      "title": "قامت لتمنعني المسير تماضر",
+      "kind": "inshad",
+      "performer": "الشيخ إدريس حمد",
+      "poet": "الزمخشري",
+      "type": "audio",
+      "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/tamadur-idris-hamad.m4a",
+      "sizeMb": 5
     }
   ],
   "news": [],
