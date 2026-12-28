@@ -13,12 +13,35 @@ class CompassReading {
   /// تقدير الخطأ بالدرجات، أو سالب إن لم يتوفر.
   final double accuracy;
 
-  /// حالة معايرة الحساس: ٠ غير موثوق … ٣ عالية.
+  /// حالة معايرة الحساس: ٠ غير موثوق … ٣ عالية، أو سالب إن لم تُعرف.
   final int status;
-  const CompassReading(this.heading, this.accuracy, this.status);
+
+  /// شدة المجال المغناطيسي المقيسة والمتوقعة في الموقع (ميكروتسلا)،
+  /// أو سالب إن لم تتوفر.
+  final double field, expectedField;
+  const CompassReading(
+    this.heading,
+    this.accuracy,
+    this.status, {
+    this.field = -1,
+    this.expectedField = -1,
+  });
 
   /// هل تحتاج البوصلة إلى معايرة (تحريك الجوال على شكل ٨)؟
-  bool get needsCalibration => status <= 1 || accuracy > 25;
+  bool get needsCalibration => (status >= 0 && status <= 1) || accuracy > 25;
+
+  /// مجال أقوى أو أضعف كثيرًا من مجال الأرض: غطاء مغناطيسي أو معدن قريب
+  /// يحرف الاتجاه، ولو قال الجهاز إن الحساس معاير.
+  bool get disturbed =>
+      field > 0 &&
+      expectedField > 0 &&
+      (field > expectedField * 1.4 || field < expectedField * .6);
+
+  /// هل أكّد الجهاز دقة القراءة؟
+  bool get precise =>
+      !needsCalibration &&
+      !disturbed &&
+      (status == 3 || (accuracy >= 0 && accuracy <= 10));
 }
 
 const _ch = EventChannel('ons/compass');
@@ -36,6 +59,8 @@ Stream<CompassReading> compassStream(double lat, double lng) {
       (m['heading'] as num).toDouble(),
       (m['accuracy'] as num).toDouble(),
       (m['status'] as num).toInt(),
+      field: (m['field'] as num?)?.toDouble() ?? -1,
+      expectedField: (m['expectedField'] as num?)?.toDouble() ?? -1,
     );
   });
 }
