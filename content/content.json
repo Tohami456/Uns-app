@@ -9,7 +9,17 @@
     }
   ],
   "lessons": [],
-  "sama": [],
+  "sama": [
+    {
+      "id": "burda-alfatih",
+      "title": "بردة البوصيري كاملة",
+      "kind": "madih",
+      "performer": "الشيخ الفاتح محمد عثمان الزبير",
+      "type": "audio",
+      "url": "https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/burdat-albusiri-alfatih.m4a",
+      "sizeMb": 23
+    }
+  ],
   "news": [],
   "newsPage": {
     "title": "أخبار المسيد على فيسبوك",

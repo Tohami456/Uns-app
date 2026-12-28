@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../data/content.dart';
+import 'audio_files.dart';
 
 const speeds = [1.0, 1.25, 1.5, 2.0, 0.75];
 
@@ -31,7 +32,14 @@ class AudioHub extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      await player.setUrl(m.url);
+      final files = AudioFiles.instance;
+      await files.load();
+      final saved = files.pathOf(m);
+      if (saved != null) {
+        await player.setFilePath(saved);
+      } else {
+        await player.setUrl('${m.streamUri()}');
+      }
       if (item != m) return;
       loading = false;
       notifyListeners();
