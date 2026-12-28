@@ -15,7 +15,7 @@
 ## السماع (`sama`)
 
 ```json
-{"id": "s1", "title": "عنوان المقطع", "kind": "inshad", "playlist": "ليلة الجمعة",
+{"id": "s1", "title": "عنوان المقطع", "kind": "inshad",
  "performer": "المنشد", "type": "audio", "url": "https://…/file.mp3", "sizeMb": 23}
 ```
 
@@ -23,7 +23,7 @@
 المقطع لا يُضمَّن في التطبيق: يُشغَّل من رابطه، وللمستخدم أن يُنزّله ثم يحذفه.
 ضع الملفات في `content/audio/` باسم لاتيني فريد، واجعل الرابط `https://raw.githubusercontent.com/Tohami456/Uns-app/main/content/audio/<الاسم>`؛ وتُنشر معها نسخة الويب فتأخذها من موقعها.
 
-`kind`: `inshad` أو `madih`. `playlist`: `مجالس الذكر` أو `ليلة الجمعة` أو `المولد الشريف`.
+`kind`: `inshad` (إنشاد) أو `madih` (مديح) أو `qasaid` (قصائد) أو `khalwati` (ذكر خلوتي).
 
 ## أخبار المسيد (`news`)
 

@@ -65,6 +65,7 @@ void main() {
   test('every hosted clip exists, states its size, and is not bundled', () {
     final c = Content.parse(File('content/content.json').readAsStringSync());
     final burda = c.sama.singleWhere((x) => x.id == 'burda-alfatih');
+    expect(burda.kind, 'inshad');
     expect(burda.title, 'بردة البوصيري كاملة');
     expect(burda.speaker, 'الشيخ الفاتح محمد عثمان الزبير');
     for (final x in [...c.sama, ...c.lessons]) {

@@ -106,7 +106,7 @@ class _Tabs extends StatelessWidget {
   );
 }
 
-/// سطر حال الملف: حجمه، أو تقدّم تنزيله، أو أنه محفوظ على الجهاز.
+/// سطر حال الملف: حجمه، أو تقدّم تنزيله.
 class _FileState extends StatelessWidget {
   final MediaItem item;
   const _FileState(this.item);
@@ -136,12 +136,6 @@ class _FileState extends StatelessWidget {
                 ),
               ],
             ),
-          );
-        }
-        if (files.isSaved(item)) {
-          return Text(
-            'محفوظ على جهازك، يعمل دون إنترنت',
-            style: TextStyle(color: c.greenText, fontSize: 12),
           );
         }
         return size.isEmpty
@@ -458,41 +452,54 @@ class SamaScreen extends StatefulWidget {
 }
 
 class _SamaScreenState extends State<SamaScreen> {
-  /// التبويب المختار؛ وقبل الاختيار يُفتح أول تبويب فيه مقاطع.
-  int? picked;
-  String? playlist;
-  static const playlists = ['مجالس الذكر', 'ليلة الجمعة', 'المولد الشريف'];
+  /// القوائم: قيمة `kind` في ملف المحتوى واسمها المعروض.
+  static const kinds = {
+    'inshad': 'إنشاد',
+    'madih': 'مديح',
+    'qasaid': 'قصائد',
+    'khalwati': 'ذكر خلوتي',
+  };
+
+  /// القائمة المختارة؛ null = كل المقاطع.
+  String? kind;
+  bool onlyFavorites = false;
 
   @override
   Widget build(BuildContext context) => _RealmPage(
     title: 'السماع',
     subtitle: 'إنشاد ومدائح دينية',
     children: (context, app) {
+      final c = context.c;
       final sama = app.content.sama;
-      final tab =
-          picked ??
-          (sama.isNotEmpty && sama.every((x) => x.kind == 'madih') ? 1 : 0);
-      final list = sama.where((x) {
-        if (playlist != null && x.playlist != playlist) return false;
-        return switch (tab) {
-          0 => x.kind != 'madih',
-          1 => x.kind == 'madih',
-          _ => app.mediaFavorites.contains(x.id),
-        };
-      }).toList();
+      final keys = kinds.keys.toList();
+      final hasFavorites = sama.any((x) => app.mediaFavorites.contains(x.id));
+      final favorites = onlyFavorites && hasFavorites;
+      final list = sama.where(
+        (x) =>
+            (kind == null || x.kind == kind) &&
+            (!favorites || app.mediaFavorites.contains(x.id)),
+      );
       return [
         const SecTitle('قوائم التشغيل'),
         _Tabs(
-          playlists,
-          playlists.indexOf(playlist ?? ''),
-          (i) => setState(() {
-            playlist = playlist == playlists[i] ? null : playlists[i];
-          }),
+          kinds.values.toList(),
+          kind == null ? -1 : keys.indexOf(kind!),
+          (i) => setState(() => kind = kind == keys[i] ? null : keys[i]),
         ),
-        const Divider(),
-        _Tabs(const ['الإنشاد', 'المدائح', 'المفضلة'], tab, (i) {
-          setState(() => picked = i);
-        }),
+        // لا يظهر إلا لمن وضع مقطعًا في المفضلة.
+        if (hasFavorites)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: c.greenText),
+              onPressed: () => setState(() => onlyFavorites = !favorites),
+              icon: Icon(
+                favorites ? Icons.favorite : Icons.favorite_border,
+                size: 18,
+              ),
+              label: Text(favorites ? 'عرض الكل' : 'المفضلة فقط'),
+            ),
+          ),
         const SizedBox(height: 8),
         if (list.isEmpty)
           const EmptyNote('لا مقاطع هنا بعد.\nاسحب إلى أسفل للتحديث.'),

@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// مادة من الدروس أو السماع.
 class MediaItem {
   final String id, title, type, url;
-  final String speaker, series, topic, kind, playlist, date;
+  final String speaker, series, topic, kind, date;
 
   /// الحجم التقريبي بالميغابايت ليُعرض قبل التنزيل؛ 0 إن لم يُذكر.
   final int sizeMb;
@@ -22,7 +22,6 @@ class MediaItem {
     this.series = '',
     this.topic = '',
     this.kind = '',
-    this.playlist = '',
     this.date = '',
     this.sizeMb = 0,
   });
@@ -57,7 +56,6 @@ class MediaItem {
       series: f('series'),
       topic: f('topic'),
       kind: f('kind'),
-      playlist: f('playlist'),
       date: f('date'),
       sizeMb: j['sizeMb'] is int ? j['sizeMb'] as int : 0,
     );
