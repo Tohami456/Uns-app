@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/content.dart';
+import '../services/audio_files.dart';
 import '../services/player.dart';
 import '../state/app_state.dart';
 import '../ui/line_icon.dart';
@@ -49,6 +50,7 @@ class _RealmPageState extends State<_RealmPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      AudioFiles.instance.load();
       if (mounted) AppScope.read(context).refreshContent();
     });
   }
@@ -104,6 +106,114 @@ class _Tabs extends StatelessWidget {
   );
 }
 
+/// سطر حال الملف: حجمه، أو تقدّم تنزيله.
+class _FileState extends StatelessWidget {
+  final MediaItem item;
+  const _FileState(this.item);
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.c;
+    final files = AudioFiles.instance;
+    return ListenableBuilder(
+      listenable: files,
+      builder: (context, _) {
+        final p = files.progressOf(item);
+        final size = item.sizeMb > 0
+            ? '${app.num(item.sizeMb)} ميغابايت'
+            : '';
+        if (p != null) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LinearProgressIndicator(value: p == 0 ? null : p),
+                const SizedBox(height: 3),
+                Text(
+                  'جارٍ التنزيل ${app.num((p * 100).round())}٪',
+                  style: TextStyle(color: c.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          );
+        }
+        return size.isEmpty
+            ? const SizedBox.shrink()
+            : Text(size, style: TextStyle(color: c.muted, fontSize: 12));
+      },
+    );
+  }
+}
+
+/// تنزيل اختياري للمقطع، ثم حذفه لمن شاء. وعلى الويب يفتح الملف ليحفظه المتصفح.
+class _DownloadButton extends StatelessWidget {
+  final MediaItem item;
+  const _DownloadButton(this.item);
+
+  Future<void> _download(BuildContext context) async {
+    final m = ScaffoldMessenger.of(context);
+    if (!await AudioFiles.instance.download(item)) {
+      m.showSnackBar(
+        const SnackBar(
+          content: Text('تعذّر التنزيل. تأكد من الاتصال ثم أعد المحاولة.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final app = AppScope.read(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف الملف من الجهاز؟'),
+        content: Text(
+          'يبقى «${app.num(item.title)}» في القائمة، ويمكنك سماعه بالإنترنت '
+          'أو تنزيله مرة أخرى.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await AudioFiles.instance.delete(item);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final files = AudioFiles.instance;
+    return ListenableBuilder(
+      listenable: files,
+      builder: (context, _) {
+        if (files.progressOf(item) != null) return const SizedBox.shrink();
+        if (files.isSaved(item)) {
+          return IconButton(
+            tooltip: 'حذف من الجهاز',
+            onPressed: () => _delete(context),
+            icon: Icon(Icons.delete_outline, color: c.muted),
+          );
+        }
+        return IconButton(
+          tooltip: 'تنزيل',
+          onPressed: () => files.canSave
+              ? _download(context)
+              : openExternal(context, '${item.streamUri()}'),
+          icon: Icon(Icons.download_outlined, color: c.muted),
+        );
+      },
+    );
+  }
+}
+
 class _MediaCard extends StatelessWidget {
   final MediaItem item;
   final bool favorite;
@@ -142,14 +252,28 @@ class _MediaCard extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          subtitle: sub.isEmpty
-              ? null
-              : Text(
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (sub.isNotEmpty)
+                Text(
                   app.num(sub),
                   style: TextStyle(color: c.muted, fontSize: 12),
                 ),
-          trailing: favorite
-              ? IconButton(
+              if (item.poet.isNotEmpty)
+                Text(
+                  '${item.kind == 'madih' ? 'كلمات' : 'شعر'}: ${item.poet}',
+                  style: TextStyle(color: c.muted, fontSize: 12),
+                ),
+              if (item.playable) _FileState(item),
+            ],
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (item.playable) _DownloadButton(item),
+              if (favorite)
+                IconButton(
                   tooltip: 'المفضلة',
                   onPressed: () => app.toggleMediaFavorite(item.id),
                   icon: Icon(
@@ -158,14 +282,9 @@ class _MediaCard extends StatelessWidget {
                         : Icons.favorite_border,
                     color: c.greenText,
                   ),
-                )
-              : (item.playable
-                    ? IconButton(
-                        tooltip: 'تنزيل',
-                        onPressed: () => openExternal(context, item.url),
-                        icon: Icon(Icons.download_outlined, color: c.muted),
-                      )
-                    : null),
+                ),
+            ],
+          ),
           onTap: () => openMedia(context, item),
         ),
       ),
@@ -338,36 +457,54 @@ class SamaScreen extends StatefulWidget {
 }
 
 class _SamaScreenState extends State<SamaScreen> {
-  int tab = 0;
-  String? playlist;
-  static const playlists = ['مجالس الذكر', 'ليلة الجمعة', 'المولد الشريف'];
+  /// القوائم: قيمة `kind` في ملف المحتوى واسمها المعروض.
+  static const kinds = {
+    'inshad': 'إنشاد',
+    'madih': 'مديح',
+    'qasaid': 'قصائد',
+    'dhikr': 'ذكر',
+  };
+
+  /// القائمة المختارة؛ null = كل المقاطع.
+  String? kind;
+  bool onlyFavorites = false;
 
   @override
   Widget build(BuildContext context) => _RealmPage(
     title: 'السماع',
     subtitle: 'إنشاد ومدائح دينية',
     children: (context, app) {
-      final list = app.content.sama.where((x) {
-        if (playlist != null && x.playlist != playlist) return false;
-        return switch (tab) {
-          0 => x.kind != 'madih',
-          1 => x.kind == 'madih',
-          _ => app.mediaFavorites.contains(x.id),
-        };
-      }).toList();
+      final c = context.c;
+      final sama = app.content.sama;
+      final keys = kinds.keys.toList();
+      final hasFavorites = sama.any((x) => app.mediaFavorites.contains(x.id));
+      final favorites = onlyFavorites && hasFavorites;
+      final list = sama.where(
+        (x) =>
+            (kind == null || x.kind == kind) &&
+            (!favorites || app.mediaFavorites.contains(x.id)),
+      );
       return [
         const SecTitle('قوائم التشغيل'),
         _Tabs(
-          playlists,
-          playlists.indexOf(playlist ?? ''),
-          (i) => setState(() {
-            playlist = playlist == playlists[i] ? null : playlists[i];
-          }),
+          kinds.values.toList(),
+          kind == null ? -1 : keys.indexOf(kind!),
+          (i) => setState(() => kind = kind == keys[i] ? null : keys[i]),
         ),
-        const Divider(),
-        _Tabs(const ['الإنشاد', 'المدائح', 'المفضلة'], tab, (i) {
-          setState(() => tab = i);
-        }),
+        // لا يظهر إلا لمن وضع مقطعًا في المفضلة.
+        if (hasFavorites)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: c.greenText),
+              onPressed: () => setState(() => onlyFavorites = !favorites),
+              icon: Icon(
+                favorites ? Icons.favorite : Icons.favorite_border,
+                size: 18,
+              ),
+              label: Text(favorites ? 'عرض الكل' : 'المفضلة فقط'),
+            ),
+          ),
         const SizedBox(height: 8),
         if (list.isEmpty)
           const EmptyNote('لا مقاطع هنا بعد.\nاسحب إلى أسفل للتحديث.'),

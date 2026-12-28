@@ -113,7 +113,7 @@ LinearGradient headerGradient(OnsColors c) => LinearGradient(
   ],
 );
 
-/// خلفية الرؤوس: التدرج وزخرفة سلجوقية متشابكة (أصلها في tool/ornament).
+/// خلفية الرؤوس: التدرج وزخرفة النجمة العشارية (أصلها في tool/ornament).
 class HeaderBackground extends StatelessWidget {
   final Widget? child;
   final BorderRadius? radius;
@@ -126,7 +126,7 @@ class HeaderBackground extends StatelessWidget {
     this.child,
     this.radius,
     this.shadow,
-    this.ornament = .12,
+    this.ornament = .06,
   });
   @override
   Widget build(BuildContext context) {
@@ -144,7 +144,7 @@ class HeaderBackground extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 image: DecorationImage(
-                  // خلية الزخرفة ١٣٠ بكسلًا منطقيًا (٥٢٠ ÷ ٤).
+                  // صورة الخلية بأربعة أضعاف مقاسها المنطقي.
                   image: const ExactAssetImage(
                     'assets/images/ornament.png',
                     scale: 4,

@@ -62,7 +62,7 @@ final wirdCategories = <WirdCategory>[
   ]),
   // بترتيب اليوم من السحر، ثم الأسبوعية. ولها مواضعها أيضًا في «أوراد اليوم».
   WirdCategory('صلوات النوافل', Ic.rug, 0xFF1E7F8C, [
-    const WirdEntry('نوافل السحر', ['nawafil_sahar'], Ic.sahar, optional: true),
+    const WirdEntry('نوافل السَّحَر', ['nawafil_sahar'], Ic.sahar, optional: true),
     // هي ورد ما قبل الصبح نفسه: سنة الفجر وما بعدها، فلا نص مستقل لها.
     const WirdEntry(
       'نافلة ما قبل الصبح',
@@ -86,10 +86,10 @@ final wirdCategories = <WirdCategory>[
     WirdEntry('راتب السعادة', ['ratib_saada'], Ic.moon, group: 'bayn'),
   ]),
   const WirdCategory('أوراد السَّحَر', Ic.sahar, 0xFF1F5FBF, [
-    WirdEntry('ورد السحر', ['wird_sahar'], Ic.sahar),
+    WirdEntry('ورد السَّحَر', ['wird_sahar'], Ic.sahar),
     WirdEntry('الميمية', ['mimiyya'], Ic.book),
     WirdEntry('المنبهجة', ['munbahija'], Ic.book),
-    WirdEntry('التهليل', ['tahlil'], Ic.moon),
+    WirdEntry('الذكر والدعاء', ['tahlil'], Ic.moon),
   ]),
   const WirdCategory('أوراد الصباح', Ic.sunrise, 0xFFC26E00, [
     WirdEntry(

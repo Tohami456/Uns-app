@@ -287,16 +287,16 @@ const dayCycle = <CycleWird>[
   ),
   CycleWird(
     'sahar',
-    'السحر',
+    'السَّحَر',
     'أوراد السَّحَر',
     ['sahar'],
     [
       _siyam,
-      CycleEntry('نوافل السحر', ['nawafil_sahar'], optional: true),
-      CycleEntry('ورد السحر', ['wird_sahar']),
+      CycleEntry('نوافل السَّحَر', ['nawafil_sahar'], optional: true),
+      CycleEntry('ورد السَّحَر', ['wird_sahar']),
       CycleEntry('الميمية', ['mimiyya']),
       CycleEntry('المنبهجة', ['munbahija']),
-      CycleEntry('التهليل', ['tahlil']),
+      CycleEntry('الذكر والدعاء', ['tahlil']),
     ],
   ),
   CycleWird(

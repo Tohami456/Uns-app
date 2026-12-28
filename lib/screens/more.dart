@@ -301,7 +301,7 @@ class WirdTimesCard extends StatelessWidget {
             Row(
               children: [
                 bell(['sahar']),
-                Text('السحر', style: TextStyle(color: c.muted, fontSize: 13)),
+                Text('السَّحَر', style: TextStyle(color: c.muted, fontSize: 13)),
               ],
             ),
             seg(
@@ -316,7 +316,7 @@ class WirdTimesCard extends StatelessWidget {
             if (p.saharMode == 'before_fajr')
               offset(
                 'sahar_before_fajr',
-                'السحر قبل الفجر',
+                'السَّحَر قبل الفجر',
                 min: 15,
                 max: 240,
                 step: 15,

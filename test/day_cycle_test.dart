@@ -109,12 +109,21 @@ void main() {
     expect(specialOn(tue).join(), isNot(contains('نوافل')));
   });
 
-  test('نوافل السحر قبل ورده، ولا تدخل في اكتماله', () {
+  test('نوافل السَّحَر قبل ورده، ولا تدخل في اكتماله', () {
     final sahar = dayCycle.firstWhere((w) => w.key == 'sahar');
     final l = sahar.entriesOn(DateTime(2026, 12, 29));
-    final i = l.indexWhere((e) => e.label == 'نوافل السحر');
+    final i = l.indexWhere((e) => e.label == 'نوافل السَّحَر');
     expect(l[i].extra, isTrue);
-    expect(l[i + 1].label, 'ورد السحر');
+    expect(l[i + 1].label, 'ورد السَّحَر');
+  });
+
+  test('«الذكر والدعاء» آخر أوراد السَّحَر، ومعرّفه باقٍ لحفظ التقدم', () {
+    final e = dayCycle.firstWhere((w) => w.key == 'sahar').entries.last;
+    expect(e.label, 'الذكر والدعاء');
+    expect(e.ids, ['tahlil']);
+    String title(String id) =>
+        book.sections.firstWhere((s) => s.id == id).title;
+    expect(title('tahlil'), title('dhikr_dua'));
   });
 
   test('أوراد الصباح قبل الشروق، وأوراد الضحى بعده', () {
