@@ -184,6 +184,7 @@ class _Header extends StatelessWidget {
                     color: Colors.white.withValues(alpha: .2),
                     height: 18,
                   ),
+                  // سطر الصلاة القادمة كله بالخط الأميري.
                   if (np != null)
                     Row(
                       children: [
@@ -192,14 +193,21 @@ class _Header extends StatelessWidget {
                             '${prayerNames[np.key]} ${app.fmtTime(np.time)}',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 22,
+                              fontFamily: fTitle,
+                              fontSize: 24,
+                              height: 1.4,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                         const Text(
                           'بعد ',
-                          style: TextStyle(color: soft, fontSize: 13),
+                          style: TextStyle(
+                            color: soft,
+                            fontFamily: fTitle,
+                            fontSize: 16,
+                            height: 1.4,
+                          ),
                         ),
                         Directionality(
                           textDirection: TextDirection.ltr,
@@ -207,7 +215,9 @@ class _Header extends StatelessWidget {
                             fmtCountdown(app, np.time.difference(now)),
                             style: TextStyle(
                               color: c.lite,
-                              fontSize: 18,
+                              fontFamily: fTitle,
+                              fontSize: 21,
+                              height: 1.4,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
