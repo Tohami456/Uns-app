@@ -528,6 +528,18 @@ void main() {
     await settle(tester);
     await settle(tester);
     expect(find.text('قوائم التشغيل'), findsOneWidget);
+    expect(find.text('المفضلة فقط'), findsNothing);
+    await tester.tap(find.byTooltip('المفضلة'));
+    await settle(tester);
+    expect(find.text('المفضلة فقط'), findsOneWidget);
+    for (final k in ['مديح', 'قصائد', 'ذكر']) {
+      await tester.tap(find.text(k));
+      await settle(tester);
+      expect(find.text('قصيدة'), findsNothing, reason: k);
+    }
+    await tester.tap(find.text('إنشاد'));
+    await settle(tester);
+    expect(find.text('قصيدة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

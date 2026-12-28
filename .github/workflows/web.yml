@@ -6,7 +6,7 @@ name: Publish web app
 on:
   push:
     branches: [main]
-    paths-ignore: ['content/**', 'ios/**', 'android/**']
+    paths: ['**', '!content/**', 'content/audio/**', '!ios/**', '!android/**']
   workflow_dispatch:
 
 permissions:
@@ -35,6 +35,8 @@ jobs:
       - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
       - run: find build/web -name '*.symbols' -delete
       - run: python3 tool/web_sw.py build/web
+      # بعد sw.js، فلا تُحمَّل المقاطع تلقائيًا مع التطبيق.
+      - run: cp -r content/audio build/web/audio
       - run: cp -r docs/. build/web/
       - uses: actions/upload-pages-artifact@v3
         with:

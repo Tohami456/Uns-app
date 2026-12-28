@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,7 +9,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// مادة من الدروس أو السماع.
 class MediaItem {
   final String id, title, type, url;
-  final String speaker, series, topic, kind, playlist, date;
+  final String speaker, series, topic, kind, date;
+
+  /// ناظم القصيدة، إن ذُكر.
+  final String poet;
+
+  /// الحجم التقريبي بالميغابايت ليُعرض قبل التنزيل؛ 0 إن لم يُذكر.
+  final int sizeMb;
   const MediaItem({
     required this.id,
     required this.title,
@@ -18,12 +25,26 @@ class MediaItem {
     this.series = '',
     this.topic = '',
     this.kind = '',
-    this.playlist = '',
     this.date = '',
+    this.poet = '',
+    this.sizeMb = 0,
   });
 
   /// ملف صوتي يشغَّل داخل التطبيق؛ غيره يفتح خارجه.
   bool get playable => type == 'audio';
+
+  /// رابط التشغيل. نسخة الويب تأخذ ملفات content/audio من موقعها نفسه، لأن
+  /// رابط المستودع لا يصرّح بأن الملف صوت فقد يرفضه سفاري.
+  Uri streamUri({bool web = kIsWeb, Uri? base}) {
+    if (web) {
+      for (final root in contentRoots) {
+        if (url.startsWith('${root}audio/')) {
+          return (base ?? Uri.base).resolve(url.substring(root.length));
+        }
+      }
+    }
+    return Uri.parse(url);
+  }
 
   static MediaItem? fromJson(Object? j) {
     if (j is! Map) return null;
@@ -39,8 +60,9 @@ class MediaItem {
       series: f('series'),
       topic: f('topic'),
       kind: f('kind'),
-      playlist: f('playlist'),
       date: f('date'),
+      poet: f('poet'),
+      sizeMb: j['sizeMb'] is int ? j['sizeMb'] as int : 0,
     );
   }
 }
