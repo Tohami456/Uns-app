@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'frame.dart';
+
 /// ألوان أُنْس: أخضر بدرجة العلم السعودي وذهبي على عاجي، ومقابلها الليلي.
 @immutable
 class OnsColors extends ThemeExtension<OnsColors> {
@@ -140,24 +142,25 @@ class HeaderBackground extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  // خلية الزخرفة ١٣٠ بكسلًا منطقيًا (٥٢٠ ÷ ٤).
-                  image: const ExactAssetImage(
-                    'assets/images/ornament.png',
-                    scale: 4,
-                  ),
-                  repeat: ImageRepeat.repeat,
-                  alignment: Alignment.topCenter,
-                  opacity: ornament,
-                  filterQuality: FilterQuality.medium,
+          if (radius != null || ornament == .2)
+            Positioned.fill(
+              child: CustomPaint(
+                painter: PentaFrame(
+                  style: FrameStyle.values[int.parse(
+                    Uri.base.queryParameters['f'] ?? '0',
+                  )],
+                  color: c.lite.withValues(alpha: .55),
+                  radius: radius ?? BorderRadius.circular(40),
+                  inset: ornament == .2 ? 22 : 10,
+                  band: ornament == .2 ? 18 : 11,
                 ),
               ),
             ),
-          ),
-          ?child,
+          if (child != null)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: radius != null ? 8 : 0),
+              child: child,
+            ),
         ],
       ),
     );
