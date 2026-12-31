@@ -514,6 +514,35 @@ class _SamaScreenState extends State<SamaScreen> {
   );
 }
 
+const _fbBlue = Color(0xFF1877F2);
+
+/// صورة خبر؛ تحل أيقونة الأخبار محلها إن تعذّر تحميلها.
+class _NewsImage extends StatelessWidget {
+  final String url;
+  final double? width, height;
+  const _NewsImage(this.url, {this.width, this.height});
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.network(
+        url,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Container(
+          width: width,
+          height: height ?? 120,
+          color: c.greenSoft,
+          alignment: Alignment.center,
+          child: LineIcon(Ic.news, color: c.greenText),
+        ),
+      ),
+    );
+  }
+}
+
 /// تعريف صفحة الأخبار وزر فتحها في فيسبوك.
 class _NewsPageCard extends StatelessWidget {
   final NewsPage page;
@@ -550,7 +579,7 @@ class _NewsPageCard extends StatelessWidget {
               const SizedBox(height: 14),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF1877F2),
+                  backgroundColor: _fbBlue,
                   foregroundColor: Colors.white,
                   minimumSize: const Size.fromHeight(48),
                 ),
@@ -588,11 +617,13 @@ class _NewsScreenState extends State<NewsScreen> {
       final page = app.content.newsPage;
       final empty = app.content.news.isEmpty;
       return [
-        if (page != null) _NewsPageCard(page),
+        if (page != null && empty) _NewsPageCard(page),
         // لا معنى للتصنيف ولا لتنبيه الفراغ ما دامت الصفحة وحدها هي المعروضة.
         if (!empty || page == null) ...[
-          _Tabs(tabs, tab, (i) => setState(() => tab = i)),
-          const SizedBox(height: 8),
+          if (empty || app.content.news.any((n) => n.category.isNotEmpty)) ...[
+            _Tabs(tabs, tab, (i) => setState(() => tab = i)),
+            const SizedBox(height: 8),
+          ],
           if (list.isEmpty)
             const EmptyNote('لا أخبار منشورة بعد.\nاسحب إلى أسفل للتحديث.'),
         ],
@@ -601,9 +632,13 @@ class _NewsScreenState extends State<NewsScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Card(
               child: ListTile(
-                leading: LineIcon(Ic.news, color: c.greenText),
+                leading: n.image.isEmpty
+                    ? LineIcon(Ic.news, color: c.greenText)
+                    : _NewsImage(n.image, width: 72, height: 72),
                 title: Text(
                   app.num(n.title),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontFamily: fTitle,
                     fontSize: 17,
@@ -619,6 +654,12 @@ class _NewsScreenState extends State<NewsScreen> {
                 onTap: () => push(context, NewsDetailScreen(item: n)),
               ),
             ),
+          ),
+        if (page != null && !empty)
+          TextButton.icon(
+            onPressed: () => openExternal(context, page.url),
+            icon: const Icon(Icons.facebook, color: _fbBlue),
+            label: const Text('المزيد في صفحة فيسبوك'),
           ),
       ];
     },
@@ -640,6 +681,10 @@ class NewsDetailScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(18),
               children: [
+                if (item.image.isNotEmpty) ...[
+                  _NewsImage(item.image),
+                  const SizedBox(height: 14),
+                ],
                 Text(
                   app.num(item.title),
                   style: const TextStyle(
@@ -672,6 +717,12 @@ class NewsDetailScreen extends StatelessWidget {
                   icon: const Icon(Icons.copy),
                   label: const Text('نسخ للمشاركة'),
                 ),
+                if (item.url.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () => openExternal(context, item.url),
+                    icon: const Icon(Icons.facebook, color: _fbBlue),
+                    label: const Text('عرض المنشور في فيسبوك'),
+                  ),
               ],
             ),
           ),
