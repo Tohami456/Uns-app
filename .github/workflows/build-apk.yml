@@ -71,3 +71,26 @@ jobs:
             || gh release create apk --title "أُنْس — آخر نسخة" --notes "آخر نسخة من تطبيق أُنْس." --latest
           gh release upload apk ons.apk --clobber
           echo "Build number: $((100 + ${{ github.run_number }}))" >> "$GITHUB_STEP_SUMMARY"
+      # نسخة قوقل بلاي: ملف AAB بلا تحديث من خارج المتجر، يُنزَّل من صفحة التشغيل
+      # ويُرفع إلى Play Console. بعد نشر الـAPK حتى لا يعطّله تعثّر هنا.
+      - name: Build the Google Play bundle
+        run: flutter build appbundle --release --dart-define=STORE_BUILD=true --build-number=$((100 + ${{ github.run_number }}))
+        env:
+          ONS_KEYSTORE_PASSWORD: ${{ secrets.ONS_KEYSTORE_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ons-google-play
+          path: build/app/outputs/bundle/release/app-release.aab
+      - name: Check the bundle's certificate and 16 KB page support
+        run: |
+          aab=build/app/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile "$aab" | grep -i 'SHA256:' | tee -a "$GITHUB_STEP_SUMMARY"
+          # قوقل بلاي تشترط أن تدعم المكتبات الأصلية (64 بت) صفحات ذاكرة 16KB.
+          unzip -q "$aab" 'base/lib/arm64-v8a/*' 'base/lib/x86_64/*' -d "$RUNNER_TEMP/aab"
+          bad=0
+          while IFS= read -r so; do
+            for a in $(readelf -lW "$so" | awk '$1=="LOAD"{print $NF}' | sort -u); do
+              if [ $((a)) -lt 16384 ]; then echo "Not 16 KB aligned: ${so#"$RUNNER_TEMP"/aab/base/} ($a)" | tee -a "$GITHUB_STEP_SUMMARY"; bad=1; fi
+            done
+          done < <(find "$RUNNER_TEMP/aab" -name '*.so')
+          [ $bad = 0 ] && echo "All 64-bit libraries support 16 KB pages." | tee -a "$GITHUB_STEP_SUMMARY" || { echo "::error::Some libraries do not support 16 KB pages."; exit 1; }
