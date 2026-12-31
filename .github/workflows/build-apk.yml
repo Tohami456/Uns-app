@@ -3,8 +3,8 @@ name: Build APK
 on:
   push:
     branches: [main]
-    # تحديث المحتوى (كالفيديوهات) لا يحتاج نسخة جديدة من التطبيق.
-    paths-ignore: ['content/**']
+    # تحديث المحتوى (كالفيديوهات) أو ملفات البناء وحدها لا يحتاج نسخة جديدة من التطبيق.
+    paths-ignore: ['content/**', '.github/**']
   workflow_dispatch:
 
 permissions:
@@ -59,6 +59,32 @@ jobs:
         with:
           name: ons-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      # الرفع الجديد يصفّر عدّاد التنزيلات، فيُحفظ عدد النسخة السابقة قبله
+      # في ملف downloads.csv على فرع stats. لا يظهر شيء من هذا داخل التطبيق.
+      - name: Save the download count of the APK being replaced
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_BUILD: ${{ github.run_number }}
+        run: |
+          row="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/apk" \
+            --jq '.assets[] | select(.name == "ons.apk") | "\(.created_at),\(.download_count)"')"
+          [ -n "$row" ] || exit 0
+          dir="$RUNNER_TEMP/stats"
+          if git fetch -q --depth 1 origin stats; then
+            git worktree add -q -B stats "$dir" FETCH_HEAD
+          else
+            git worktree add -q --detach "$dir"
+            git -C "$dir" switch -q --orphan stats
+          fi
+          cd "$dir"
+          [ -f downloads.csv ] || echo "uploaded_at,downloads,replaced_at,replaced_by_build" > downloads.csv
+          echo "$row,$(date -u +%Y-%m-%dT%H:%M:%SZ),$((100 + NEW_BUILD))" >> downloads.csv
+          git add downloads.csv
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -q -m "عدد تنزيلات النسخة السابقة"
+          git push -q origin HEAD:stats
       # رابط تحميل ثابت لآخر نسخة، يفتحه زرّ «تحميل التحديث» في التطبيق:
       # https://github.com/Tohami456/Uns-app/releases/download/apk/ons.apk
       - name: Publish the APK at a fixed download link
