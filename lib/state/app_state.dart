@@ -358,14 +358,28 @@ class AppState extends ChangeNotifier {
   /// والبند اليدوي في يوم [day] (اليوم إن لم يُحدد).
   bool entryDone(CycleWird w, CycleEntry e, [DateTime? day]) {
     if (!e.manual) return w.entrySections(book, e).every(isDone);
-    final p = _progress[dayKey(day)]?['x/${w.key}/${e.key}'];
-    return p?.done ?? false;
+    final (d, k) = _manualKey(w, e, day);
+    return _progress[d]?[k]?.done ?? false;
+  }
+
+  /// يوم حفظ علامة البند اليدوي ومفتاحها. سورة الكهف ليلة الجمعة ويومها
+  /// قراءة واحدة، فتُحفظ بتاريخ الخميس.
+  (String, String) _manualKey(CycleWird w, CycleEntry e, DateTime? day) {
+    if (e.surah == null) return (dayKey(day), 'x/${w.key}/${e.key}');
+    final d = day ?? DateTime.now();
+    final thu = DateTime(
+      d.year,
+      d.month,
+      d.day - (d.weekday == DateTime.friday ? 1 : 0),
+    );
+    return (dayKey(thu), 'x/surah/${e.surah}');
   }
 
   /// يضع علامة الإنجاز على بند بلا نص (محاسبة النفس، المولد) أو يرفعها.
   void toggleEntry(CycleWird w, CycleEntry e, [DateTime? day]) {
-    final m = _progress.putIfAbsent(dayKey(day), () => {});
-    final p = m.putIfAbsent('x/${w.key}/${e.key}', () => SecProgress());
+    final (d, k) = _manualKey(w, e, day);
+    final m = _progress.putIfAbsent(d, () => {});
+    final p = m.putIfAbsent(k, () => SecProgress());
     p.done = !p.done;
     _saveProgress();
     notifyListeners();
@@ -412,7 +426,7 @@ class AppState extends ChangeNotifier {
 
   void saveProgressNow() => _saveProgress();
 
-  /// ما لا يأتي تنبيهه إن أُدّي (الصلاة على النبي ﷺ والمولد والتسابيح):
+  /// ما لا يأتي تنبيهه إن أُدّي (الصلاة على النبي ﷺ والمولد والكهف والتسابيح):
   /// يُعاد الجدول عند تمامه.
   String? _doneMark;
   void _checkDone() {
@@ -421,7 +435,10 @@ class AppState extends ChangeNotifier {
       cyclePct(nabi) >= 1,
       for (final w in dayCycle)
         for (final e in w.entriesOn())
-          if (e.mawlid != null || e.when?.untilDone == true) entryDone(w, e),
+          if (e.mawlid != null ||
+              e.surah != null ||
+              e.when?.untilDone == true)
+            entryDone(w, e),
     ].join();
     if (_doneMark != null && d != _doneMark) rescheduleReminders();
     _doneMark = d;

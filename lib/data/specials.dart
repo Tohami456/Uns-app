@@ -3,9 +3,9 @@ import '../state/app_state.dart';
 import 'day_cycle.dart';
 import 'fasting.dart';
 
-/// الأوراد الإضافية التي لا تأتي كل يوم: المولد والصيام المستحب وصلاة التسابيح،
+/// الأوراد الإضافية التي لا تأتي كل يوم: المولد وسورة الكهف والصيام المستحب وصلاة التسابيح،
 /// ومعها المناسبات السنوية. منها تنبيهاتها المستقلة وشريطها في أعلى الرئيسية.
-enum SpecialKind { mawlid, fast, tasabih, occasion }
+enum SpecialKind { mawlid, kahf, fast, tasabih, occasion }
 
 /// تنبيه مستقل لورد إضافي. [payload] ما يُفتح عند لمسه (انظر main.dart).
 typedef SpecialReminder = ({
@@ -44,6 +44,20 @@ const _apart = Duration(minutes: 5);
 final _maghrib = dayCycle.firstWhere((w) => w.key == 'maghrib');
 final _tasabih = _find((e) => e.when?.untilDone == true);
 final _fast = _find((e) => e.when?.fast == true);
+
+/// سورة الكهف في وقتها، من مغرب الخميس إلى مغرب الجمعة: مجموعتها وبندها،
+/// وفي غيره null.
+({CycleWird group, CycleEntry entry, DateTime day})? kahfDue(
+  AppState app,
+  DateTime now,
+) {
+  final night = now.weekday == DateTime.thursday;
+  if (!night && now.weekday != DateTime.friday) return null;
+  final maghrib = app.times.forDay(now).prayers['maghrib']!;
+  if (now.isBefore(maghrib) == night) return null;
+  final e = night ? kahfNight : kahfDay;
+  return (group: _find((x) => x == e).$1, entry: e, day: now);
+}
 
 CycleEntry? _mawlidOn(DateTime d) =>
     _maghrib.entries.where((e) => e.mawlid != null && e.on(d)).firstOrNull;
@@ -102,6 +116,22 @@ List<SpecialReminder> specialReminders(
       );
     }
 
+    if (p.kahfRemind &&
+        (kahfNight.on(day) || kahfDay.on(day)) &&
+        !app.entryDone(_maghrib, kahfNight, day)) {
+      final night = kahfNight.on(day);
+      // ليلًا بعد مهلة لأوراد المغرب، ثم ضحى الجمعة لمن لم يقرأها.
+      add(
+        SpecialKind.kahf,
+        night ? st['maghrib']!.add(specialDelay) : st['duha']!,
+        night ? 'الليلة ليلة الجمعة: سورة الكهف' : 'اليوم الجمعة: سورة الكهف',
+        night
+            ? 'وقت قراءتها إلى مغرب الجمعة. اضغط لفتحها.'
+            : 'لم تُقرأ بعد، ووقتها إلى أذان المغرب. اضغط لفتحها.',
+        'kahf',
+      );
+    }
+
     final fast = sunnahFast(next, p.hijriAdjust);
     if (p.fastRemind && fast != null && app.fastIntent(next) == null) {
       add(
@@ -144,11 +174,12 @@ List<SpecialReminder> specialReminders(
 }
 
 /// الأوراد الإضافية التي حان وقتها الآن ولم تُؤدَّ، بترتيبها:
-/// المولد (من المغرب)، ثم التسابيح (من العشاء)، ثم صيام الغد (من العشاء إلى الفجر).
+/// المولد (من المغرب)، ثم الكهف (إلى مغرب الجمعة)، ثم التسابيح (من العشاء)، ثم صيام الغد (من العشاء إلى الفجر).
 List<SpecialNow> specialsNow(AppState app, DateTime now) {
   final t = app.times.forDay(now).prayers;
   final isha = !now.isBefore(t['isha']!);
   final m = _mawlidOn(now);
+  final k = kahfDue(app, now);
   final (tw, te) = _tasabih;
   final fastDay = isha
       ? DateTime(now.year, now.month, now.day + 1)
@@ -169,6 +200,15 @@ List<SpecialNow> specialsNow(AppState app, DateTime now) {
         when: 'الليلة',
         group: _maghrib,
         entry: m,
+      ),
+    if (k != null && !app.entryDone(k.group, k.entry, k.day))
+      (
+        kind: SpecialKind.kahf,
+        name: k.entry.label,
+        tag: k.entry.when!.tag,
+        when: k.entry == kahfNight ? 'الليلة' : 'اليوم',
+        group: k.group,
+        entry: k.entry,
       ),
     if (isha && _tasabihDue(app, now))
       (

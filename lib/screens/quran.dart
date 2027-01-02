@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/day_cycle.dart' show kahfNight;
 import '../data/quran.dart';
+import '../data/specials.dart';
 import '../state/app_state.dart';
 import '../ui/theme.dart';
+import '../widgets/done_button.dart';
 import 'awrad.dart';
 import 'diwan.dart';
 
@@ -149,6 +152,17 @@ class _QuranScreenState extends State<QuranScreen> {
   }
 }
 
+/// يفتح السورة [n] كاملة.
+void openSurah(BuildContext context, int n) {
+  final s = AppScope.read(
+    context,
+  ).quranIndex.surahs.where((s) => s.n == n).firstOrNull;
+  if (s == null) return;
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => SurahScreen(surah: s)));
+}
+
 class SurahScreen extends StatefulWidget {
   final Surah surah;
   const SurahScreen({super.key, required this.surah});
@@ -158,6 +172,11 @@ class SurahScreen extends StatefulWidget {
 
 class _SurahScreenState extends State<SurahScreen> {
   Future<List<String>>? _ayat;
+
+  /// ورد الجمعة إن فُتحت الكهف في وقته، ولو امتدت قراءتها بعده.
+  late final _due = widget.surah.n == kahfNight.surah
+      ? kahfDue(AppScope.read(context), DateTime.now())
+      : null;
 
   @override
   void didChangeDependencies() {
@@ -256,6 +275,11 @@ class _SurahScreenState extends State<SurahScreen> {
               return Column(
                 children: [
                   const SizedBox(height: 18),
+                  if (_due case final due?)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: MawlidDone(due),
+                    ),
                   Text(
                     _credit,
                     textAlign: TextAlign.center,

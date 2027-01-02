@@ -248,9 +248,16 @@ void main() {
       [3],
     ]);
     // الدعاء وآياته فقرة واحدة، بنهاية كل آية قوسها.
-    for (final i in [4, 5, 6, 7, 8, 9, 10, 13, 14]) {
+    for (final i in [4, 5, 6, 7, 8, 9, 10, 14]) {
       expect(runs(i), hasLength(1), reason: '$i');
     }
+    // «فقج مخمت» أول فقرة «فالله هو الولي»، في سطر فوق آياتها المتصلة.
+    expect(s.items[13].parts.first.text, contains('مَخْمَتٌ'));
+    expect(s.items[13].parts[1].text, contains('فَاللهُ هُوَ الْوَلِيُّ'));
+    expect(runs(13), [
+      [0],
+      [1, 2, 3, 4, 5, 6, 7],
+    ]);
   });
 
   testWidgets('text after a * continues on the same line', (tester) async {

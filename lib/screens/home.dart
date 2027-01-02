@@ -19,6 +19,7 @@ import 'muhasaba.dart';
 import 'nusus_card.dart';
 import 'occasions.dart';
 import 'reader.dart';
+import 'quran.dart';
 import 'specials.dart';
 import 'tasks.dart';
 import 'times.dart';
@@ -913,6 +914,8 @@ class _EntryRow extends StatelessWidget {
     final mawlid = entry.mawlid;
     final VoidCallback? open = mawlid != null
         ? () => openMawlid(context, mawlid)
+        : entry.surah != null
+        ? () => openSurah(context, entry.surah!)
         : entry == group.closing
         ? () => push(context, ClosingEntryScreen(group: group, entry: entry))
         : entry.manual
@@ -933,10 +936,11 @@ class _EntryRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
         child: Row(
           children: [
-            // البند اليدوي تُوضع علامته بلمس الدائرة.
+            // البند اليدوي تُوضع علامته بلمس الدائرة؛ أما السورة فتُفتح
+            // لتُقرأ، وعلامتها زر «أتممتُ» في آخرها، ولمسها بعدها يرفعها.
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: toggle,
+              onTap: entry.surah != null && !done ? open : toggle,
               child: Icon(
                 done ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: entry.manual ? 20 : 16,
