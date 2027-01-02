@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ons/data/day_cycle.dart';
+import 'package:ons/data/quran.dart';
 import 'package:ons/data/specials.dart';
 import 'package:ons/screens/more.dart' show push;
 import 'package:ons/screens/fast_intent.dart';
@@ -64,9 +68,73 @@ void main() {
     expect(all.any((r) => r.title.contains('عيد الأضحى')), isTrue);
   });
 
+  test('al-Kahf: from Thursday maghrib to Friday maghrib, once', () {
+    final thu = DateTime(2026, 12, 31), fri = DateTime(2027, 1, 1);
+    DateTime maghrib(DateTime d) => app.times.forDay(d).prayers['maghrib']!;
+    bool bar(DateTime d) =>
+        specialsNow(app, d).any((s) => s.kind == SpecialKind.kahf);
+    const minute = Duration(minutes: 1);
+    expect(bar(maghrib(thu).subtract(minute)), isFalse);
+    expect(bar(maghrib(thu)), isTrue);
+    expect(bar(DateTime(2027, 1, 1, 1)), isTrue);
+    expect(bar(maghrib(fri).subtract(minute)), isTrue);
+    expect(bar(maghrib(fri)), isFalse);
+
+    final l = of(SpecialKind.kahf, sun);
+    expect(l.map((r) => r.at.weekday), [DateTime.thursday, DateTime.friday]);
+    expect(l.first.at.isAfter(maghrib(thu)), isTrue);
+    expect(l.last.at.isBefore(maghrib(fri)), isTrue);
+
+    // علامة الليلة هي علامة اليوم، ولا تمتد إلى الأسبوع التالي.
+    final k = kahfDue(app, DateTime(2026, 12, 31, 22))!;
+    app.toggleEntry(k.group, k.entry, k.day);
+    expect(bar(DateTime(2027, 1, 1, 10)), isFalse);
+    expect(of(SpecialKind.kahf, sun), isEmpty);
+    expect(bar(DateTime(2027, 1, 7, 22)), isTrue);
+  });
+
+  testWidgets('tapping the Kahf bar opens the whole surah offline', (
+    tester,
+  ) async {
+    app.quran = QuranStore(cache: MemoryQuranCache(), fetch: (_) async => null);
+    final s = [
+      for (final x in specialsNow(app, DateTime(2027, 1, 1, 10)))
+        if (x.kind == SpecialKind.kahf) x,
+    ];
+    await tester.pumpWidget(
+      AppScope(
+        state: app,
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Scaffold(body: SpecialBar(s)),
+        ),
+      ),
+    );
+    final ayat = List<String>.from(
+      (jsonDecode(File('content/quran/018.json').readAsStringSync())
+              as Map)['ayat']
+          as List,
+    );
+    expect(ayat, hasLength(110));
+    await tester.tap(find.text('اليوم'));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('سورة الكهف'), findsOneWidget);
+    expect(find.textContaining(ayat.first), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining(ayat.last),
+      800,
+      maxScrolls: 200,
+    );
+  });
+
   test('switches turn each kind off', () {
     app.prefs
       ..mawlidRemind = false
+      ..kahfRemind = false
       ..fastRemind = false
       ..tasabihRemind = false
       ..occasionRemind = false;
@@ -93,6 +161,7 @@ void main() {
     ]);
     expect(at(DateTime(2026, 12, 31, 22)), [
       SpecialKind.mawlid,
+      SpecialKind.kahf,
       SpecialKind.tasabih,
     ]);
     expect(at(DateTime(2027, 1, 2, 22)), isEmpty);

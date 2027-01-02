@@ -334,6 +334,12 @@ class WirdTimesCard extends StatelessWidget {
               (p, v) => p.mawlidRemind = v,
             ),
             extra(
+              'kahf',
+              'سورة الكهف: ليلة الجمعة، وضحى الجمعة إن لم تُقرأ',
+              p.kahfRemind,
+              (p, v) => p.kahfRemind = v,
+            ),
+            extra(
               'fast',
               'الصيام المستحب: بعد عشاء الليلة السابقة',
               p.fastRemind,

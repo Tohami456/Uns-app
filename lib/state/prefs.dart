@@ -31,7 +31,7 @@ class Prefs {
   bool fastRemind;
 
   /// تنبيه المولد ليلته، وصلاة التسابيح، والمناسبات السنوية (انظر specials.dart).
-  bool mawlidRemind, tasabihRemind, occasionRemind;
+  bool mawlidRemind, tasabihRemind, occasionRemind, kahfRemind;
 
   /// sahar: last_third | before_fajr
   String saharMode;
@@ -65,6 +65,7 @@ class Prefs {
     this.fastRemind = true,
     this.mawlidRemind = true,
     this.tasabihRemind = true,
+    this.kahfRemind = true,
     this.occasionRemind = true,
     this.saharMode = 'before_fajr',
     Map<String, int>? offsets,
@@ -133,6 +134,7 @@ class Prefs {
     'fastRemind': fastRemind,
     'mawlidRemind': mawlidRemind,
     'tasabihRemind': tasabihRemind,
+    'kahfRemind': kahfRemind,
     'occasionRemind': occasionRemind,
     'saharMode': saharMode,
     'offsets': offsets,
@@ -181,6 +183,7 @@ class Prefs {
       fastRemind: j['fastRemind'] != false,
       mawlidRemind: j['mawlidRemind'] != false,
       tasabihRemind: j['tasabihRemind'] != false,
+      kahfRemind: j['kahfRemind'] != false,
       occasionRemind: j['occasionRemind'] != false,
       saharMode: j['saharMode'] as String? ?? 'before_fajr',
       offsets: (j['offsets'] as Map?)?.map(

@@ -858,7 +858,7 @@ void main() {
         fetch: (_) async => [...good, 32],
       );
       await expectLater(bad.load(s), throwsA(isA<QuranUnavailable>()));
-      expect(await bad.saved(), isEmpty);
+      expect(await bad.saved(), bundledSurahs);
     },
   );
 
@@ -886,11 +886,11 @@ void main() {
     await tester.tap(find.byKey(const Key('nav-3')));
     await settle(tester);
     expect(find.text('سورة الفاتحة'), findsOneWidget);
-    expect(await app.quran.saved(), isEmpty);
+    expect(await app.quran.saved(), bundledSurahs);
     await tester.tap(find.text('سورة الفاتحة'));
     await settle(tester);
     await settle(tester);
-    expect(await app.quran.saved(), {1});
+    expect(await app.quran.saved(), {1, ...bundledSurahs});
     expect(find.textContaining('ٱلۡحَمۡدُ'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

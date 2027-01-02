@@ -7,12 +7,15 @@ import 'fast_intent.dart';
 import 'mawlid.dart';
 import 'more.dart';
 import 'occasions.dart';
+import 'quran.dart';
 import 'reader.dart';
 
 /// يفتح ما يخص ورد إضافي بحسب [payload] تنبيهه؛ false إن لم يكن منها.
 bool openSpecial(BuildContext context, String payload) {
   if (payload.startsWith('mawlid:')) {
     openMawlid(context, payload.substring('mawlid:'.length));
+  } else if (payload == 'kahf') {
+    openSurah(context, 18);
   } else if (payload == 'fast') {
     final app = AppScope.read(context);
     push(context, FastIntentScreen(day: fastDayAt(app, DateTime.now())));
@@ -53,6 +56,7 @@ class SpecialBar extends StatelessWidget {
             badge: s.when,
             onTap: () => openSpecial(context, switch (s.kind) {
               SpecialKind.mawlid => 'mawlid:${s.entry.mawlid}',
+              SpecialKind.kahf => 'kahf',
               SpecialKind.tasabih => 'tasabih',
               SpecialKind.fast => 'fast',
               SpecialKind.occasion => 'occasions',

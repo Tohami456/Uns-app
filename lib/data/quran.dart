@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 
 import 'content.dart';
@@ -81,6 +82,9 @@ class QuranUnavailable implements Exception {
   const QuranUnavailable();
 }
 
+/// السور المرفقة مع التطبيق، فلا تُنزَّل.
+const bundledSurahs = {18};
+
 class QuranStore {
   final QuranCache cache;
   final QuranFetch fetch;
@@ -98,14 +102,24 @@ class QuranStore {
 
   Future<Set<int>> saved() async {
     try {
-      return await cache.saved();
+      return {...await cache.saved(), ...bundledSurahs};
     } catch (_) {
-      return {};
+      return {...bundledSurahs};
     }
   }
 
-  /// من الجهاز إن سبق تنزيلها، وإلا من الشبكة ثم تُحفظ.
+  /// من ملفات التطبيق إن كانت مرفقة معه، ثم من الجهاز إن سبق تنزيلها، وإلا من الشبكة ثم تُحفظ.
   Future<List<String>> load(Surah s) async {
+    if (bundledSurahs.contains(s.n)) {
+      try {
+        final b = await rootBundle.load('content/quran/${s.fileName}');
+        final ayat = verify(
+          s,
+          b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes),
+        );
+        if (ayat != null) return ayat;
+      } catch (_) {}
+    }
     try {
       final kept = await cache.read(s.n);
       if (kept != null) {

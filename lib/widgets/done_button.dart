@@ -42,7 +42,7 @@ class DoneButton extends StatelessWidget {
   return null;
 }
 
-/// زر الإتمام في آخر المولد ليلته.
+/// زر الإتمام في آخر المولد ليلته، وآخر سورة الكهف في وقتها.
 class MawlidDone extends StatelessWidget {
   final ({CycleWird group, CycleEntry entry, DateTime day}) due;
   const MawlidDone(this.due, {super.key});

@@ -14,6 +14,9 @@ class CycleEntry {
   /// كتاب مولد يُفتح مباشرة بدل أقسام الأوراد.
   final String? mawlid;
 
+  /// سورة تُفتح كاملة من المصحف.
+  final int? surah;
+
   /// كلمة تُعرض في صفحة بند لا نص له، وقائلها.
   final (String, String)? quote;
 
@@ -28,6 +31,7 @@ class CycleEntry {
     this.ids, {
     this.when,
     this.mawlid,
+    this.surah,
     this.quote,
     this.verse,
     this.optional = false,
@@ -177,6 +181,21 @@ const _muhasaba = CycleEntry(
 /// الصيام المستحب في يومه: اسمه يتغير بحسب اليوم (انظر [CycleEntry.titleOn]).
 const _siyam = CycleEntry('صيام مستحب', [], when: When.fasting());
 
+/// سورة الكهف من مغرب الخميس إلى مغرب الجمعة: بند في ليلتها وبند في يومها،
+/// وعلامتهما واحدة (انظر [AppState.entryDone]).
+const kahfNight = CycleEntry(
+  'سورة الكهف',
+  [],
+  surah: 18,
+  when: When.weekdays({DateTime.thursday}, 'ليلة الجمعة'),
+);
+const kahfDay = CycleEntry(
+  'سورة الكهف',
+  [],
+  surah: 18,
+  when: When.weekdays({DateTime.friday}, 'يوم الجمعة'),
+);
+
 /// أوراد اليوم والليلة بترتيب الترويسة، بدءًا من الظهر كما طلب المستخدم.
 const dayCycle = <CycleWird>[
   CycleWird(
@@ -219,6 +238,7 @@ const dayCycle = <CycleWird>[
     [
       CycleEntry('ورد المغرب', ['awrad_maghrib']),
       CycleEntry('نوافل ما بعد المغرب', ['nawafil_maghrib'], optional: true),
+      kahfNight,
       // مساء الخميس (ليلة الجمعة) حتى منتصف الليل.
       CycleEntry(
         'المولد البرزنجي',
@@ -333,16 +353,18 @@ const dayCycle = <CycleWird>[
       CycleEntry('الإشراق', ['wird_ishraq']),
       CycleEntry('نوافل الضحى', ['nawafil_duha'], optional: true),
       CycleEntry('الضحى', ['wird_duha']),
+      kahfDay,
       _muhasaba,
     ],
   ),
 ];
 
-/// الأوراد الخاصة بيوم [d] لعرضها في التقويم (الصيام والموالد)، لا التسابيح الأسبوعية.
+/// الأوراد الخاصة بيوم [d] لعرضها في التقويم (الصيام والموالد)،
+/// لا التسابيح وسورة الكهف الأسبوعيتان.
 List<String> specialOn(DateTime d) => [
   for (final w in dayCycle)
     for (final e in w.entriesOn(d))
-      if (e.when != null && !e.when!.untilDone)
+      if (e.when != null && !e.when!.untilDone && e.surah == null)
         (e.when!.tag.isEmpty ? e.titleOn(d) : '${e.label} · ${e.when!.tag}'),
 ];
 
