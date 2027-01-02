@@ -35,6 +35,21 @@ void main() {
     expect(subh[1].parts.single.text, contains('الغزالي'));
   });
 
+  test('اللاهوتية في الصلوات الطيبية نصها نص أوراد الصلوات الخمس', () {
+    String text(String id) => book.sections
+        .firstWhere((s) => s.id == id)
+        .items
+        .firstWhere((i) => i.parts.any((p) => p.text.contains('لَاهُوتِ الْوِصَالِ')))
+        .parts
+        .map((p) => '${p.text}|${p.count}')
+        .join('\n');
+    final own = text('sigha_lahutiyya');
+    expect(own, contains('كَمَا تُحِبُّ أَن يُصَلَّى وَيُسَلَّمَ عَلَيْهِ'));
+    for (final p in ['dhuhr', 'asr', 'maghrib', 'isha', 'subh']) {
+      expect(text('awrad_$p'), own, reason: p);
+    }
+  });
+
   test('awrad loads with all sections and slots', () {
     expect(book.sections.length, 50);
     expect(book.slots.length, 10);
